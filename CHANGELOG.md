@@ -80,3 +80,6 @@
 - Review ban đầu: đã bổ sung giới hạn byte mật khẩu bcrypt, chống replay placement, idempotency answer/completion, refresh rotation, CSRF origin và ôn tập hồi tim có cooldown.
 - Chưa closeout CORE-01/AI-01: chưa có DB/Redis integration, concurrent transaction tests hoặc AI live evidence. UI-01 chưa chạy; không có conversation ID để báo cáo.
 - Quyền D: chưa được cấp; chuẩn bị trong outputs. Không push/deploy. Launcher dành cho người dùng chạy Antigravity bằng đăng nhập Windows; giữ kiểm soát quyền thay vì tự động bỏ qua mọi yêu cầu.
+
+## 2026-11-06 — R0: Cô lập HTTP tests
+Đã sửa fixture để ghi đè cấu hình SQL/AI cá nhân bằng SQLite và Development riêng, khôi phục env sau test, chặn HTTP ngoài và kiểm tra đường dẫn dữ liệu. Codex review: 18/18 test Release đạt, 1 vòng refactor Antigravity. Không thay đổi database người dùng.
