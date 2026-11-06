@@ -1,4 +1,6 @@
-# KTB English
+# DACN-CNTT-KTB
+
+Website EnglishFun - vừa học vừa chơi.
 
 Website học tiếng Anh game hóa dùng Next.js/React/TypeScript, backend Node.js, SQL Server hoặc PostgreSQL và dịch vụ AI Python. Có hai cách chạy độc lập: demo minh họa và dữ liệu thật.
 
