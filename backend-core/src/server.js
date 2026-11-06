@@ -211,7 +211,10 @@ for(const [path,model,input] of [['courses','course',courseInput],['questions','
   app.post(`/api/admin/${path}`,async(req,res)=>res.status(201).json(await db[model].create({data:input.parse(req.body)})));
   app.patch(`/api/admin/${path}/:id`,async(req,res)=>res.json(await db[model].update({where:{id:req.params.id},data:input.partial().parse(req.body)})));
   app.delete(`/api/admin/${path}/:id`,async(req,res)=>{
-    if(model==='question'&&await db.placementTestResult.count({where:{OR:[{currentQuestionId:req.params.id},{history:{array_contains:[{questionId:req.params.id}]}}]}}))return fail(409,'QUESTION_IN_USE','Câu hỏi đã dùng trong bài kiểm tra.');
+    if(model==='question'){
+      const placements=await db.placementTestResult.findMany({select:{currentQuestionId:true,history:true}});
+      if(placements.some(p=>p.currentQuestionId===req.params.id||p.history.some(a=>a.questionId===req.params.id)))return fail(409,'QUESTION_IN_USE','Câu hỏi đã dùng trong bài kiểm tra.');
+    }
     await db[model].delete({where:{id:req.params.id}});res.status(204).end();
   });
 }

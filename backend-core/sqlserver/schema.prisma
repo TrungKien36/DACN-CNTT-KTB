@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "sqlserver"
+  url = env("DATABASE_URL")
+}
+model User {
+  id String @id @default(uuid()) @db.NVarChar(100)
+  email String @unique @db.NVarChar(254)
+  name String
+  passwordHash String
+  role String @default("student")
+  cefr String @default("A1")
+  xp Int @default(0)
+  hearts Int @default(5)
+  heartUpdatedAt DateTime @default(now())
+  streak Int @default(0)
+  lastStudyDay String?
+  lastReviewAt DateTime?
+  createdAt DateTime @default(now())
+  refreshTokens RefreshToken[]
+  progress UserProgress[]
+  placements PlacementTestResult[]
+  evaluations AiEvaluationLog[]
+  attempts Attempt[]
+  xpEvents XpEvent[]
+}
+model RefreshToken {
+  hash String @id @db.NVarChar(100)
+  userId String @db.NVarChar(100)
+  user User @relation(fields:[userId],references:[id],onDelete:NoAction, onUpdate:NoAction)
+  expiresAt DateTime
+}
+model Course {
+  id String @id @default(uuid()) @db.NVarChar(100)
+  title String
+  track String
+  cefr String
+  description String @db.NVarChar(Max)
+  lessons Lesson[]
+}
+model Lesson {
+  id String @id @default(uuid()) @db.NVarChar(100)
+  courseId String @db.NVarChar(100)
+  course Course @relation(fields:[courseId],references:[id],onDelete:NoAction, onUpdate:NoAction)
+  title String
+  order Int
+  type String @default("mixed")
+  questions Question[]
+  progress UserProgress[]
+  attempts Attempt[]
+  @@unique([courseId,order])
+}
+model Question {
+  id String @id @default(uuid()) @db.NVarChar(100)
+  lessonId String? @db.NVarChar(100)
+  lesson Lesson? @relation(fields:[lessonId],references:[id],onDelete:NoAction, onUpdate:NoAction)
+  level Int
+  type String
+  prompt String @db.NVarChar(Max)
+  options String? @db.NVarChar(Max)
+  tokens String? @db.NVarChar(Max)
+  pairs String? @db.NVarChar(Max)
+  audioText String? @db.NVarChar(Max)
+  answer String @db.NVarChar(Max)
+  explanation String @db.NVarChar(Max)
+  placement Boolean @default(false)
+  attempts Attempt[]
+}
+model UserProgress {
+  userId String @db.NVarChar(100)
+  lessonId String @db.NVarChar(100)
+  user User @relation(fields:[userId],references:[id],onDelete:NoAction, onUpdate:NoAction)
+  lesson Lesson @relation(fields:[lessonId],references:[id],onDelete:NoAction, onUpdate:NoAction)
+  completedAt DateTime @default(now())
+  @@id([userId,lessonId])
+}
+model Attempt {
+  id String @id @default(uuid()) @db.NVarChar(100)
+  userId String @db.NVarChar(100)
+  lessonId String @db.NVarChar(100)
+  questionId String @db.NVarChar(100)
+  user User @relation(fields:[userId],references:[id],onDelete:NoAction, onUpdate:NoAction)
+  lesson Lesson @relation(fields:[lessonId],references:[id],onDelete:NoAction, onUpdate:NoAction)
+  question Question @relation(fields:[questionId],references:[id],onDelete:NoAction, onUpdate:NoAction)
+  requestId String @db.NVarChar(100)
+  correct Boolean
+  createdAt DateTime @default(now())
+  @@unique([userId,requestId])
+}
+model PlacementTestResult {
+  id String @id @default(uuid()) @db.NVarChar(100)
+  userId String @db.NVarChar(100)
+  user User @relation(fields:[userId],references:[id],onDelete:NoAction, onUpdate:NoAction)
+  level Int @default(3)
+  currentQuestionId String? @db.NVarChar(100)
+  history String @db.NVarChar(Max) @default("[]")
+  result String? @db.NVarChar(Max)
+  createdAt DateTime @default(now())
+}
+model XpEvent {
+  id String @id @default(uuid()) @db.NVarChar(100)
+  userId String @db.NVarChar(100)
+  user User @relation(fields:[userId],references:[id],onDelete:NoAction, onUpdate:NoAction)
+  amount Int
+  createdAt DateTime @default(now())
+  @@index([createdAt,userId])
+}
+model AiEvaluationLog {
+  id String @id @default(uuid()) @db.NVarChar(100)
+  userId String @db.NVarChar(100)
+  user User @relation(fields:[userId],references:[id],onDelete:NoAction, onUpdate:NoAction)
+  kind String
+  mode String
+  summary String @db.NVarChar(Max)
+  createdAt DateTime @default(now())
+}

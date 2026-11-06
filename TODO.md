@@ -1,5 +1,7 @@
 # Tiến độ DACN CNTT KTB
 
+- [ ] SQL-01 [integration pending]: Đã chuẩn bị SQL Server schema/client Windows Authentication, JSON codec và launcher cho DESKTOP-FFS6P5A\SQLEXPRESS01; 12 kiểm thử backend qua. Chờ PASS từ kết nối SQL thật để nghiệm thu DB.
+
 - [x] PREP-01: Trích xuất đặc tả dự án; xác nhận Git, Node và CLI đã cài.
 - [x] PREP-02: Người dùng duyệt Gemini 3.8 Flash (High) thay 3.6 không khả dụng.
 - [ ] CORE-01 [needs deeper review]: Đã viết API, schema Prisma, Redis cache, JWT/RBAC; 8 kiểm thử qua. Chờ kiểm thử PostgreSQL/Redis thực và các transaction cạnh tranh trước khi đóng.

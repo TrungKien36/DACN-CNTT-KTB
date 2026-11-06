@@ -1,5 +1,12 @@
 # Tiến độ triển khai
 
+## SQL-01 — SQL Server local theo yêu cầu người dùng
+
+- Thêm client SQL Server Prisma 6 riêng để dùng Windows Authentication, giữ nguyên client PostgreSQL Prisma 7. Thêm schema NVARCHAR(MAX)/NoAction, JSON codec và kiểm thử transaction/read-write codec.
+- Thay JSON-specific filter trong kiểm tra lịch sử câu hỏi bằng kiểm tra tương thích hai database. Không đổi API frontend.
+- Có launcher KET-NOI-SQLSERVER.cmd/.ps1 và SQLSERVER.md cho instance người dùng cung cấp. Không xóa DB hoặc thay đổi dịch vụ SQL/Windows. Không xin/gửi mật khẩu.
+- Validate/generate/load SQL client và 12 kiểm thử backend qua; audit connector sạch sau cập nhật dependency config. Truy vấn SQL thật từ phiên công cụ vẫn timeout khi tìm instance, nên chưa đóng SQL-01.
+
 ## UI-01-FIX1 — Codex fixes authorized by user
 
 - Sửa hai lỗi đã tái hiện: phản hồi đăng nhập/refresh cũ không thể ghi lại token sau logout/đổi danh tính; mock review yêu cầu trả lời đúng tất cả câu hỏi mới trước khi hồi tim.

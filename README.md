@@ -1,5 +1,7 @@
 # DACN CNTT KTB
 
+**SQL Server local:** hỗ trợ instance Windows `DESKTOP-FFS6P5A\SQLEXPRESS01`. Mở `KET-NOI-SQLSERVER.cmd`, xem hướng dẫn `SQLSERVER.md`. Không cần Docker cho database; giữ nguyên cấu hình PostgreSQL nếu cần dùng lại. Kết nối thực tế vẫn cần được xác nhận bằng PASS trên máy người dùng.
+
 Hệ thống học tiếng Anh tích hợp game hóa theo tài liệu người dùng. Đã triển khai backend và dịch vụ AI ban đầu; giao diện đang chờ Antigravity. Chưa nghiệm thu ứng dụng hoàn chỉnh.
 
 ## Trạng thái
