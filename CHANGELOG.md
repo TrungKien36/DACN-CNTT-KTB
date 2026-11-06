@@ -1,5 +1,10 @@
 # Tiến độ triển khai
 
+## SQL-01-FIX2 — PowerShell command quoting
+
+- Log người dùng xác nhận TCP 127.0.0.1:62393 đã kết nối đúng instance, db push đồng bộ schema và seed thành công. Lỗi bước 5 là Node eval mất dấu nháy khi gọi từ Windows PowerShell, không phải lỗi kết nối DB.
+- Chuyển truy vấn kiểm tra sang backend-core/scripts/verify-database.js và gọi bằng đường dẫn tệp, bỏ node -e. Không thay đổi cổng, database hoặc dữ liệu mẫu.
+
 ## SQL-01-FIX1 — named-instance TCP discovery
 
 - Người dùng đã tạo được DACN_CNTT_KTB bằng Windows Authentication. Prisma db push lỗi P1001 ở tên instance kèm cổng 1433; chưa phải lỗi schema/dữ liệu.

@@ -95,7 +95,7 @@ try {
     & node prisma/seed.js
     if ($LASTEXITCODE -ne 0) { throw 'SQL Server seed failed.' }
     Write-Host '[5/5] Checking database access through the backend...'
-    & node --input-type=module -e 'const {db}=await import("./src/db.js"); try {console.log("Courses:", await db.course.count());console.log("Questions:",await db.question.count());}finally{await db.$disconnect();}'
+    & node scripts/verify-database.js
     if ($LASTEXITCODE -ne 0) { throw 'Database verification failed.' }
     Write-Host 'PASS: SQL Server connected. Refresh Databases in SSMS to see DACN_CNTT_KTB.' -ForegroundColor Green
     Write-Host 'Starting backend on http://localhost:4000. Keep this window open; open MO-WEB.cmd in a separate window.'
