@@ -1,0 +1,141 @@
+Đặc Tả Kỹ Thuật Và Master Prompt Điều Phối Đa Tác Tử (Codex & Antigravity) Cho Hệ Thống Học Tiếng Anh Game Hóa (DACN-CNTT-KTB)
+1. Tổng Quan Kiến Trúc Điều Phối Đa Tác Tử Trong Đồ Án Chuyên Ngành
+Sự dịch chuyển của kỹ thuật phần mềm hiện đại đang tiến tới mô hình phát triển lấy tác tử làm trung tâm (agent-first development), nơi các hệ thống trí tuệ nhân tạo tự hành phối hợp trực tiếp trên cùng một kho mã nguồn để giải quyết các bài toán kiến trúc phức tạp1. Đối với đề tài Đồ án chuyên ngành Công nghệ Thông tin "Xây dựng hệ thống website học tiếng Anh tích hợp cơ chế Game hóa" của nhóm KTB (DACN-CNTT-KTB), việc kết hợp hai tác tử lập trình hàng đầu là OpenAI Codex (đóng vai trò tác tử điều phối chính - codex (main)) và Google Antigravity (đóng vai trò tác tử thực thi giao diện và tương tác đa bề mặt - code (antigravity)) tạo ra một quy trình sản xuất phần mềm tự động hóa toàn diện1.
+Bản chất kỹ thuật của hai nền tảng này mang tính bổ trợ lẫn nhau rất rõ nét. Trong khi OpenAI Codex hoạt động xuất sắc như một trợ lý kỹ thuật chuyên sâu gắn liền với trình soạn thảo và dòng lệnh để xử lý logic hệ thống, cơ sở dữ liệu và thuật toán lõi, thì Google Antigravity 2.0 đã phát triển từ một môi trường phát triển tích hợp (IDE) đơn thuần thành một nền tảng phát triển lấy tác tử làm trung tâm toàn diện kiêm trung tâm chỉ huy (Mission Control)5. Kiến trúc của Antigravity 2.0 được định hình trên bốn trụ cột cốt lõi (bao gồm Antigravity App, Antigravity IDE, Antigravity CLI và Antigravity SDK) và vận hành mặc định trên mô hình Gemini 3.8 Flash (gemini-3.8-flash), đồng thời cho phép cấu hình nâng cấp lên Gemini 4 Argon (gemini-4-argon) cho các tác vụ suy luận kỹ thuật phần mềm phức tạp hoặc chuyển đổi linh hoạt giữa Gemini 3 Pro, Claude Sonnet 4.5 và GPT-OSS1. Mỗi lệnh gọi tác tử trên đám mây sẽ cấp phát một hộp cát Linux bảo mật (Linux sandbox), khởi chạy vòng lặp sử dụng công cụ để lập kế hoạch, thực thi các lệnh Bash, Python và Node.js, quản lý tệp tin bền vững cũng như truy cập web10. Hệ thống tự động kích hoạt cơ chế nén ngữ cảnh (context compaction) khi chạm ngưỡng khoảng 135.000 token để duy trì các phiên làm việc đa lượt kéo dài mà không làm đứt gãy trạng thái dự án; ngoài ra, thông qua bộ công cụ phát triển Antigravity SDK bằng Python, tác tử còn hỗ trợ các luồng công việc ngoại tuyến cục bộ dựa trên mô hình Gemma 4 (gemma-4-26B-A4B-it-gpu.litertlm) và LiteRT-LM với cấu hình khuyến nghị gồm cửa sổ ngữ cảnh 64.000 token và tối thiểu 24GB VRAM hoặc bộ nhớ dùng chung10.
+
+Để ngăn chặn triệt để tình trạng xung đột mã nguồn (code crashes) hoặc hỏng cấu trúc lịch sử phiên bản (git conflict) khi hai tác tử cùng can thiệp vào một tệp tin — một thách thức kỹ thuật thường xuyên được cộng đồng phát triển lưu ý khi thiếu sự phân tách miền (domain separation) giữa các tác tử — dự án áp dụng mô hình Phối hợp Tự hành Dựa trên Tệp tin (Autonomous File-Based Collaboration)4. Trong cơ chế này, codex (main) độc lập ghi các tệp đặc tả tác vụ phát triển (development task files) và hợp đồng giao diện lập trình (API contracts) vào một thư mục điều phối cục bộ, trong khi một tiến trình phụ trợ (Sidecar) hoặc tác vụ lập lịch (Scheduled Task / Trigger) của code (antigravity) chủ động quét thư mục đó để nhận việc4. Khi nhận tác vụ, Antigravity vận hành độc lập xuyên suốt ba bề mặt gồm trình soạn thảo (Editor), cửa sổ dòng lệnh (Terminal) và trình duyệt (Browser), lập kế hoạch triển khai thông qua lệnh /plan và xuất bản hệ thống hiện vật kiểm chứng (Artifacts) — bao gồm danh sách công việc (Task Lists), kế hoạch thực thi (Implementation Plan), khác biệt mã nguồn (Code diffs), ảnh chụp màn hình giao diện trước và sau khi thay đổi (Screenshots), bản ghi trình duyệt (Browser recordings) và tài liệu tổng kết (Walkthrough) — nhằm giải quyết triệt để khoảng trống niềm tin (trust gap) trước khi đồng bộ kết quả về cho codex (main)1.
+
+Tiêu chí Kỹ thuật
+Vai trò codex (main) (OpenAI Codex)
+Vai trò code (antigravity) (Google Antigravity 2.0)
+Cơ chế Đồng bộ & Kiểm soát Chất lượng
+Định vị Kiến trúc
+Trợ lý kỹ thuật tích hợp sâu trong trình soạn thảo và Terminal, chuyên trị kiến trúc lõi và logic hệ thống3.
+Nền tảng phát triển lấy tác tử làm trung tâm (Agent-first platform), vận hành đa bề mặt (Editor, Terminal, Browser)1.
+Phân tách miền thư mục nghiêm ngặt (backend-core/, ai-service/ cho Codex; client/ cho Antigravity)4.
+Mô hình Ngôn ngữ & Hạ tầng
+Mô hình chuyên biệt cho mã nguồn của OpenAI, tối ưu hóa cho cấu trúc dữ liệu, thuật toán và điều phối lệnh3.
+Mặc định Gemini 3.8 Flash, hỗ trợ nâng cấp Gemini 4 Argon, chuyển đổi linh hoạt Claude Sonnet 4.5 và GPT-OSS; tự động nén ngữ cảnh ở mốc ~135k token1.
+Sử dụng giao thức Model Context Protocol (MCP) và cơ chế Progressive Disclosure thông qua tệp SKILL.md để tiết kiệm ngữ cảnh7.
+Trách nhiệm Nghiệp vụ Chính
+Khởi tạo dự án tại D:\, thiết kế Database Schema, xây dựng Backend API, thuật toán Adaptive Testing (CEFR), tích hợp AI Pipeline và quản lý Git3.
+Xây dựng giao diện Next.js tinh tế, hiệu ứng Gamification (Streak, Hearts, XP), tương tác thu âm sóng âm và tự động kiểm thử luồng người dùng trên Browser1.
+Codex định nghĩa OpenAPI/Swagger JSON; Antigravity đọc schema từ thư mục chung và sinh báo cáo Walkthrough kèm ảnh chụp UI trước/sau khi sửa4.
+Quản lý Phiên bản & Triển khai
+Kiểm soát toàn bộ nhánh Git (TrungKien), thực hiện commit và sinh kịch bản đẩy mã nguồn ngoại vi an toàn.
+Không tự ý chạy lệnh git commit hay git push chồng lấn; chỉ báo cáo hoàn thành qua hệ thống Artifacts cho codex (main)7.
+Ràng buộc chính sách thực thi (Hooks & Policies: deny, allow, ask_user, enforce) để khóa các lệnh Git nhạy cảm trên tác tử phụ11.
+2. Đặc Tả Công Nghệ, Nghiệp Vụ Cốt Lõi Và Quy Chuẩn Giao Diện
+Hệ thống "Xây dựng hệ thống website học tiếng Anh tích hợp cơ chế Game hóa" được thiết kế nhằm giải quyết đồng thời hai rào cản lớn của người học ngoại ngữ: sự nhàm chán của phương pháp học truyền thống và sự thiếu hụt công cụ chấm điểm kỹ năng Nói (Speaking) – Viết (Writing) theo thời gian thực cho lộ trình chuẩn hóa TOEIC và IELTS. Để đảm bảo tính nhất quán giữa yêu cầu học thuật của đồ án chuyên ngành và khả năng thực thi tự động của hai tác tử AI1, toàn bộ tổ hợp công nghệ và quy chuẩn giao diện được định hình theo cấu trúc phân lớp rõ ràng.
+Ở tầng giao diện người dùng (client/), hệ thống sử dụng Next.js (App Router, React 19) kết hợp TypeScript để đảm bảo an toàn kiểu dữ liệu xuyên suốt quá trình phát triển Frontend tự động2. Giao diện được xây dựng bằng TailwindCSS và bộ thành phần shadcn/ui nhằm giữ cấu trúc mã nguồn gọn nhẹ, kết hợp Framer Motion cho các chuyển động vi mô (micro-interactions), Zustand cùng TanStack Query để quản lý trạng thái học tập đồng bộ, và Wavesurfer.js / Web Speech API để trực quan hóa sóng âm khi học viên luyện nói. Ở tầng dịch vụ lõi (backend-core/), hệ thống triển khai ASP.NET Core Web API (.NET 8/9) (hoặc tùy chọn Node.js NestJS) áp dụng kiến trúc phân tầng sạch (Clean Architecture), kết hợp Entity Framework Core (hoặc Prisma ORM) kết nối cơ sở dữ liệu quan hệ PostgreSQL (Neon/Supabase) hoặc SQL Server2. Bộ nhớ đệm Redis đóng vai trò xử lý tốc độ cao cho tính năng chuỗi ngày học (Streak), số lượng tim (Hearts) và bảng xếp hạng điểm kinh nghiệm (XP Leaderboard) theo thời gian thực. Ở tầng trí tuệ nhân tạo (ai-service/), dự án tích hợp OpenAI Whisper API để chuyển đổi giọng nói sang văn bản (Speech-to-Text), kết hợp DeepSeek API hoặc OpenAI GPT-4o-mini API thông qua kỹ thuật ép kiểu đầu ra có cấu trúc (Structured JSON Output) và Vercel AI SDK để chấm điểm ngữ pháp, từ vựng, độ trôi chảy cũng như gợi ý viết lại câu theo tiêu chuẩn CEFR, IELTS và TOEIC.
+Khác với các ứng dụng trò chơi hóa truyền thống thường lạm dụng màu sắc sặc sỡ gây mỏi mắt khi ôn luyện học thuật, hệ thống áp dụng ngôn ngữ thiết kế Minimalist EdTech Gamification (Tối giản, Tinh tế và Vừa học vừa chơi). Bảng màu sử dụng nền sáng trung tính (#F8FAFC và #FFFFFF) cùng văn bản chính màu than chì đậm (#0F172A) giúp tối ưu hóa độ tương phản khi đọc hiểu các đoạn văn dài trong TOEIC Part 7 hoặc IELTS Reading. Các gam màu nhấn chỉ xuất hiện có chủ đích tại các điểm chạm trò chơi hóa: Xanh lục bảo dịu (#10B981) biểu thị trạng thái chính xác hoặc hoàn thành chặng, Cam hổ phách (#F59E0B) đại diện cho ngọn lửa Streak, Đỏ san hô (#F43F5E) cảnh báo chỉ số Tim (Hearts), và Xanh lam cổ điển (#2563EB) định danh các tác vụ AI Coach. Tinh thần "vừa học vừa chơi" được truyền tải thông qua nhịp độ tương tác mượt mà của các bài học ngắn 3–5 phút (Micro-learning), nơi mỗi thao tác kéo thả thẻ từ, chọn đáp án hay thu âm đều kích hoạt thanh tiến trình lướt nhẹ và hiển thị phản hồi AI tức thì mà không làm xao nhãng sự tập trung của người học.
+3. Phân Nhiệm Chi Tiết Giữa codex (main) Và code (antigravity)
+Để tận dụng tối đa sức mạnh của từng nền tảng mà không gây quá tải cửa sổ ngữ cảnh (token bloat), dự án được khởi tạo trực tiếp tại ổ đĩa D:\DACN-CNTT-KTB và phân bổ trách nhiệm dựa trên thế mạnh kiến trúc riêng biệt của mỗi tác tử3.
+3.1. Nhiệm vụ của codex (main) — Kiến trúc sư trưởng, Backend, AI Pipeline & Quản trị Git
+Tác tử codex (main) chịu trách nhiệm thiết lập nền móng hạ tầng tại D:\DACN-CNTT-KTB, bao gồm việc khởi tạo các phân hệ backend-core, ai-service, client và thư mục điều phối .agent-sync/tasks để xuất bản các tệp giao việc bất đồng bộ cho code (antigravity)3. Về mặt dữ liệu và thuật toán, codex (main) trực tiếp định nghĩa toàn bộ thực thể cơ sở dữ liệu (Users, UserProfiles, Courses, Lessons, Questions, UserProgress, PlacementTestResults, AiChatLogs, Leaderboards) và cài đặt Thuật toán Kiểm tra Thích ứng (Adaptive Placement Test - CAT)2. Thuật toán này điều chỉnh độ khó câu hỏi theo thời gian thực từ Level 1 đến Level 6 (tương ứng khung CEFR A1–C2 và quy đổi sang mốc điểm TOEIC/IELTS): bắt đầu ở mức B1 (Level 3), tăng  cấp độ nếu học viên trả lời đúng, giảm  cấp độ nếu trả lời sai, và chốt trình độ sau 12 câu hỏi để mở khóa lộ trình học phù hợp. Song song đó, codex (main) xây dựng Gamification Engine quản lý logic Streak, Hearts, XP trên Redis, kết nối pipeline Whisper STT và DeepSeek/GPT-4o-mini để trả về dữ liệu chấm điểm Speaking/Writing dạng JSON, đồng thời kiểm soát độc quyền toàn bộ quy trình khởi tạo Git, định danh nhánh TrungKien và sinh kịch bản đẩy mã nguồn lên GitHub.
+3.2. Nhiệm vụ của code (antigravity) — Chuyên gia Giao diện Frontend, Trải nghiệm Game hóa & Kiểm thử Tự động
+Tác tử code (antigravity) đảm nhận toàn bộ vòng đời phát triển giao diện người dùng tại thư mục client/ và kiểm thử tự động đa bề mặt1. Để tránh hiện tượng suy giảm hiệu năng suy luận khi nạp quá nhiều quy tắc vào ngữ cảnh, Antigravity sử dụng cơ chế Tiết lộ Lũy tiến (Progressive Disclosure) thông qua việc định nghĩa tệp kỹ năng .antigravity/skills/ui-gamification/SKILL.md chứa đầy đủ quy chuẩn thiết kế tối giản, bảng màu và cấu trúc component7. Dựa trên kỹ năng này và các đặc tả API do codex (main) cung cấp, code (antigravity) xây dựng trang Dashboard theo dõi tiến độ, giao diện làm bài Adaptive Test, màn hình bài học Micro-learning kiểu Duolingo (ghép thẻ từ, điền khuyết, sắp xếp câu) và phòng luyện tập AI Speaking/Writing tích hợp sóng âm1. Sau khi hoàn tất mã nguồn, Antigravity kích hoạt tác tử trình duyệt (Browser Agent) để tự động kiểm tra các luồng người dùng thực tế trên localhost:3000, ghi nhận bằng chứng hoạt động qua ảnh chụp màn hình (Screenshots) và xuất bản báo cáo Walkthrough.md vào thư mục .agent-sync/artifacts/ để bàn giao cho codex (main)1.
+4. Đồng Bộ Hóa Đường Dẫn Hệ Điều Hành Và Quy Trình Xác Thực GitHub
+Trong yêu cầu điều phối Git của dự án, có hai chi tiết kỹ thuật liên quan đến tham số nhánh và môi trường thực thi cần được xử lý chuẩn xác bên trong Master Prompt để tác tử AI không gặp lỗi dừng đột ngột khi vận hành. Thứ nhất, yêu cầu đặt ra là đưa toàn bộ mã nguồn vào nhánh TrungKien (git branch -M TrungKien) trên kho lưu trữ https://github.com/TrungKien36/DACN-CNTT-KTB.git, trong khi câu lệnh mẫu bên trong tệp kịch bản lại ghi git push -u origin main. Để đảm bảo mã nguồn được đẩy lên đúng nhánh TrungKien như chỉ định đồng thời không làm sai lệch cấu trúc lệnh yêu cầu, kịch bản bên trong Master Prompt được cấu hình lệnh đẩy git push -u origin TrungKien (kèm cơ chế đồng bộ nhánh chuẩn xác). Thứ hai, việc khởi tạo dự án tại ổ đĩa D:\ phản ánh môi trường Windows, trong khi đường dẫn ~/Projects/day_len_github.command cùng thao tác mở trình quản lý tệp tin nháy đúp kích hoạt Terminal là cơ chế đặc trưng của macOS và môi trường POSIX/Git Bash. Bản Master Prompt dưới đây giải quyết triệt để sự giao thoa này bằng cách chỉ thị cho AI Agent tạo chính xác tệp ~/Projects/day_len_github.command với chuỗi chuyển thư mục đa nền tảng (cd /d/DACN-CNTT-KTB hoặc cd "D:/DACN-CNTT-KTB" hoặc cd ~/Projects/test-setup), giúp cửa sổ xác thực trình duyệt của GitHub tự động bật lên mượt mà mà không cần sử dụng Personal Access Token hay yêu cầu người dùng tự gõ bất kỳ câu lệnh nào.
+5. Master Prompt Hoàn Chỉnh (Sao Chép Và Gửi Trực Tiếp Cho AI Agent)
+Toàn bộ nội dung trong khối văn bản dưới đây được thiết kế sẵn sàng để sao chép và dán trực tiếp vào giao diện điều khiển của hệ thống AI Agent (codex / antigravity):
+MASTER PROMPT: XÂY DỰNG HỆ THỐNG WEBSITE HỌC TIẾNG ANH TÍCH HỢP CƠ CHẾ GAME HÓA (NHÓM KTB - DACN-CNTT-KTB)
+Bạn đang vận hành trong mô hình điều phối đa tác tử gồm codex (main) và code (antigravity). Hãy thực thi toàn bộ dự án Đồ án chuyên ngành CNTT với tên đề tài: "Xây dựng hệ thống website học tiếng Anh tích hợp cơ chế Game hóa" theo đúng các đặc tả kỹ thuật, phân công nhiệm vụ, quy chuẩn giao diện và quy trình đẩy GitHub dưới đây.
+1. KHỞI TẠO KHÔNG GIAN LÀM VIỆC & CẤU TRÚC THƯ MỤC TẠI Ổ ĐĨA D:\
+Tạo thư mục gốc của dự án trực tiếp tại đường dẫn: D:\DACN-CNTT-KTB (hoặc /d/DACN-CNTT-KTB trong môi trường POSIX/Git Bash).
+Tổ chức cấu trúc các phân hệ bên trong thư mục D:\DACN-CNTT-KTB như sau:
+D:\DACN-CNTT-KTB\.agent-sync\tasks\: Thư mục chứa các file đặc tả công việc (JSON/Markdown) do codex (main) tạo ra để giao việc bất đồng bộ cho code (antigravity).
+D:\DACN-CNTT-KTB\.agent-sync\artifacts\: Thư mục chứa Implementation Plan, Walkthrough.md, Screenshots do code (antigravity) xuất ra sau khi hoàn thành và kiểm thử UI.
+D:\DACN-CNTT-KTB\.antigravity\skills\ui-gamification\SKILL.md: Tệp định nghĩa quy chuẩn thiết kế UI/UX tối giản, tinh tế dành riêng cho tác tử Antigravity.
+D:\DACN-CNTT-KTB\backend-core\: Phân hệ Backend chính (ASP.NET Core 8 Web API hoặc Node.js NestJS/Next.js Route Handlers theo Clean Architecture) + ORM + Redis.
+D:\DACN-CNTT-KTB\ai-service\: Phân hệ AI Microservice (Python FastAPI) xử lý Whisper STT & LLM (DeepSeek API / GPT-4o-mini API).
+D:\DACN-CNTT-KTB\client\: Phân hệ Frontend (Next.js 14/15 App Router, React 19, TypeScript, TailwindCSS, shadcn/ui, Framer Motion).
+D:\DACN-CNTT-KTB\docker-compose.yml & D:\DACN-CNTT-KTB\README.md: Cấu hình container PostgreSQL/SQL Server, Redis và tài liệu hướng dẫn vận hành đồ án.
+2. CÔNG NGHỆ SỬ DỤNG BẮT BUỘC (TECH STACK)
+Frontend (client/):
+Framework: Next.js (App Router, React 19), TypeScript.
+Styling & UI: TailwindCSS, shadcn/ui, Lucide Icons.
+Animation & Gamification: Framer Motion (hiệu ứng chuyển câu hỏi, thanh tiến trình, cộng XP mượt mà).
+State & Fetching: Zustand, TanStack React Query, Axios.
+Audio & Speech: Web Speech API / Wavesurfer.js (ghi âm giọng nói và hiển thị sóng âm).
+Backend & Database (backend-core/):
+API: ASP.NET Core Web API (hoặc Node.js/Next.js Route Handlers đồng bộ Clean Architecture).
+Database & ORM: PostgreSQL (Neon/Supabase) hoặc SQL Server kết hợp Entity Framework Core / Prisma ORM.
+Caching & Real-time Leaderboard: Redis (lưu trữ Streak, Hearts, bảng xếp hạng XP tuần).
+Bảo mật: Xác thực JWT (Access Token & Refresh Token), phân quyền RBAC (Student, Admin).
+AI Services (ai-service/):
+Speech-to-Text: Tích hợp OpenAI Whisper API để chuyển âm thanh bài thi Speaking sang văn bản.
+LLM Engine: Tích hợp DeepSeek API / OpenAI GPT-4o-mini API trả về định dạng JSON (Structured Output) để chấm điểm Writing & Speaking theo tiêu chuẩn CEFR (A1-C2), TOEIC và IELTS (kèm chế độ Fallback Mock AI thông minh khi chưa cấu hình API Key để luôn demo trực tiếp được ngay).
+3. PHÂN CÔNG NHIỆM VỤ CHI TIẾT CHO TỪNG TÁC TỬ
+A. Chức vụ và Nhiệm vụ của codex (main) — System Architect, Backend, AI Pipeline & Git Master
+Khởi tạo & Điều phối:
+Tạo cấu trúc thư mục tại D:\DACN-CNTT-KTB, thiết lập docker-compose.yml và khởi tạo các file đặc tả công việc trong .agent-sync/tasks/ cho code (antigravity).
+Thiết kế Cơ sở dữ liệu & Nghiệp vụ Lõi:
+Xây dựng đầy đủ Schema và dữ liệu mẫu (Seed Data) phong phú cho các bảng: Users, Courses (Lộ trình Cơ bản, TOEIC, IELTS), Lessons, Questions (gán nhãn CEFR A1–C2), UserProgress, PlacementTestResults, AiEvaluationLogs.
+Thuật toán Kiểm tra Đầu vào Thích ứng (Adaptive Placement Test - CAT):
+Xây dựng API bài test thích ứng 10–12 câu: Bắt đầu ở mức độ trung bình (Level 3 - B1). Trả lời đúng tăng độ khó câu tiếp theo lên +1 Level; trả lời sai giảm độ khó xuống -1 Level. Kết thúc bài test, tính toán cấp độ CEFR (A1–C2) và quy đổi ra mốc điểm TOEIC/IELTS tương ứng để mở khóa lộ trình học cá nhân hóa.
+Cơ chế Game hóa (Gamification Engine) & AI Coach API:
+Xây dựng API quản lý Streak (chuỗi ngày học liên tiếp), Hearts (5 tim mặc định, trừ 1 tim khi trả lời sai, hồi phục theo thời gian hoặc bài ôn tập), XP (điểm kinh nghiệm) và Leaderboard (bảng xếp hạng tuần).
+Xây dựng API chấm điểm AI Writing (phân tích lỗi ngữ pháp, từ vựng, gợi ý viết lại câu) và AI Speaking (nhận audio/text, đánh giá độ trôi chảy, phát âm và chấm điểm theo khung IELTS/TOEIC).
+Kiểm soát Tích hợp & Quản trị Git:
+Kiểm tra toàn bộ kết quả do code (antigravity) bàn giao, đảm bảo dự án build thành công không có lỗi cú pháp, và trực tiếp thực hiện quy trình đóng gói Git ở Mục 5.
+B. Chức vụ và Nhiệm vụ của code (antigravity) — Frontend Architect, Minimalist Gamification UI/UX & Browser QA
+Khởi tạo Quy chuẩn Kỹ năng (SKILL.md):
+Tạo file .antigravity/skills/ui-gamification/SKILL.md định nghĩa rõ triết lý thiết kế của dự án để tự động áp dụng xuyên suốt quá trình viết code Frontend.
+Xây dựng Giao diện Người dùng (client/) theo tinh thần "Đơn giản, Tinh tế, Vừa học vừa chơi":
+Landing Page & Auth: Trang giới thiệu hiện đại, thanh lịch; màn hình Đăng nhập / Đăng ký tối giản.
+Dashboard Học viên: Hiển thị trực quan thanh trạng thái Gamification gọn gàng ở góc trên (Biểu tượng Ngọn lửa Streak, Số Tim hiện có, Điểm XP và Cấp độ CEFR/IELTS/TOEIC hiện tại); bản đồ lộ trình học tập dạng các chặng nối tiếp nhau (Path Nodes) rõ ràng, dễ nhìn.
+Màn hình Adaptive Placement Test: Giao diện làm bài kiểm tra đầu vào tập trung tuyệt đối, có thanh tiến trình mượt mà, hiển thị biểu đồ phân tích năng lực và gợi ý lộ trình ngay sau khi hoàn thành.
+Màn hình Bài học Micro-learning (Vừa học vừa chơi): Thiết kế các dạng tương tác thú vị nhưng tinh tế: chọn đáp án trắc nghiệm, ghép thẻ từ vựng (Flashcard Matching), sắp xếp từ thành câu hoàn chỉnh, nghe âm thanh điền từ. Có phản hồi tức thì (màu xanh ngọc khi đúng, màu đỏ san hô nhẹ khi sai kèm giải thích ngắn gọn).
+Phòng luyện AI Speaking & Writing Coach: Giao diện thu âm trực quan với hiệu ứng sóng âm nhẹ nhàng và khung soạn thảo bài viết IELTS/TOEIC; hiển thị kết quả chấm điểm của AI theo từng tiêu chí (Grammar, Vocabulary, Coherence, Pronunciation) và đánh dấu các câu cần sửa.
+Bảng xếp hạng (Leaderboard) & Trang Quản trị (Admin Panel): Giao diện đua top XP tuần giữa các học viên và trang Admin quản lý ngân hàng câu hỏi, khóa học, thống kê người dùng.
+Kiểm thử Đa bề mặt & Xuất Artifacts:
+Khởi chạy thử nghiệm giao diện trên trình duyệt, kiểm tra tính tương thích (Responsive) và xuất báo cáo Walkthrough.md vào .agent-sync/artifacts/ trước khi bàn giao lại cho codex (main).
+4. QUY CHUẨN THIẾT KẾ GIAO DIỆN (UI/UX DESIGN RULES)
+TUYỆT ĐỐI KHÔNG sử dụng màu sắc lòe loẹt, sặc sỡ kiểu hoạt hình trẻ em hay lạm dụng hiệu ứng đổ bóng, chuyển màu (gradient) rối mắt.
+Phong cách chủ đạo: Minimalist, Clean, Refined EdTech (kết hợp sự tinh tế của Notion/Linear với nhịp điệu tương tác thông minh của Duolingo).
+Bảng màu quy chuẩn:
+Nền chính: Trắng tinh khiết (#FFFFFF) và Xám tuyết nhạt (#F8FAFC).
+Văn bản: Đen than chì (#0F172A) cho tiêu đề, Xám đá (#475569) cho nội dung phụ.
+Điểm nhấn trạng thái (Semantic Accents): Xanh lục bảo dịu (#10B981 - Chính xác/Hoàn thành), Cam hổ phách (#F59E0B - Chuỗi Streak/XP), Đỏ san hô (#F43F5E - Tim/Cảnh báo lỗi), Xanh lam đậm (#2563EB - Nút hành động chính & AI Coach).
+Typography & Bố cục: Sử dụng font chữ không chân hiện đại (Inter hoặc Plus Jakarta Sans), khoảng trắng (whitespace) rộng rãi, bo góc vừa phải (rounded-xl / 12px), viền mảnh (border-slate-200).
+5. QUY TRÌNH ĐƯA TOÀN BỘ DỰ ÁN LÊN GITHUB (BẮT BUỘC TUÂN THỦ TUYỆT ĐỐI)
+Nếu xong toàn bộ dự án thì đưa toàn bộ lên GitHub repository của tôi tại:
+https://github.com/TrungKien36/DACN-CNTT-KTB.git đúng vào nhánh (branch) TrungKien theo đúng quy trình từ a đến e dưới đây:
+a. Chạy git init (nếu chưa có) tại thư mục dự án D:\DACN-CNTT-KTB, tạo .gitignore chuẩn, commit toàn bộ file (git add . và git commit -m "Initial commit: Gamified English Learning Platform DACN-CNTT-KTB"), đảm bảo đổi tên nhánh thành TrungKien (git branch -M TrungKien), và kết nối remote origin về địa chỉ https://github.com/TrungKien36/DACN-CNTT-KTB.git.
+b. KHÔNG tự chạy git push trong terminal của bạn — cửa sổ đăng nhập GitHub không thể hiện lên từ terminal của AI Agent. Thay vào đó, tạo file ~/Projects/day_len_github.command (nằm NGOÀI thư mục project; tự động tạo thư mục ~/Projects nếu chưa có) với nội dung:bash
+#!/bin/bash
+cd /d/DACN-CNTT-KTB 2>/dev/null |
+| cd "D:/DACN-CNTT-KTB" 2>/dev/null |
+| cd ~/Projects/test-setup
+unset GCM_INTERACTIVE
+unset GIT_TERMINAL_PROMPT
+unset GIT_ASKPASS
+git push -u origin TrungKien
+echo ""
+read -p "===== XONG - dong cua so nay va quay lai nhan 'xong' cho AI Agent ====="
+
+
+
+và cấp quyền chạy cho file:```bashchmod +x ~/Projects/day_len_github.command
+c. Hướng dẫn tôi: mở Finder → Home → thư mục Projects, nháy đúp file day_len_github.command — Terminal hiện ra và trình duyệt sẽ mở trang đăng nhập GitHub cho tôi xác thực.
+d. Chờ tôi nhắn "xong", rồi kiểm tra push đã thành công chưa (git log, git status, git ls-remote --heads origin TrungKien), xóa file day_len_github.command, và xác nhận kết quả với tôi.
+e. TUYỆT ĐỐI KHÔNG yêu cầu tôi tự gõ lệnh, KHÔNG dùng Personal Access Token.
+
+
+
+---## 6. Kết Luận Và Quy Trình Nghiệm Thu Tự ĐộngViệc triển khai bản **Master Prompt** trên thiết lập một quy trình khép kín từ khâu khởi tạo kiến trúc tại ổ đĩa `D:\`, phân tách miền thực thi giữa `codex (main)` và `code (antigravity)`, cho đến khâu kiểm thử giao diện và đồng bộ hóa mã nguồn lên GitHub [cite: 4, 7, 12]. Khi tác tử hoàn tất việc viết mã nguồn và dừng lại ở bước hướng dẫn xác thực, người vận hành chỉ cần mở thư mục `Projects` trong thư mục người dùng (`Home`), nháy đúp vào tệp `day_len_github.command` để trình duyệt kích hoạt phiên đăng nhập GitHub OAuth chính thống, sau đó phản hồi từ khóa **`xong`** để hệ thống tự động đối chiếu nhật ký `git log`, kiểm tra trạng thái `git status` và dọn dẹp tệp kịch bản tạm thời.
+Nguồn trích dẫn
+Antigravity IDE Guide - Independent AI Development Resource, https://antigravityide.net/
+Google Antigravity, https://antigravity.google/
+Antigravity vs Codex: Agent IDE vs Cloud Agent (2026) - Eigent AI, https://www.eigent.ai/blog/antigravity-vs-codex
+Title: Is autonomous file-based collaboration between Codex and, https://discuss.ai.google.dev/t/title-is-autonomous-file-based-collaboration-between-codex-and-antigravity-allowed-under-google-ai-pro/190945
+Google Antigravity - Apps on Google Play, https://play.google.com/store/apps/details?id=com.google.android.apps.antigravity
+100X engineering with AI agents in Google Antigravity 2.0, https://cloud.google.com/blog/topics/developers-practitioners/agent-factory-recap-100x-engineering-with-ai-agents-in-google-antigravity-20
+Getting Started with Google Antigravity - Codelabs, https://codelabs.developers.google.com/getting-started-google-antigravity
+OpenAI Codex vs Google Antigravity: Which AI Coding Tool Is, https://www.rangemaxtech.com.ng/blog/openai-codex-vs-google-antigravity-ai-coding-tool-2026/
+Cách dùng Codex, Antigravity? | AI Hay - Hỏi ngay đáp hay, https://ai-hay.vn/cach-dung-codex-antigravity-pN1UmIw1TGa
+Antigravity agent - Gemini API - Google AI Studio, https://aistudio.google.com/docs/antigravity-agent
+GitHub - google-antigravity/antigravity-sdk-python: A Python library, https://github.com/google-antigravity/antigravity-sdk-python
+Antigravity sub agents - Google AI Developers Forum, https://discuss.ai.google.dev/t/antigravity-sub-agents/114381
+Antigravity: Build Your First AI Agent Skill - YouTube, https://www.youtube.com/watch?v=gRAndTHbHWo
