@@ -1,46 +1,68 @@
-# Kết nối SQL Server trên máy bằng Windows Authentication
+# Kết nối SQL Server cho bản MVC
 
-Instance được người dùng xác nhận qua SSMS: `DESKTOP-FFS6P5A\SQLEXPRESS01`. Database riêng của dự án: `DACN_CNTT_KTB`.
+## Tự động trên máy hiện tại
 
-## Khởi chạy
+1. Đóng phiên Demo đang chạy.
+2. Mở **KET-NOI-SQLSERVER.cmd** bằng tài khoản Windows đã kết nối được trong SSMS.
+3. Script kiểm tra instance **DESKTOP-FFS6P5A\SQLEXPRESS01**, dò TCP, ghi file **mvc/EnglishFun.Web/appsettings.Local.json**, rồi chạy web tại **http://localhost:5080**.
+4. Khi khởi động thành công, Refresh Databases trong SSMS: cơ sở dữ liệu mới là **DACN_CNTT_KTB_MVC**.
 
-1. Đảm bảo SSMS đang kết nối được tới instance trên bằng Windows Authentication.
-2. Đóng backend cũ trên cổng 4000 nếu đang chạy. Nháy đúp **KET-NOI-SQLSERVER.cmd** ở thư mục dự án. Không cần Docker và không yêu cầu nhập/gửi mật khẩu SQL.
-3. Tệp kiểm tra đăng nhập Windows, tạo database dự án nếu chưa có, tạo cấu hình `backend-core/.env.sqlserver`, sinh client SQL Server, tạo bảng và seed dữ liệu. Không xóa database, reset dữ liệu hoặc dùng `--accept-data-loss`. Không ghi đè .env PostgreSQL.
-4. Khi thấy PASS, cửa sổ tiếp tục chạy backend. Mở **MO-WEB.cmd**, vào http://localhost:3000, chọn Live API và đăng ký tài khoản học viên.
-5. Trong SSMS: Refresh mục Databases, mở DACN_CNTT_KTB → Tables. Có thể xem các bảng dbo.User, dbo.Course, dbo.Lesson, dbo.Question, dbo.UserProgress và dbo.PlacementTestResult. Mật khẩu ứng dụng được hash, không lưu dạng rõ.
-6. Mở http://localhost:4000/api/health: mong đợi `{"status":"ok"}`. Đăng ký, làm test đầu vào, hoàn thành bài học rồi tải lại trang/đăng nhập lại để kiểm tra lưu dữ liệu thực. Dùng tài khoản Student vào /admin phải bị từ chối.
+Bản MVC không dùng hay sửa **DACN_CNTT_KTB**. Nếu tài khoản Windows không được tạo database, nhờ quản trị viên tạo **DACN_CNTT_KTB_MVC** rỗng và cấp quyền phù hợp để áp dụng migration trong database đó. Không cần cấp quyền máy chủ rộng hơn cho ứng dụng.
 
-## Nếu SSMS kết nối được nhưng script không kết nối được
+SQL Server dùng Windows Authentication dưới tài khoản đang chạy Visual Studio/dotnet. Script không lưu mật khẩu. Script không cài phần mềm, thay đổi TCP/firewall hay restart SQL.
 
-**Bản sửa lỗi P1001:** launcher hiện dò cổng TCP đang hoạt động qua SQL Server, kiểm tra lại bằng sqlcmd qua TCP rồi mới cập nhật duy nhất DATABASE_URL trong .env.sqlserver. Không mặc định cổng 1433, không thay mật khẩu/khóa đã tạo. Nếu chưa có TCP listener, script dừng trước bước tạo bảng.
+Đổi instance nếu dùng máy khác:
 
-Nếu hiện thông báo **TCP setup is required**:
+```powershell
+.\KET-NOI-SQLSERVER.ps1 -Server 'TEN-MAY\TEN-INSTANCE'
+```
 
-1. Mở **SQL Server Configuration Manager** từ Start.
-2. Vào **SQL Server Network Configuration → Protocols for SQLEXPRESS01**.
-3. Nếu **TCP/IP** đang Disabled, nhấp phải → **Enable**.
-4. Vào **SQL Server Services**, nhấp phải **SQL Server (SQLEXPRESS01)** → **Restart**. Thao tác này ngắt các kết nối SQL đang mở; lưu công việc SQL trước.
-5. Chạy lại KET-NOI-SQLSERVER.cmd. Không cần đổi sang cổng 1433 hoặc bật SQL Authentication; launcher dò cổng được cấp sau restart.
+## Cấu hình thủ công
 
-Nếu TCP/IP đã bật nhưng không có listener, kiểm tra tab **IP Addresses** và cấu hình Listen All/địa chỉ đang bật với quản trị SQL. Không tự mở firewall hoặc công khai cổng ra Internet để sửa lỗi kết nối local.
+Tạo **mvc/EnglishFun.Web/appsettings.Local.json** (file này không đưa lên Git):
 
-Nguồn: https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/enable-or-disable-a-server-network-protocol và https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-objects/sys-dm-tcp-listener-states-transact-sql
+```json
+{
+  "Database": { "Provider": "SqlServer", "Demo": false },
+  "ConnectionStrings": {
+    "EnglishFun": "Server=DESKTOP-FFS6P5A\\SQLEXPRESS01;Database=DACN_CNTT_KTB_MVC;Integrated Security=True;Encrypt=True;TrustServerCertificate=True"
+  }
+}
+```
 
-- Kiểm tra đúng tên instance SQLEXPRESS01 và Windows account có quyền mở/tạo database dự án. Khi tạo DB bị từ chối, nhờ tài khoản quản trị SQL cấp quyền phù hợp hoặc tạo database giúp; không cần gửi mật khẩu cho AI.
-- SSMS/sqlcmd có thể kết nối bằng Shared Memory, trong khi bộ kết nối ứng dụng cần TCP/IP. Nếu lỗi `Server not found`, `P1001`, timeout hoặc lỗi SQL Browser, mở SQL Server Configuration Manager → SQL Server Network Configuration → Protocols for SQLEXPRESS01 để kiểm tra TCP/IP. Nếu cần bật hoặc khởi động lại dịch vụ, thực hiện theo quản trị máy của bạn vì việc này có thể ngắt các kết nối SQL đang mở.
-- Nếu đã biết cổng TCP của instance, có thể thay phần host trong `backend-core/.env.sqlserver` thành `sqlserver://localhost:CONG;database=DACN_CNTT_KTB;integratedSecurity=true;trustServerCertificate=true;connectTimeout=10`. Không đoán cổng 1433: SQL Express có thể dùng cổng động.
-- Khi bạn sửa DATABASE_URL để dùng cổng TCP, launcher vẫn kiểm tra bước đầu bằng tên instance với sqlcmd; nếu bước đó lỗi hãy giữ lại thông báo để xác định nguyên nhân, không đổi sang SQL Authentication hoặc bật Mixed Mode chỉ để thử.
-- `trustServerCertificate=true` chỉ dành cho instance local này và chứng chỉ tự ký. Không dùng cấu hình local để triển khai production.
+Trong Visual Studio, chọn profile **SQL Server** → Ctrl+F5. Nếu kết nối theo instance không được, dùng endpoint TCP thực tế; ví dụ lần đo trước trên máy này là **Server=tcp:127.0.0.1,62393**. Cổng động có thể đổi sau khi SQL Server khởi động lại; chạy lại script để dò. Không mặc định 1433.
 
-## Chi tiết tương thích và phạm vi kiểm chứng
+**TrustServerCertificate=True** dành cho SQL Server cục bộ với chứng chỉ tự ký. Khi triển khai, dùng chứng chỉ đáng tin cậy và **TrustServerCertificate=False**.
 
-PostgreSQL tiếp tục dùng Prisma 7 hiện có. SQL Server dùng client Prisma 6 riêng tại backend-core/sqlserver để hỗ trợ Windows Integrated Security bằng native engine; không truyền mật khẩu Windows cho Node. Hai bộ client có lockfile riêng.
+Các migration SQL Server được lưu trong **Data/Migrations**. Ứng dụng chạy **MigrateAsync** lúc khởi động, không gọi EnsureDeleted hoặc xóa dữ liệu để đồng bộ. File **sql/initial-mvc.sql** là script tạo cấu trúc có kiểm tra lịch sử migration; chỉ áp dụng vào **DACN_CNTT_KTB_MVC**, không chạy vào database cũ.
 
-Các trường JSON được lưu ở NVARCHAR(MAX) trong SQL Server và được codec chuyển đổi tại biên database; API và frontend tiếp tục nhận JSON. Foreign keys SQL Server dùng NoAction để tránh giới hạn multiple cascade paths. Chặn xóa câu hỏi đã dùng qua kiểm tra lịch sử tương thích hai DB.
+## Tài khoản
 
-Đã xác minh: SQL schema validate, generate native client, load client; 12 kiểm thử backend (4 kiểm thử codec SQL Server); audit connector không còn cảnh báo đã biết tại thời điểm cài; launcher PowerShell qua parse. Chưa xác minh truy vấn/tạo bảng/seed trên SQL Server của người dùng: lệnh kết nối read-only trong phiên công cụ không tìm thấy instance. PASS trong launcher của người dùng mới là bằng chứng kết nối thật.
+Chế độ SQL Server không có nút đăng nhập demo. Dùng **Tạo tài khoản** để tạo học viên; không cho tự đăng ký role Admin.
 
-AI và Redis là các dịch vụ riêng: launcher SQL Server chưa khởi chạy chúng. Backend dùng ranking từ DB khi không cấu hình Redis. Các trang chấm AI cần ai-service chạy riêng với AI_SERVICE_KEY khớp .env.sqlserver; nếu chưa chạy, API phải báo chưa sẵn sàng, không giả kết quả live.
+Để tạo tài khoản quản trị đầu tiên, tại thư mục project Web dùng User Secrets:
 
-Tài liệu nhà cung cấp: https://www.prisma.io/docs/orm/v6/overview/databases/sql-server
+```powershell
+dotnet user-secrets set "Admin:Email" "email-quan-tri-cua-ban" --project mvc/EnglishFun.Web
+dotnet user-secrets set "Admin:Password" "mat-khau-rieng-it-nhat-12-ky-tu" --project mvc/EnglishFun.Web
+```
+
+Thay các giá trị bằng email hợp lệ và mật khẩu riêng. Khởi động profile SQL Server một lần; sau khi xác nhận đăng nhập được thì xóa hai secret khởi tạo:
+
+```powershell
+dotnet user-secrets remove "Admin:Email" --project mvc/EnglishFun.Web
+dotnet user-secrets remove "Admin:Password" --project mvc/EnglishFun.Web
+```
+
+Nếu email đã tồn tại là học viên, seed không nâng quyền tự động. Chọn một email quản trị mới. Không dùng lại hash mật khẩu của bản Node vì định dạng đã khác.
+
+## Khi không kết nối được
+
+- SSMS kết nối được nhưng TCP không được: kiểm tra **SQL Server Configuration Manager → SQL Server Network Configuration → Protocols for SQLEXPRESS01 → TCP/IP**. Chỉ restart đúng instance khi có thể ngắt công việc SQL khác.
+- **Login failed**: kiểm tra tài khoản Windows chạy ứng dụng và quyền trên database mới.
+- **Cannot open database / CREATE DATABASE permission denied**: tạo database mới trước trong SSMS hoặc nhờ người quản trị.
+- **Address already in use**: dừng phiên web đang chiếm cổng 5080.
+- Đã cấu hình SQL nhưng muốn demo độc lập: chọn profile **Demo**. Profile này ghi đè provider về SQLite, không tự thay đổi SQL.
+- Log quan trọng là lỗi đầu tiên trước khi ứng dụng dừng. Thông báo cập nhật thư viện không phải lỗi kết nối.
+
+Kết nối SQL Server thực tế cần được xác nhận khi chạy dưới tài khoản Windows của bạn. Kiểm thử tự động dùng SQLite riêng và không chứng minh quyền truy cập instance SQL cá nhân.

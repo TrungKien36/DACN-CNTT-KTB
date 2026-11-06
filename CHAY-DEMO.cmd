@@ -1,9 +1,14 @@
 @echo off
+setlocal
 cd /d "%~dp0"
-if not exist "client\node_modules\next\package.json" (
-  call npm.cmd run setup
-  if errorlevel 1 goto end
+where dotnet >nul 2>&1
+if errorlevel 1 (
+  echo Install .NET 10 SDK or Visual Studio with ASP.NET and web development.
+  pause
+  exit /b 1
 )
-call npm.cmd run demo
-:end
+echo EnglishFun MVC - local demo. Keep this window open.
+echo Open http://localhost:5080 after the server starts.
+dotnet run --project mvc\EnglishFun.Web --launch-profile Demo
+if errorlevel 1 echo STOP: Demo failed. Keep the error above and share it.
 pause

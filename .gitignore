@@ -19,3 +19,10 @@ coverage/
 .next-demo/
 .next-*/
 .vs/
+**/bin/
+**/obj/
+**/App_Data/
+**/appsettings.Local.json
+**/TestResults/
+*.user
+*.suo

@@ -1,55 +1,79 @@
-# DACN-CNTT-KTB
+# EnglishFun — ASP.NET Core MVC
 
-Website EnglishFun - vừa học vừa chơi.
+Ứng dụng học tiếng Anh bằng **C# / ASP.NET Core MVC trên .NET 10**: Razor Views, Entity Framework Core, xác thực cookie và SQL Server. Giao diện chạy trực tiếp từ ASP.NET; không cần Node.js, Next.js hoặc Prisma.
 
-Website học tiếng Anh game hóa dùng Next.js/React/TypeScript, backend Node.js, SQL Server hoặc PostgreSQL và dịch vụ AI Python. Có hai cách chạy độc lập: demo minh họa và dữ liệu thật.
+## Mở bằng Visual Studio
 
-## Demo thuần trong Visual Studio
+1. Dùng Visual Studio có hỗ trợ .NET 10, cài workload **ASP.NET and web development** và .NET 10 SDK.
+2. Mở **EnglishFun.sln**, đặt **EnglishFun.Web** làm Startup Project.
+3. Chọn profile **Demo**, nhấn **Ctrl+F5**.
+4. Trình duyệt mở tại **http://localhost:5080**. Nhấn **Học viên** hoặc **Quản trị demo** để trải nghiệm.
 
-Yêu cầu Node.js 24 trở lên. Trong Visual Studio chọn File > Open > Folder và mở thư mục có package.json này. Mở View > Terminal rồi chạy tại thư mục gốc:
+Cách khác: chạy **CHAY-DEMO.cmd**, rồi **MO-WEB.cmd** khi cửa sổ báo máy chủ đã chạy. Lần đầu cần Internet để tải thư viện NuGet. Nếu cổng 5080 đang được dùng, dừng phiên chạy cũ trước.
 
-```powershell
-npm run setup
-npm run demo
+Profile Demo dùng **SQLite** ở `mvc/EnglishFun.Web/App_Data/demo.db`; dữ liệu tồn tại sau khi đóng ứng dụng. Không cần SQL Server, tài khoản AI hay API key. Hai nút tài khoản mẫu chỉ có trong môi trường Development với SQLite và Demo=true. Demo có thể đăng ký tài khoản riêng. Mật khẩu được băm, không có mật khẩu quản trị mặc định.
+
+## SQL Server trên máy
+
+Đóng phiên Demo rồi chạy **KET-NOI-SQLSERVER.cmd**. Script kiểm tra Windows Authentication, dò cổng TCP thực tế, ghi cấu hình máy vào file bị Git bỏ qua và chạy profile SQL Server. Sau khi cấu hình, có thể chọn profile **SQL Server** trong Visual Studio và nhấn Ctrl+F5.
+
+Bản MVC tạo **DACN_CNTT_KTB_MVC**, hoàn toàn riêng với **DACN_CNTT_KTB** của bản Node trước. EF Core tự áp dụng migration và thêm dữ liệu bài học mẫu khi khởi động. Đăng ký tài khoản mới; dữ liệu người dùng/mật khẩu bản cũ chưa được chuyển sang MVC.
+
+Xem [SQLSERVER.md](SQLSERVER.md) để cấu hình thủ công, tạo tài khoản quản trị và xử lý lỗi kết nối. Không cần chạy Prisma. Script không thay đổi TCP/IP, firewall hoặc khởi động lại dịch vụ SQL.
+
+## Cấu trúc MVC
+
+```text
+EnglishFun.sln
+mvc/
+  EnglishFun.Web/
+    Controllers/          Nhận request, kiểm tra quyền, chọn View
+    Models/               Entity, dữ liệu form và dữ liệu cho View
+    Views/                Giao diện Razor theo từng controller
+    Data/                 DbContext, seed, SQL Server migrations
+    Services/             Quy tắc học tập, người dùng và AI Coach
+    wwwroot/              CSS, JavaScript, favicon
+    Properties/           Hai profile Demo / SQL Server
+    Program.cs            Cấu hình và khởi động ứng dụng
+  EnglishFun.Tests/       Kiểm thử nghiệp vụ và HTTP
+sql/                      Kiểm tra listener TCP của SQL Server
+ai-service/               FastAPI tùy chọn cho AI thật
+docs/                     Kiến trúc và hướng dẫn nghiệm thu
 ```
 
-Lần đầu cài thư viện cần Internet. Sau đó demo chạy tại http://localhost:3000, không cần Antigravity, Docker, SQL Server, backend hoặc khóa AI. Có thể nháy đúp CHAY-DEMO.cmd để thực hiện các bước này. Đóng máy chủ web cũ đang dùng cổng 3000 trước khi chạy. Nhấn Ctrl+C để dừng.
+Luồng xử lý: **trình duyệt → Controller → Service / DbContext / Model → Razor View → trình duyệt**. Thay đổi kiến trúc là chuyển sang C# và giao diện Razor, không chỉ đổi tên thư mục.
 
-Demo khởi tạo tài khoản học viên minh họa; đổi Học viên/Admin bằng thanh trạng thái. Có thể thử dashboard, test đầu vào, bài học, Writing/Speaking mô phỏng và quản trị mẫu. Dữ liệu demo lưu trong bộ nhớ, có thể mất khi tải lại trang hoặc khởi động lại; không dùng demo để kiểm tra lưu SQL thật. AI demo không đo phát âm hoặc cung cấp điểm thi chính thức.
+## Chức năng
 
-Mở thư mục trong Visual Studio không chuyển ứng dụng thành dự án ASP.NET/.sln. Runtime của bản này là Node.js. Nếu cần IntelliSense/debug JavaScript đầy đủ, cài workload Node.js development trong Visual Studio Installer.
+- Đăng ký, đăng nhập, đăng xuất; phân quyền học viên/quản trị.
+- Lộ trình cơ bản, TOEIC, IELTS; khóa bài theo thứ tự và cấp độ.
+- 12 câu kiểm tra đầu vào thích ứng, không lặp câu trong cùng lượt.
+- Bài học: trắc nghiệm, ghép từ, sắp xếp câu, điền từ và nghe.
+- Tiến độ, XP, chuỗi ngày học, tim hồi 30 phút và ôn tập hồi tim.
+- Bảng xếp hạng theo XP trong tuần.
+- Writing / Speaking Coach; thu âm, sóng âm, đặt lại và dọn microphone.
+- Quản trị khóa học, bài học và ngân hàng câu hỏi.
 
-## Chạy với SQL Server thật
+Câu hỏi mẫu và quy đổi CEFR/TOEIC/IELTS phục vụ trình diễn; chưa phải đánh giá năng lực chuẩn hóa. Luyện nói bằng văn bản không đo phát âm. Mặc định Coach dùng quy tắc minh họa và gắn nhãn rõ; không tự giả kết quả khi dịch vụ thật lỗi. Thu âm chỉ gửi để xử lý khi bạn nhấn gửi; cần cấu hình dịch vụ giọng nói để nhận transcript thật.
 
-Đóng máy chủ demo. Chạy KET-NOI-SQLSERVER.cmd để kết nối Windows Authentication tới DESKTOP-FFS6P5A\SQLEXPRESS01, tạo bảng và seed nếu cần. Giữ cửa sổ backend mở. Chạy MO-WEB.cmd để mở frontend bình thường, chọn Live API rồi đăng ký tài khoản học viên.
+## AI thật (không bắt buộc)
 
-Chi tiết: SQLSERVER.md. Log lần gần nhất của người dùng đã xác nhận TCP kết nối, schema đồng bộ và seed thành công. Lỗi quoting bước kiểm tra đã được sửa bằng tệp verify-database.js; vẫn cần xác nhận launcher đi hết tới PASS và kiểm thử frontend với DB thật. AI/Redis là dịch vụ riêng, không được script SQL Server khởi chạy.
+Demo MVC không cần Python. Nếu muốn dùng AI thật, xem [docs/AI.md](docs/AI.md). Khóa chỉ nằm ở máy chủ; không đặt vào JavaScript hoặc commit lên GitHub. Dịch vụ Python cũ được giữ làm thành phần tùy chọn, giao diện và nghiệp vụ chính đều là C#.
 
-## Cấu trúc
+## Kiểm thử và build
 
-- client/: giao diện và demo adapter, kiểm thử frontend.
-- backend-core/: API, auth/JWT, CAT, game hóa, Prisma và bộ kết nối SQL Server riêng.
-- ai-service/: FastAPI/Whisper/LLM, mock có nhãn khi thiếu khóa LLM.
-- docs/API-CONTRACT.md: hợp đồng dữ liệu frontend/backend.
-- docker-compose.yml: tùy chọn PostgreSQL/Redis/AI/backend; xem HUONG-DAN-DOCKER.md.
-- CHANGELOG.md: lịch sử sửa lỗi. Tệp điều phối Antigravity và bộ dựng kiểm tra cũ đã dọn khỏi bản mã nguồn.
-
-## Kiểm thử
+Chạy **KIEM-THU.cmd**, hoặc tại thư mục chứa solution:
 
 ```powershell
-npm run test:client
-npm run test:backend
-npm run build
+dotnet restore EnglishFun.sln
+dotnet test EnglishFun.sln
+dotnet build EnglishFun.sln -c Release
 ```
 
-Backend cần cài dependencies bằng npm ci trong backend-core nếu tải mã nguồn trên máy mới. Test SQL Server codec không thay thế kiểm thử truy vấn thật. Test AI: cài requirements.txt rồi chạy pytest trong ai-service bằng môi trường Python riêng.
+Kiểm thử dùng SQLite riêng, không truy cập hay sửa SQL Server của bạn. Xem [docs/KIEM-THU.md](docs/KIEM-THU.md) để thử bằng trình duyệt.
 
-Đã qua: các kiểm thử client/backend trong quá trình sửa lỗi, validate/generate SQL Server schema, production build và HTTP smoke checks. Kiểm thử live DB, cookie trình duyệt, Redis, audio/LLM thực và phát hành hoàn chỉnh vẫn còn cần nghiệm thu.
+File chứa dữ liệu/máy cá nhân được bỏ qua: `App_Data/`, `appsettings.Local.json`, `bin/`, `obj/`, `.vs/`, `.env*`. Để chạy ở máy khác, sao chép source, mở solution và để NuGet tải thư viện.
 
-## Lưu và chuyển máy
+## Bản cũ
 
-ZIP bản sạch không chứa .git, node_modules, bộ dựng .next, môi trường Python, .env, khóa hoặc mật khẩu. Sau khi giải nén, mở thư mục trong Visual Studio và chạy npm run setup. Không đổi tên hoặc xóa package-lock.json; nó giúp cài đúng phiên bản thư viện đã kiểm tra.
-
-Bản làm việc hiện tại vẫn giữ .git và .env.sqlserver trên máy. Không gửi các tệp .env hoặc đưa chúng lên GitHub. Database SQL Server không nằm trong ZIP mã nguồn; nếu cần chuyển cả dữ liệu hãy dùng chức năng Backup của SSMS riêng.
-
-Hướng dẫn Visual Studio: https://learn.microsoft.com/en-us/visualstudio/ide/develop-code-in-visual-studio-without-projects-or-solutions
+Source Node trước khi chuyển đổi đã được lưu thành ZIP dự phòng riêng. Lịch sử Git vẫn giữ các commit cũ; không dùng các hướng dẫn Node/Prisma cũ cho bản MVC. Không tự nhập/xóa cơ sở dữ liệu cũ.

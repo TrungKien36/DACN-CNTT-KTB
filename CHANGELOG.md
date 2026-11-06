@@ -1,3 +1,20 @@
+# Changelog
+
+## 2026-11-06 — Chuyển sang ASP.NET Core MVC
+
+- Viết lại ứng dụng bằng C#, Razor Views và Entity Framework Core trên .NET 10; thêm EnglishFun.sln để mở trong Visual Studio.
+- Tách Controllers, Models, Views, Services và Data; giữ AI Python là tích hợp tùy chọn.
+- Demo độc lập bằng SQLite, hai tài khoản mẫu không có mật khẩu mặc định; SQL Server dùng database mới DACN_CNTT_KTB_MVC.
+- Bổ sung cookie auth, chống giả mạo POST, phân quyền tại server, mã lần gửi và giao dịch chống lặp phần thưởng.
+- Hoàn thiện lộ trình, 12 câu CAT, 5 dạng bài học, XP/tim/chuỗi học/xếp hạng, Coach và quản trị nội dung.
+- Dọn source Node/Next.js/Prisma khỏi bản MVC; giữ ZIP dự phòng riêng và lịch sử Git. Không sửa database Node cũ.
+- Build thành công không cảnh báo; 16 kiểm thử tự động đạt.
+- Kiểm tra bằng trình duyệt: 5 dạng bài học, kết quả +30 XP, mở khóa bài kế tiếp, Writing có nhãn minh họa, lộ trình ở 360 px không tràn ngang.
+- Chưa xác nhận kết nối SQL Server dưới tài khoản Windows của người dùng, dịch vụ AI live hoặc microphone thật; đã cung cấp migration, script SQL và launcher kết nối.
+
+
+## Lịch sử bản Node trước chuyển đổi
+
 # Tiến độ triển khai
 
 ## Bản lưu chạy local trong Visual Studio
