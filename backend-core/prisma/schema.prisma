@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+}
+model User {
+  id String @id @default(uuid())
+  email String @unique
+  name String
+  passwordHash String
+  role String @default("student")
+  cefr String @default("A1")
+  xp Int @default(0)
+  hearts Int @default(5)
+  heartUpdatedAt DateTime @default(now())
+  streak Int @default(0)
+  lastStudyDay String?
+  lastReviewAt DateTime?
+  createdAt DateTime @default(now())
+  refreshTokens RefreshToken[]
+  progress UserProgress[]
+  placements PlacementTestResult[]
+  evaluations AiEvaluationLog[]
+  attempts Attempt[]
+  xpEvents XpEvent[]
+}
+model RefreshToken {
+  hash String @id
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  expiresAt DateTime
+}
+model Course {
+  id String @id @default(uuid())
+  title String
+  track String
+  cefr String
+  description String
+  lessons Lesson[]
+}
+model Lesson {
+  id String @id @default(uuid())
+  courseId String
+  course Course @relation(fields:[courseId],references:[id],onDelete:Restrict)
+  title String
+  order Int
+  type String @default("mixed")
+  questions Question[]
+  progress UserProgress[]
+  attempts Attempt[]
+  @@unique([courseId,order])
+}
+model Question {
+  id String @id @default(uuid())
+  lessonId String?
+  lesson Lesson? @relation(fields:[lessonId],references:[id],onDelete:Restrict)
+  level Int
+  type String
+  prompt String
+  options Json?
+  tokens Json?
+  pairs Json?
+  audioText String?
+  answer Json
+  explanation String
+  placement Boolean @default(false)
+  attempts Attempt[]
+}
+model UserProgress {
+  userId String
+  lessonId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  lesson Lesson @relation(fields:[lessonId],references:[id],onDelete:Restrict)
+  completedAt DateTime @default(now())
+  @@id([userId,lessonId])
+}
+model Attempt {
+  id String @id @default(uuid())
+  userId String
+  lessonId String
+  questionId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  lesson Lesson @relation(fields:[lessonId],references:[id],onDelete:Restrict)
+  question Question @relation(fields:[questionId],references:[id],onDelete:Restrict)
+  requestId String
+  correct Boolean
+  createdAt DateTime @default(now())
+  @@unique([userId,requestId])
+}
+model PlacementTestResult {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  level Int @default(3)
+  currentQuestionId String?
+  history Json @default("[]")
+  result Json?
+  createdAt DateTime @default(now())
+}
+model XpEvent {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  amount Int
+  createdAt DateTime @default(now())
+  @@index([createdAt,userId])
+}
+model AiEvaluationLog {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  kind String
+  mode String
+  summary Json
+  createdAt DateTime @default(now())
+}
