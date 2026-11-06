@@ -1,5 +1,11 @@
 # Tiến độ triển khai
 
+## SQL-01-FIX1 — named-instance TCP discovery
+
+- Người dùng đã tạo được DACN_CNTT_KTB bằng Windows Authentication. Prisma db push lỗi P1001 ở tên instance kèm cổng 1433; chưa phải lỗi schema/dữ liệu.
+- Launcher mới dò các TSQL IPv4 listener ONLINE qua DMV, xác minh bằng sqlcmd TCP, rồi ghi lại DATABASE_URL tới địa chỉ/cổng đã xác minh. Giữ nguyên JWT/service keys và không xóa DB.
+- Nếu không có TCP listener, hướng dẫn bật TCP/IP và restart đúng instance; không tự thay đổi dịch vụ, firewall, Mixed Mode hoặc quyền SQL. Cú pháp launcher được kiểm tra, kết nối thật cần người dùng chạy lại.
+
 ## SQL-01 — SQL Server local theo yêu cầu người dùng
 
 - Thêm client SQL Server Prisma 6 riêng để dùng Windows Authentication, giữ nguyên client PostgreSQL Prisma 7. Thêm schema NVARCHAR(MAX)/NoAction, JSON codec và kiểm thử transaction/read-write codec.

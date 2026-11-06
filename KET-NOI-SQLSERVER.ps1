@@ -8,6 +8,30 @@ try {
     Write-Host ('[1/5] Checking Windows Authentication to ' + $server)
     & $sqlcmd -S $server -E -C -l 10 -b -Q 'SET NOCOUNT ON; SELECT @@SERVERNAME AS ConnectedServer;'
     if ($LASTEXITCODE -ne 0) { throw 'Cannot reach the SQL Server instance. Check that SSMS connects to this exact instance with Windows Authentication. Keep this error message.' }
+    Write-Host 'Detecting the actual SQL Server TCP port...'
+    $listenerOutput = & $sqlcmd -S $server -E -C -l 10 -b -h -1 -W -i (Join-Path $PSScriptRoot 'backend-core/sqlserver/detect-tcp.sql')
+    if ($LASTEXITCODE -ne 0) { throw 'The Windows account cannot read active SQL TCP listeners. Ask the SQL administrator to check the TCP port for SQLEXPRESS01; no server permissions were changed.' }
+    $tcpEndpoint = $null
+    foreach ($listenerLine in $listenerOutput) {
+        $candidate = $listenerLine.Trim()
+        if ($candidate -match '^(\d{1,3}(?:\.\d{1,3}){3}):(\d{1,5})$') {
+            $candidateHost = $Matches[1]
+            $candidatePort = [int]$Matches[2]
+            if ($candidatePort -lt 1 -or $candidatePort -gt 65535) { continue }
+            & $sqlcmd -S ('tcp:' + $candidateHost + ',' + $candidatePort) -E -C -l 5 -b -Q 'SET NOCOUNT ON; SELECT @@SERVERNAME AS VerifiedTcpServer;'
+            if ($LASTEXITCODE -eq 0) {
+                $tcpEndpoint = $candidateHost + ':' + $candidatePort
+                break
+            }
+        }
+    }
+    if (-not $tcpEndpoint) {
+        Write-Host 'No reachable SQL TCP listener was found for this instance.' -ForegroundColor Yellow
+        Write-Host 'Open SQL Server Configuration Manager -> SQL Server Network Configuration -> Protocols for SQLEXPRESS01.'
+        Write-Host 'Check TCP/IP. If disabled, enable it, then restart SQL Server (SQLEXPRESS01) when other SQL work can be interrupted.'
+        throw 'TCP setup is required. No Windows settings, firewall rules or SQL services were changed automatically. See SQLSERVER.md.'
+    }
+    Write-Host ('Verified TCP endpoint: ' + $tcpEndpoint)
     Write-Host '[2/5] Preparing the project database DACN_CNTT_KTB...'
     & $sqlcmd -S $server -E -C -l 10 -b -i (Join-Path $PSScriptRoot 'backend-core/sqlserver/create-database.sql')
     if ($LASTEXITCODE -ne 0) { throw 'The Windows account could not create/open the project database. No existing database was deleted.' }
@@ -23,7 +47,7 @@ try {
         }
         $values = @(
             'DATABASE_PROVIDER=sqlserver',
-            ('DATABASE_URL="sqlserver://' + $server + ';database=DACN_CNTT_KTB;integratedSecurity=true;trustServerCertificate=true;connectTimeout=10"'),
+            ('DATABASE_URL="sqlserver://' + $tcpEndpoint + ';database=DACN_CNTT_KTB;integratedSecurity=true;trustServerCertificate=true;connectTimeout=10"'),
             ('JWT_SECRET=' + (New-LocalSecret)),
             ('AI_SERVICE_KEY=' + (New-LocalSecret)),
             'CLIENT_ORIGIN=http://localhost:3000',
@@ -31,6 +55,15 @@ try {
         )
         [IO.File]::WriteAllLines($config, $values, [Text.UTF8Encoding]::new($false))
     }
+    # Repair the previous named-instance URL while preserving every existing secret.
+    $connectionLine = 'DATABASE_URL="sqlserver://' + $tcpEndpoint + ';database=DACN_CNTT_KTB;integratedSecurity=true;trustServerCertificate=true;connectTimeout=10"'
+    $configLines = @(Get-Content -LiteralPath $config)
+    $foundConnection = $false
+    $configLines = @($configLines | ForEach-Object {
+        if ($_ -match '^DATABASE_URL=') { $foundConnection = $true; $connectionLine } else { $_ }
+    })
+    if (-not $foundConnection) { $configLines += $connectionLine }
+    [IO.File]::WriteAllLines($config, $configLines, [Text.UTF8Encoding]::new($false))
     # Load only this local configuration into this process; do not print secrets.
     foreach ($line in Get-Content -LiteralPath $config) {
         if ($line -match '^([A-Z_]+)=(.*)$') {

@@ -13,6 +13,20 @@ Instance được người dùng xác nhận qua SSMS: `DESKTOP-FFS6P5A\SQLEXPRE
 
 ## Nếu SSMS kết nối được nhưng script không kết nối được
 
+**Bản sửa lỗi P1001:** launcher hiện dò cổng TCP đang hoạt động qua SQL Server, kiểm tra lại bằng sqlcmd qua TCP rồi mới cập nhật duy nhất DATABASE_URL trong .env.sqlserver. Không mặc định cổng 1433, không thay mật khẩu/khóa đã tạo. Nếu chưa có TCP listener, script dừng trước bước tạo bảng.
+
+Nếu hiện thông báo **TCP setup is required**:
+
+1. Mở **SQL Server Configuration Manager** từ Start.
+2. Vào **SQL Server Network Configuration → Protocols for SQLEXPRESS01**.
+3. Nếu **TCP/IP** đang Disabled, nhấp phải → **Enable**.
+4. Vào **SQL Server Services**, nhấp phải **SQL Server (SQLEXPRESS01)** → **Restart**. Thao tác này ngắt các kết nối SQL đang mở; lưu công việc SQL trước.
+5. Chạy lại KET-NOI-SQLSERVER.cmd. Không cần đổi sang cổng 1433 hoặc bật SQL Authentication; launcher dò cổng được cấp sau restart.
+
+Nếu TCP/IP đã bật nhưng không có listener, kiểm tra tab **IP Addresses** và cấu hình Listen All/địa chỉ đang bật với quản trị SQL. Không tự mở firewall hoặc công khai cổng ra Internet để sửa lỗi kết nối local.
+
+Nguồn: https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/enable-or-disable-a-server-network-protocol và https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-objects/sys-dm-tcp-listener-states-transact-sql
+
 - Kiểm tra đúng tên instance SQLEXPRESS01 và Windows account có quyền mở/tạo database dự án. Khi tạo DB bị từ chối, nhờ tài khoản quản trị SQL cấp quyền phù hợp hoặc tạo database giúp; không cần gửi mật khẩu cho AI.
 - SSMS/sqlcmd có thể kết nối bằng Shared Memory, trong khi bộ kết nối ứng dụng cần TCP/IP. Nếu lỗi `Server not found`, `P1001`, timeout hoặc lỗi SQL Browser, mở SQL Server Configuration Manager → SQL Server Network Configuration → Protocols for SQLEXPRESS01 để kiểm tra TCP/IP. Nếu cần bật hoặc khởi động lại dịch vụ, thực hiện theo quản trị máy của bạn vì việc này có thể ngắt các kết nối SQL đang mở.
 - Nếu đã biết cổng TCP của instance, có thể thay phần host trong `backend-core/.env.sqlserver` thành `sqlserver://localhost:CONG;database=DACN_CNTT_KTB;integratedSecurity=true;trustServerCertificate=true;connectTimeout=10`. Không đoán cổng 1433: SQL Express có thể dùng cổng động.
