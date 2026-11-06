@@ -1,5 +1,11 @@
 # Tiến độ triển khai
 
+## UI-01 first handoff review
+
+- Antigravity bàn giao client và 10 ảnh chụp. Codex chạy độc lập `npx tsc --noEmit --incremental false`: qua.
+- Kết luận: needs refactor. Ảnh 360px bị cắt ngang; attemptId không đúng UUID; order/fill/matching shape không khớp; admin response wrappers/stat fields sai; AI scale/nullability/feedback sai; demo tự bật; còn dùng Next 15.1.7 cũ. Xem UI-01-REVIEW.md để sửa đủ phạm vi.
+- Chuẩn bị SUA-GIAO-DIEN.cmd để người dùng tiếp tục đúng conversation bằng Windows login. Đây là review loop 1; không tạo task mới và không closeout.
+
 ## UI-01 retry
 
 - Người dùng đã chạy launcher. Headless print bị Antigravity từ chối command permission nhưng vẫn trả exit code 0; client/ vẫn trống. Không coi là hoàn tất.

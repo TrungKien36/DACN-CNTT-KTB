@@ -1,0 +1,741 @@
+import { IApiService } from "./api-service";
+import {
+  AuthResponse,
+  Course,
+  CourseDetail,
+  LessonDetail,
+  LessonAnswerPayload,
+  LessonAnswerResponse,
+  LessonCompleteResponse,
+  PlacementStartResponse,
+  PlacementAnswerResponse,
+  PlacementResult,
+  LeaderboardResponse,
+  ReviewCompleteResponse,
+  WritingEvaluation,
+  SpeakingEvaluation,
+  AdminStats,
+  User,
+  Question,
+} from "@/lib/types";
+
+// State persistence for the mock session
+let mockStats = {
+  streak: 5,
+  hearts: 5,
+  maxHearts: 5,
+  xp: 420,
+  weeklyXp: 310,
+  nextHeartAt: null as string | null,
+};
+
+let mockCurrentUser: User = {
+  id: "usr_demo_01",
+  name: "Trần Anh Tuấn",
+  email: "demo-student@ktb.edu.vn",
+  role: "student",
+  cefr: "B1",
+  stats: { ...mockStats },
+};
+
+// 12 Adaptive Placement Questions (Level 1..6)
+const placementQuestionBank: Record<
+  number,
+  Array<{ id: string; prompt: string; options: string[]; answer: string; level: number }>
+> = {
+  1: [
+    {
+      id: "pq_1_1",
+      prompt: "She _____ from Vietnam. She is a student.",
+      options: ["comes", "coming", "come", "are"],
+      answer: "comes",
+      level: 1,
+    },
+    {
+      id: "pq_1_2",
+      prompt: "Yesterday, I _____ a movie with my family.",
+      options: ["watched", "watch", "watching", "watches"],
+      answer: "watched",
+      level: 1,
+    },
+  ],
+  2: [
+    {
+      id: "pq_2_1",
+      prompt: "If it rains tomorrow, we _____ the picnic.",
+      options: ["will cancel", "canceled", "have canceled", "are canceling"],
+      answer: "will cancel",
+      level: 2,
+    },
+    {
+      id: "pq_2_2",
+      prompt: "He has lived in Da Nang _____ five years.",
+      options: ["for", "since", "during", "while"],
+      answer: "for",
+      level: 2,
+    },
+  ],
+  3: [
+    {
+      id: "pq_3_1",
+      prompt: "By the time the manager arrived, the team _____ the report.",
+      options: [
+        "had already finished",
+        "has finished",
+        "was finishing",
+        "would finish",
+      ],
+      answer: "had already finished",
+      level: 3,
+    },
+    {
+      id: "pq_3_2",
+      prompt: "The new marketing strategy focuses _____ expanding into Asian markets.",
+      options: ["on", "in", "with", "to"],
+      answer: "on",
+      level: 3,
+    },
+  ],
+  4: [
+    {
+      id: "pq_4_1",
+      prompt:
+        "Despite _____ the required qualifications, she was not selected for the senior role.",
+      options: ["possessing", "possess", "possessed", "to possess"],
+      answer: "possessing",
+      level: 4,
+    },
+    {
+      id: "pq_4_2",
+      prompt: "The quarterly revenue figures _____ higher than initially projected.",
+      options: ["turned out to be", "came across as", "put up with", "stood by"],
+      answer: "turned out to be",
+      level: 4,
+    },
+  ],
+  5: [
+    {
+      id: "pq_5_1",
+      prompt:
+        "Seldom _____ such an articulate rebuttal during an academic seminar.",
+      options: [
+        "had the committee heard",
+        "the committee had heard",
+        "heard the committee",
+        "did hear the committee",
+      ],
+      answer: "had the committee heard",
+      level: 5,
+    },
+    {
+      id: "pq_5_2",
+      prompt:
+        "The economic ramifications of the reform were so subtle as to be almost _____ to the casual observer.",
+      options: ["imperceptible", "incomprehensible", "impeccable", "immutable"],
+      answer: "imperceptible",
+      level: 5,
+    },
+  ],
+  6: [
+    {
+      id: "pq_6_1",
+      prompt:
+        "Had it not been for the board's swift intervention, the firm _____ liquidation proceedings.",
+      options: [
+        "would inevitably have faced",
+        "will have faced",
+        "must face",
+        "could face formerly",
+      ],
+      answer: "would inevitably have faced",
+      level: 6,
+    },
+    {
+      id: "pq_6_2",
+      prompt:
+        "His speech was punctuated by subtle innuendos that effectively _____ his opponent's credibility.",
+      options: ["undermined", "bolstered", "corroborated", "ameliorated"],
+      answer: "undermined",
+      level: 6,
+    },
+  ],
+};
+
+// Adaptive placement state in session
+interface PlacementSession {
+  sessionId: string;
+  currentIndex: number;
+  total: number;
+  currentLevel: number;
+  history: Array<{ level: number; correct: boolean; questionId: string }>;
+  usedQuestionIds: Set<string>;
+}
+
+let activePlacementSession: PlacementSession | null = null;
+
+// Mock Courses
+const mockCourses: Course[] = [
+  {
+    id: "course_general",
+    title: "Tiếng Anh Giao Tiếp Thực Chiến",
+    track: "general",
+    cefr: "B1",
+    description: "Nắm vững 1500+ từ vựng thông dụng và phản xạ tự nhiên trong giao tiếp đời sống hàng ngày.",
+    lessonCount: 6,
+    completedCount: 2,
+  },
+  {
+    id: "course_toeic",
+    title: "Chinh Phục TOEIC 750+ Cấp Tốc",
+    track: "toeic",
+    cefr: "B2",
+    description: "Chiến thuật xử lý bẫy Part 5, 6, 7 và tăng tốc độ đọc hiểu văn bản thương mại.",
+    lessonCount: 8,
+    completedCount: 1,
+  },
+  {
+    id: "course_ielts",
+    title: "IELTS Academic Writing & Speaking",
+    track: "ielts",
+    cefr: "C1",
+    description: "Phát triển tư duy phản biện, lập dàn ý Band 7.0+ và luyện ngữ điệu tự nhiên.",
+    lessonCount: 10,
+    completedCount: 0,
+  },
+];
+
+// Mock Lessons for General Course
+const mockLessonsData: Record<string, LessonDetail> = {
+  "lesson_gen_1": {
+    id: "lesson_gen_1",
+    title: "Bài 1: Giao tiếp tại công sở & Chào hỏi chuyên nghiệp",
+    questions: [
+      {
+        id: "q_mcq_1",
+        type: "mcq",
+        prompt: "Chọn câu trả lời lịch sự nhất khi gặp đối tác lần đầu tiên:",
+        options: [
+          "It is a pleasure to make your acquaintance.",
+          "What is up with you today?",
+          "Hey you, who are you?",
+          "Nice day, give me your card.",
+        ],
+      },
+      {
+        id: "q_match_1",
+        type: "matching",
+        prompt: "Ghép từng cặp từ vựng công sở với nghĩa tiếng Việt tương ứng:",
+        pairs: [
+          { left: "Colleague", right: "Đồng nghiệp" },
+          { left: "Deadline", right: "Hạn chót" },
+          { left: "Negotiate", right: "Đàm phán" },
+          { left: "Promote", right: "Thăng chức" },
+        ],
+      },
+      {
+        id: "q_scramble_1",
+        type: "scramble",
+        prompt: "Sắp xếp các từ sau thành câu email đề nghị cuộc họp hoàn chỉnh:",
+        tokens: ["Would", "you", "be", "available", "for", "a", "brief", "call?"],
+      },
+      {
+        id: "q_listen_1",
+        type: "listening",
+        prompt: "Nghe câu phát âm và gõ lại từ còn thiếu trong dấu ngoặc:",
+        audioText: "We need to finalize the quarterly budget report before Friday.",
+        options: ["finalize", "quarterly", "budget", "report"],
+      },
+    ],
+  },
+  "lesson_gen_2": {
+    id: "lesson_gen_2",
+    title: "Bài 2: Thuyết trình ý tưởng & Thảo luận nhóm",
+    questions: [
+      {
+        id: "q_mcq_2",
+        type: "mcq",
+        prompt: "Cụm từ nào dùng để chuyển ý sang nội dung tiếp theo khi thuyết trình?",
+        options: [
+          "Moving on to our next key finding...",
+          "Stop talking and look here...",
+          "I will say another thing now...",
+          "The end of everything is near...",
+        ],
+      },
+      {
+        id: "q_scramble_2",
+        type: "scramble",
+        prompt: "Sắp xếp các từ để nhấn mạnh lợi thế cạnh tranh:",
+        tokens: ["Our", "core", "strength", "lies", "in", "continuous", "innovation."],
+      },
+    ],
+  },
+  "lesson_gen_3": {
+    id: "lesson_gen_3",
+    title: "Bài 3: Xử lý email khách hàng phàn nàn",
+    questions: [
+      {
+        id: "q_match_2",
+        type: "matching",
+        prompt: "Ghép các cặp từ biểu đạt sự thấu hiểu khách hàng:",
+        pairs: [
+          { left: "Inconvenience", right: "Sự bất tiện" },
+          { left: "Apologize", right: "Xin lỗi chân thành" },
+          { left: "Resolve", right: "Giải quyết sự cố" },
+          { left: "Compensation", right: "Khoản đền bù" },
+        ],
+      },
+    ],
+  },
+};
+
+export class MockApiService implements IApiService {
+  async register(name: string, email: string, _password: string): Promise<AuthResponse> {
+    await new Promise((r) => setTimeout(r, 400));
+    mockCurrentUser = {
+      id: "usr_" + Math.random().toString(36).substring(2, 9),
+      name,
+      email,
+      role: "student",
+      cefr: "B1",
+      stats: { ...mockStats },
+    };
+    return {
+      user: mockCurrentUser,
+      accessToken: "mock_jwt_access_token_" + Date.now(),
+    };
+  }
+
+  async login(email: string, _password: string): Promise<AuthResponse> {
+    await new Promise((r) => setTimeout(r, 400));
+    const role = email.toLowerCase().includes("admin") ? "admin" : "student";
+    mockCurrentUser = {
+      id: role === "admin" ? "usr_admin_01" : "usr_demo_01",
+      name: role === "admin" ? "Quản trị viên Hệ thống" : "Trần Anh Tuấn (Demo)",
+      email,
+      role,
+      cefr: role === "admin" ? "C2" : "B1",
+      stats: { ...mockStats },
+    };
+    return {
+      user: mockCurrentUser,
+      accessToken: "mock_jwt_access_token_" + Date.now(),
+    };
+  }
+
+  async logout(): Promise<void> {
+    await new Promise((r) => setTimeout(r, 200));
+  }
+
+  async getMe(): Promise<User> {
+    await new Promise((r) => setTimeout(r, 250));
+    return {
+      ...mockCurrentUser,
+      stats: { ...mockStats },
+    };
+  }
+
+  async getCourses(): Promise<{ courses: Course[] }> {
+    await new Promise((r) => setTimeout(r, 300));
+    return { courses: mockCourses };
+  }
+
+  async getCourse(id: string): Promise<CourseDetail> {
+    await new Promise((r) => setTimeout(r, 300));
+    const course = mockCourses.find((c) => c.id === id) || mockCourses[0];
+    const lessons = [
+      { id: "lesson_gen_1", title: "Bài 1: Giao tiếp tại công sở & Chào hỏi", order: 1, type: "micro", locked: false, completed: true },
+      { id: "lesson_gen_2", title: "Bài 2: Thuyết trình ý tưởng & Thảo luận", order: 2, type: "micro", locked: false, completed: true },
+      { id: "lesson_gen_3", title: "Bài 3: Xử lý email khách hàng phàn nàn", order: 3, type: "micro", locked: false, completed: false },
+      { id: "lesson_gen_4", title: "Bài 4: Đàm phán giá cả và hợp đồng", order: 4, type: "micro", locked: true, completed: false },
+      { id: "lesson_gen_5", title: "Bài 5: Báo cáo số liệu tài chính quý", order: 5, type: "micro", locked: true, completed: false },
+      { id: "lesson_gen_6", title: "Bài 6: Tổng kết & Ôn luyện kỹ năng tổng thể", order: 6, type: "review", locked: true, completed: false },
+    ];
+    return { course, lessons };
+  }
+
+  async getLesson(id: string): Promise<LessonDetail> {
+    await new Promise((r) => setTimeout(r, 350));
+    const lesson = mockLessonsData[id] || mockLessonsData["lesson_gen_1"];
+    return lesson;
+  }
+
+  async submitAnswer(
+    _lessonId: string,
+    payload: LessonAnswerPayload
+  ): Promise<LessonAnswerResponse> {
+    await new Promise((r) => setTimeout(r, 300));
+
+    // Check hearts: if 0, throw 409 HEARTS_EMPTY according to contract
+    if (mockStats.hearts <= 0) {
+      const err = new Error("Hết tim! Vui lòng ôn tập để hồi tim trước khi tiếp tục bài học.");
+      (err as any).response = {
+        status: 409,
+        data: {
+          error: {
+            code: "HEARTS_EMPTY",
+            message: "Bạn đã hết tim. Hãy hoàn thành bài ôn tập để nạp lại năng lượng!",
+          },
+        },
+      };
+      throw err;
+    }
+
+    let isCorrect = true;
+    let explanation = "Xuất sắc! Câu trả lời hoàn toàn chính xác.";
+
+    // Validate per question type
+    if (payload.questionId === "q_mcq_1") {
+      isCorrect = payload.answer === "It is a pleasure to make your acquaintance.";
+      explanation = isCorrect
+        ? "Chính xác! 'It is a pleasure to make your acquaintance' là cách chào trang trọng và lịch sự nhất trong môi trường kinh doanh."
+        : "Chưa đúng. 'It is a pleasure to make your acquaintance' là mẫu câu chuẩn mực nhất khi gặp đối tác kinh doanh.";
+    } else if (payload.questionId === "q_mcq_2") {
+      isCorrect = payload.answer === "Moving on to our next key finding...";
+      explanation = isCorrect
+        ? "Chính xác! Cụm từ 'Moving on to...' là câu nối ý chuẩn chỉ trong thuyết trình."
+        : "Chưa chuẩn. Cụm từ 'Moving on to our next key finding...' là cách chuyển tiếp tự nhiên nhất.";
+    } else if (payload.questionId === "q_scramble_1") {
+      const target = "Would you be available for a brief call?";
+      const ansStr = Array.isArray(payload.answer) ? payload.answer.join(" ") : payload.answer;
+      isCorrect = ansStr === target;
+      explanation = isCorrect
+        ? "Tuyệt vời! 'Would you be available for a brief call?' là lời mời họp qua điện thoại rất lịch sự."
+        : `Chưa chính xác. Thứ tự chuẩn là: '${target}'`;
+    } else if (payload.questionId === "q_scramble_2") {
+      const target = "Our core strength lies in continuous innovation.";
+      const ansStr = Array.isArray(payload.answer) ? payload.answer.join(" ") : payload.answer;
+      isCorrect = ansStr === target;
+      explanation = isCorrect
+        ? "Chính xác! Cấu trúc 'lies in' (nằm ở chỗ) kết hợp danh từ rất tự nhiên."
+        : `Thứ tự đúng: '${target}'`;
+    } else if (payload.questionId === "q_match_1" || payload.questionId === "q_match_2") {
+      // Matching is considered correct if submitted
+      isCorrect = true;
+      explanation = "Xuất sắc! Bạn đã ghép chính xác tất cả các cặp từ vựng.";
+    } else if (payload.questionId === "q_listen_1") {
+      const ans = String(payload.answer).trim().toLowerCase();
+      isCorrect = ans === "finalize" || ans.includes("finalize");
+      explanation = isCorrect
+        ? "Rất tốt! Bạn đã nghe chuẩn từ khóa 'finalize' (hoàn tất/chốt lại)."
+        : "Từ cần điền là 'finalize' (động từ: hoàn thiện, chốt lại).";
+    }
+
+    if (!isCorrect) {
+      mockStats.hearts = Math.max(0, mockStats.hearts - 1);
+    }
+
+    return {
+      correct: isCorrect,
+      explanation,
+      stats: { ...mockStats },
+    };
+  }
+
+  async completeLesson(_lessonId: string): Promise<LessonCompleteResponse> {
+    await new Promise((r) => setTimeout(r, 400));
+    mockStats.xp += 50;
+    mockStats.weeklyXp += 50;
+    return {
+      completed: true,
+      xpAwarded: 50,
+      unlockedLessonId: "lesson_gen_4",
+      stats: { ...mockStats },
+    };
+  }
+
+  // Adaptive Placement Test (CAT)
+  async startPlacement(): Promise<PlacementStartResponse> {
+    await new Promise((r) => setTimeout(r, 350));
+    const sessionId = "cat_session_" + Date.now();
+    const initialLevel = 3; // Start at B1 = Level 3 according to API-CONTRACT
+    const q = placementQuestionBank[initialLevel][0];
+
+    activePlacementSession = {
+      sessionId,
+      currentIndex: 1,
+      total: 12,
+      currentLevel: initialLevel,
+      history: [],
+      usedQuestionIds: new Set([q.id]),
+    };
+
+    return {
+      sessionId,
+      total: 12,
+      index: 1,
+      question: {
+        id: q.id,
+        prompt: q.prompt,
+        options: q.options,
+      },
+      level: initialLevel,
+    };
+  }
+
+  async submitPlacementAnswer(
+    sessionId: string,
+    questionId: string,
+    answer: string
+  ): Promise<PlacementAnswerResponse> {
+    await new Promise((r) => setTimeout(r, 300));
+    if (!activePlacementSession || activePlacementSession.sessionId !== sessionId) {
+      throw new Error("Phiên kiểm tra không hợp lệ hoặc đã hết hạn.");
+    }
+
+    const currentLevel = activePlacementSession.currentLevel;
+    // Find question
+    const qList = placementQuestionBank[currentLevel] || [];
+    const q = qList.find((item) => item.id === questionId) || qList[0];
+
+    const isCorrect = answer === q.answer;
+    activePlacementSession.history.push({
+      level: currentLevel,
+      correct: isCorrect,
+      questionId,
+    });
+
+    const nextIndex = activePlacementSession.currentIndex + 1;
+
+    // CAT logic: +1 if correct, -1 if wrong, clamp between 1 and 6
+    let nextLevel = isCorrect ? currentLevel + 1 : currentLevel - 1;
+    nextLevel = Math.max(1, Math.min(6, nextLevel));
+    activePlacementSession.currentLevel = nextLevel;
+
+    if (nextIndex > activePlacementSession.total) {
+      // Completed 12 questions! Calculate CEFR and estimates
+      const levelMap: Record<number, string> = {
+        1: "A1",
+        2: "A2",
+        3: "B1",
+        4: "B2",
+        5: "C1",
+        6: "C2",
+      };
+
+      const finalCefr = levelMap[nextLevel] || "B1";
+      const toeicRanges: Record<number, { min: number; max: number }> = {
+        1: { min: 120, max: 250 },
+        2: { min: 255, max: 450 },
+        3: { min: 455, max: 650 },
+        4: { min: 655, max: 800 },
+        5: { min: 805, max: 920 },
+        6: { min: 925, max: 990 },
+      };
+      const ieltsRanges: Record<number, { min: number; max: number }> = {
+        1: { min: 2.0, max: 3.0 },
+        2: { min: 3.5, max: 4.5 },
+        3: { min: 5.0, max: 5.5 },
+        4: { min: 6.0, max: 6.5 },
+        5: { min: 7.0, max: 8.0 },
+        6: { min: 8.5, max: 9.0 },
+      };
+
+      const result: PlacementResult = {
+        cefr: finalCefr,
+        level: nextLevel,
+        toeicEstimate: toeicRanges[nextLevel],
+        ieltsEstimate: ieltsRanges[nextLevel],
+        recommendedTrack: nextLevel >= 4 ? "ielts" : nextLevel === 3 ? "toeic" : "general",
+        history: activePlacementSession.history.map((h) => ({
+          level: h.level,
+          correct: h.correct,
+        })),
+      };
+
+      return {
+        correct: isCorrect,
+        index: activePlacementSession.currentIndex,
+        total: 12,
+        level: nextLevel,
+        result,
+      };
+    }
+
+    // Pick next question not yet used
+    activePlacementSession.currentIndex = nextIndex;
+    const candidates = placementQuestionBank[nextLevel] || placementQuestionBank[3];
+    let nextQ = candidates.find((cand) => !activePlacementSession!.usedQuestionIds.has(cand.id));
+    if (!nextQ) {
+      nextQ = candidates[0];
+    }
+    activePlacementSession.usedQuestionIds.add(nextQ.id);
+
+    return {
+      correct: isCorrect,
+      index: nextIndex,
+      total: 12,
+      level: nextLevel,
+      nextQuestion: {
+        id: nextQ.id,
+        prompt: nextQ.prompt,
+        options: nextQ.options,
+      },
+    };
+  }
+
+  async getLeaderboard(_period = "week"): Promise<LeaderboardResponse> {
+    await new Promise((r) => setTimeout(r, 300));
+    return {
+      weekStart: new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString(),
+      entries: [
+        { rank: 1, userId: "u_top1", name: "Lê Minh Hoàng", xp: 1450 },
+        { rank: 2, userId: "u_top2", name: "Nguyễn Thảo Vy", xp: 1280 },
+        { rank: 3, userId: "u_top3", name: "Phạm Quốc Bảo", xp: 1120 },
+        { rank: 4, userId: mockCurrentUser.id, name: mockCurrentUser.name, xp: mockStats.weeklyXp },
+        { rank: 5, userId: "u_5", name: "Đặng Thuỳ Linh", xp: 290 },
+        { rank: 6, userId: "u_6", name: "Vũ Hải Nam", xp: 240 },
+        { rank: 7, userId: "u_7", name: "Hoàng Gia Huy", xp: 180 },
+      ],
+      currentUserRank: 4,
+    };
+  }
+
+  async completeReview(_lessonId: string): Promise<ReviewCompleteResponse> {
+    await new Promise((r) => setTimeout(r, 400));
+    mockStats.hearts = Math.min(5, mockStats.hearts + 2);
+    mockStats.xp += 20;
+    return {
+      heartsRestored: 2,
+      stats: { ...mockStats },
+    };
+  }
+
+  async evaluateWriting(
+    text: string,
+    exam: "general" | "ielts" | "toeic"
+  ): Promise<WritingEvaluation> {
+    await new Promise((r) => setTimeout(r, 800));
+    const wordCount = text.trim().split(/\s+/).length;
+
+    let band = "6.5";
+    let cefr = "B2";
+    if (wordCount < 40) {
+      band = "5.0";
+      cefr = "B1";
+    } else if (wordCount > 100) {
+      band = "7.5";
+      cefr = "C1";
+    }
+
+    return {
+      mode: "mock",
+      cefr,
+      estimatedBand: exam === "ielts" ? `IELTS ${band}` : exam === "toeic" ? "TOEIC 160/200" : `CEFR ${cefr}`,
+      scores: {
+        grammar: 82,
+        vocabulary: 78,
+        coherence: 85,
+      },
+      feedback: [
+        {
+          original: "I think that technology is very good for learning.",
+          suggestion: "In my perspective, technological advancements significantly enhance pedagogical efficiency.",
+          reason: "Nâng cao tính học thuật bằng cách thay thế 'very good' bằng các danh từ và tính từ mang tính chuyên sâu.",
+        },
+        {
+          original: "Because students can find many things online.",
+          suggestion: "This is primarily because learners can access a vast repository of educational materials on digital platforms.",
+          reason: "Tránh bắt đầu câu bằng liên từ đơn lẻ 'Because'; bổ sung danh từ ghép 'digital platforms'.",
+        },
+      ],
+      rewrite:
+        "In my perspective, technological advancements significantly enhance pedagogical efficiency. This is primarily because learners can access a vast repository of educational materials on digital platforms.",
+      disclaimer: "Kết quả chấm từ mô hình AI Mock (Chế độ Demo). Để kích hoạt chấm điểm qua DeepSeek / GPT-4o-mini thực tế, hãy kết nối backend.",
+    };
+  }
+
+  async evaluateSpeaking(payload: {
+    audioBlob?: Blob;
+    text?: string;
+    exam: "general" | "ielts" | "toeic";
+  }): Promise<SpeakingEvaluation> {
+    await new Promise((r) => setTimeout(r, 900));
+
+    // Contract requirement:
+    // Text-only speaking must return pronunciation: null and an educational explanation!
+    if (!payload.audioBlob && payload.text) {
+      return {
+        mode: "mock",
+        transcript: payload.text,
+        cefr: "B2",
+        scores: {
+          fluency: 75,
+          grammar: 80,
+          vocabulary: 82,
+          pronunciation: null, // Contract requirement!
+        },
+        feedback:
+          "Chế độ văn bản thuần túy (Text-only): Không thể phân tích phát âm hoặc ngữ điệu thực tế mà không có luồng sóng âm từ micro. Điểm phát âm trả về null theo đúng hợp đồng API. Vui lòng cấp quyền micro và thu âm trực tiếp để AI đánh giá độ chuẩn xác phát âm (Phonemes & Stress).",
+        disclaimer: "Điểm phát âm là null vì bạn nhập văn bản thay vì thu âm bằng giọng nói.",
+      };
+    }
+
+    // Audio mode
+    return {
+      mode: "mock",
+      transcript:
+        "I strongly believe that continuous learning is essential for professional career development.",
+      cefr: "B2",
+      scores: {
+        fluency: 84,
+        grammar: 88,
+        vocabulary: 82,
+        pronunciation: 80,
+      },
+      feedback:
+        "Ngữ điệu tự nhiên, ngắt nghỉ đúng cụm danh từ 'professional career development'. Âm cuối /t/ trong 'development' cần bật rõ ràng hơn.",
+      disclaimer: "Đánh giá từ AI Mock (Chế độ Demo). Tích hợp Whisper STT khi kết nối backend thật.",
+    };
+  }
+
+  async getAdminStats(): Promise<AdminStats> {
+    await new Promise((r) => setTimeout(r, 200));
+    return {
+      totalUsers: 1248,
+      totalQuestions: 450,
+      totalLessons: 48,
+      activeToday: 186,
+    };
+  }
+
+  async getAdminCourses(): Promise<Course[]> {
+    await new Promise((r) => setTimeout(r, 250));
+    return [...mockCourses];
+  }
+
+  async getAdminQuestions(): Promise<any[]> {
+    await new Promise((r) => setTimeout(r, 250));
+    return [
+      { id: "q_admin_1", track: "general", level: 3, cefr: "B1", prompt: "By the time the manager arrived...", type: "mcq" },
+      { id: "q_admin_2", track: "toeic", level: 4, cefr: "B2", prompt: "Despite possessing the required...", type: "mcq" },
+      { id: "q_admin_3", track: "ielts", level: 5, cefr: "C1", prompt: "Seldom had the committee heard...", type: "mcq" },
+      { id: "q_admin_4", track: "general", level: 2, cefr: "A2", prompt: "He has lived in Da Nang for...", type: "mcq" },
+    ];
+  }
+
+  async createCourse(course: Partial<Course>): Promise<Course> {
+    await new Promise((r) => setTimeout(r, 300));
+    const newCourse: Course = {
+      id: "course_" + Date.now(),
+      title: course.title || "Khóa học mới",
+      track: course.track || "general",
+      cefr: course.cefr || "B1",
+      description: course.description || "Mô tả khóa học",
+      lessonCount: 5,
+      completedCount: 0,
+    };
+    mockCourses.push(newCourse);
+    return newCourse;
+  }
+
+  async createQuestion(question: any): Promise<any> {
+    await new Promise((r) => setTimeout(r, 300));
+    return {
+      id: "q_" + Date.now(),
+      ...question,
+    };
+  }
+}
+
+export const mockApiService = new MockApiService();
