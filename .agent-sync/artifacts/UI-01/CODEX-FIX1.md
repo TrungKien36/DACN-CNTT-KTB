@@ -13,7 +13,7 @@ Owner: Codex, explicitly authorized by user after two Antigravity correction loo
 
 - `npm test` in client: **11/11 pass**, including late refresh/logout, old refresh failure/new login, concurrent refresh, late login response, stale HTTP user response, bounded unauthorized retry, incomplete review rejection, actual complete review, idempotent attempts and completion.
 - TypeScript no-emit: pass.
-- Full Next.js production build into isolated `.next-check`: pass, 12 pages generated. Existing preview on port 3000 was not overwritten. New build served on localhost:3001 for smoke checks.
+- Full Next.js production build into isolated `.next-check`: pass, 12 pages generated. Existing preview on port 3000 was not overwritten. Smoke checks started a separate loopback server and client in the same verification process.
 - HTTP smoke checks: landing, dashboard, login and review route return 200. This confirms page availability, not live database behavior.
 
 ## Boundaries

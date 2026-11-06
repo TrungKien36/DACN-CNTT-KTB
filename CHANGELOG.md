@@ -4,7 +4,7 @@
 
 - Sửa hai lỗi đã tái hiện: phản hồi đăng nhập/refresh cũ không thể ghi lại token sau logout/đổi danh tính; mock review yêu cầu trả lời đúng tất cả câu hỏi mới trước khi hồi tim.
 - Bổ sung idempotency cho lượt trả lời, kiểm tra câu hỏi thuộc bài, kiểm tra matching và điều kiện hoàn thành. Chỉnh kiểm thử cũ để thực sự làm bài/ôn tập thay vì chỉ gọi nhận thưởng.
-- Kết quả: 11/11 kiểm thử client qua, TypeScript qua, production build qua. Bản sửa xem tại localhost:3001. Không push/deploy; toàn dự án vẫn chờ DB/AI live integration QA.
+- Kết quả: 11/11 kiểm thử client qua, TypeScript qua, production build qua. 4 trang trả HTTP 200 trong máy chủ kiểm chứng tạm. Không push/deploy; toàn dự án vẫn chờ DB/AI live integration QA.
 
 ## UI-01 review loop 2 outcome
 
