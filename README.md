@@ -14,6 +14,8 @@ Tạm chuẩn bị tại thư mục outputs của cuộc trò chuyện vì chưa
 
 Nháy đúp BAT-DAU.cmd. Tệp này chạy START-FRONTEND.ps1 trong thư mục dự án với model gemini-3.8-flash-high và prompt UI-01. Giữ cửa sổ mở; xem các yêu cầu quyền nếu xuất hiện. Chỉ tự động chấp nhận chỉnh sửa, không bật chế độ bỏ qua toàn bộ quyền. Không thực hiện push hoặc deploy. Khi agent dừng, Codex phải review mã, build và bằng chứng trước khi nghiệm thu.
 
+Launcher hiện tiếp tục đúng conversation UI-01 `72d8554a-a7c8-4e05-b75c-c95432edae49` ở chế độ tương tác. Lượt print trước bị chặn command permission và không tạo frontend; exit code 0 không phải bằng chứng hoàn tất.
+
 ## Chạy backend và AI khi có Docker Desktop
 
 1. Sao chép .env.example thành .env ở gốc dự án. Đặt POSTGRES_PASSWORD bằng chuỗi ngẫu nhiên URL-safe, JWT_SECRET ít nhất 32 ký tự và AI_SERVICE_KEY ngẫu nhiên. Đây là bí mật cục bộ, không đưa vào Git.

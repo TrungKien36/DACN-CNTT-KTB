@@ -1,5 +1,10 @@
 # Tiến độ triển khai
 
+## UI-01 retry
+
+- Người dùng đã chạy launcher. Headless print bị Antigravity từ chối command permission nhưng vẫn trả exit code 0; client/ vẫn trống. Không coi là hoàn tất.
+- Đổi launcher sang --continue --prompt-interactive, giữ model gemini-3.8-flash-high và accept-edits. Quyền lệnh được hỏi trực tiếp, không tự động bỏ qua toàn bộ quyền.
+
 ## 2026-11-06
 
 - Người dùng cho phép Gemini 3.8 Flash (High) thay cho 3.6 không khả dụng. Không sửa skill toàn cục.
