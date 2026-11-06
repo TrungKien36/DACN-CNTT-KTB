@@ -1,5 +1,13 @@
 # Tiến độ triển khai
 
+## Bản lưu chạy local trong Visual Studio
+
+- Thêm package.json gốc, npm run setup/demo và CHAY-DEMO.cmd. Demo thuần ép dùng mock adapter, tự khởi tạo tài khoản minh họa và chặn toàn bộ live API/refresh; không cần Antigravity, SQL Server hoặc khóa AI.
+- Dọn 28 tệp điều phối/ảnh/báo cáo agent cũ cùng bộ dựng .next-check. Lưu bản sao lịch sử trong vùng làm việc trước khi xóa; Git vẫn giữ các commit cũ. Chuyển hợp đồng API sang docs/ và hướng dẫn Docker sang HUONG-DAN-DOCKER.md.
+- Giữ mã nguồn, tests, các lockfile, tùy chọn SQL Server/PostgreSQL/AI, .git và cấu hình local. ZIP xuất từ mã nguồn đã commit không chứa .env, Git, thư viện cài sẵn hoặc cache build.
+- Xác minh demo: 12 kiểm thử frontend qua và production build qua. Khi build lặp vào cache Windows cũ bị EPERM, đã build thành công ở thư mục kiểm chứng mới; không chỉnh quyền hệ thống.
+
+
 ## SQL-01-FIX2 — PowerShell command quoting
 
 - Log người dùng xác nhận TCP 127.0.0.1:62393 đã kết nối đúng instance, db push đồng bộ schema và seed thành công. Lỗi bước 5 là Node eval mất dấu nháy khi gọi từ Windows PowerShell, không phải lỗi kết nối DB.

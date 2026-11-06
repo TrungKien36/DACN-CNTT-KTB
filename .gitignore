@@ -15,5 +15,7 @@ build/
 *.log
 coverage/
 .pytest_cache/
-.next/
 *.tsbuildinfo
+.next-demo/
+.next-*/
+.vs/

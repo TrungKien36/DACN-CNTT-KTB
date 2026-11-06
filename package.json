@@ -1,0 +1,13 @@
+{
+  "name": "ktb-english-local",
+  "private": true,
+  "scripts": {
+    "setup": "npm --prefix client ci",
+    "demo": "node scripts/demo.mjs",
+    "web": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "test:client": "npm --prefix client test",
+    "test:backend": "npm --prefix backend-core test"
+  },
+  "engines": { "node": ">=24" }
+}

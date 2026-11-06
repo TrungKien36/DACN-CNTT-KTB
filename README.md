@@ -1,43 +1,53 @@
-# DACN CNTT KTB
+# KTB English
 
-**SQL Server local:** hỗ trợ instance Windows `DESKTOP-FFS6P5A\SQLEXPRESS01`. Mở `KET-NOI-SQLSERVER.cmd`, xem hướng dẫn `SQLSERVER.md`. Không cần Docker cho database; giữ nguyên cấu hình PostgreSQL nếu cần dùng lại. Kết nối thực tế vẫn cần được xác nhận bằng PASS trên máy người dùng.
+Website học tiếng Anh game hóa dùng Next.js/React/TypeScript, backend Node.js, SQL Server hoặc PostgreSQL và dịch vụ AI Python. Có hai cách chạy độc lập: demo minh họa và dữ liệu thật.
 
-Hệ thống học tiếng Anh tích hợp game hóa theo tài liệu người dùng. Đã triển khai backend và dịch vụ AI ban đầu; giao diện đang chờ Antigravity. Chưa nghiệm thu ứng dụng hoàn chỉnh.
+## Demo thuần trong Visual Studio
 
-## Trạng thái
+Yêu cầu Node.js 24 trở lên. Trong Visual Studio chọn File > Open > Folder và mở thư mục có package.json này. Mở View > Terminal rồi chạy tại thư mục gốc:
 
-Đã có frontend Next.js với chế độ demo chủ động và live adapter. Sau hai vòng Antigravity, Codex đã trực tiếp sửa hai lỗi session/ôn tập (UI-01-FIX1): 11 kiểm thử client và production build qua. Backend Express/Prisma/PostgreSQL gồm auth JWT + refresh rotation, RBAC, CAT, lessons/progress, hearts/streak/XP, Redis cache ranking, coach proxy và admin API. AI FastAPI có đánh giá JSON, Whisper, demo gắn nhãn khi chưa có khóa LLM. Toàn dự án vẫn chờ kiểm thử tích hợp DB/Redis/AI thực; chưa tuyên bố production-ready.
+```powershell
+npm run setup
+npm run demo
+```
 
-Kiểm thử frontend bằng `cd client` và `npm test` với Node 24 trở lên. Bản dựng kiểm tra độc lập dùng `NEXT_BUILD_DIR=.next-check` để không ghi đè preview cũ. Đã kiểm tra HTTP bằng máy chủ tạm trong phiên kiểm chứng; chưa xác nhận truy cập preview từ phiên Windows của người dùng. Khi chạy lại bình thường có thể dùng `npm run build` và `npm start` trong client.
+Lần đầu cài thư viện cần Internet. Sau đó demo chạy tại http://localhost:3000, không cần Antigravity, Docker, SQL Server, backend hoặc khóa AI. Có thể nháy đúp CHAY-DEMO.cmd để thực hiện các bước này. Đóng máy chủ web cũ đang dùng cổng 3000 trước khi chạy. Nhấn Ctrl+C để dừng.
 
-Model người dùng phê duyệt: Gemini 3.8 Flash (High), thay cho Gemini 3.6 Flash (High) không còn trong danh sách khả dụng.
+Demo khởi tạo tài khoản học viên minh họa; đổi Học viên/Admin bằng thanh trạng thái. Có thể thử dashboard, test đầu vào, bài học, Writing/Speaking mô phỏng và quản trị mẫu. Dữ liệu demo lưu trong bộ nhớ, có thể mất khi tải lại trang hoặc khởi động lại; không dùng demo để kiểm tra lưu SQL thật. AI demo không đo phát âm hoặc cung cấp điểm thi chính thức.
 
-Tạm chuẩn bị tại thư mục outputs của cuộc trò chuyện vì chưa được cấp quyền ghi D:\DACN-CNTT-KTB. Không tự động đẩy GitHub. Mọi quy đổi CEFR/TOEIC/IELTS là ước lượng giáo dục, không phải chứng chỉ chính thức.
+Mở thư mục trong Visual Studio không chuyển ứng dụng thành dự án ASP.NET/.sln. Runtime của bản này là Node.js. Nếu cần IntelliSense/debug JavaScript đầy đủ, cài workload Node.js development trong Visual Studio Installer.
 
-## Khởi chạy frontend bằng phiên Antigravity đã đăng nhập
+## Chạy với SQL Server thật
 
-Nháy đúp BAT-DAU.cmd. Tệp này chạy START-FRONTEND.ps1 trong thư mục dự án với model gemini-3.8-flash-high và prompt UI-01. Giữ cửa sổ mở; xem các yêu cầu quyền nếu xuất hiện. Chỉ tự động chấp nhận chỉnh sửa, không bật chế độ bỏ qua toàn bộ quyền. Không thực hiện push hoặc deploy. Khi agent dừng, Codex phải review mã, build và bằng chứng trước khi nghiệm thu.
+Đóng máy chủ demo. Chạy KET-NOI-SQLSERVER.cmd để kết nối Windows Authentication tới DESKTOP-FFS6P5A\SQLEXPRESS01, tạo bảng và seed nếu cần. Giữ cửa sổ backend mở. Chạy MO-WEB.cmd để mở frontend bình thường, chọn Live API rồi đăng ký tài khoản học viên.
 
-Launcher hiện tiếp tục đúng conversation UI-01 `72d8554a-a7c8-4e05-b75c-c95432edae49` ở chế độ tương tác. Lượt print trước bị chặn command permission và không tạo frontend; exit code 0 không phải bằng chứng hoàn tất.
+Chi tiết: SQLSERVER.md. Log lần gần nhất của người dùng đã xác nhận TCP kết nối, schema đồng bộ và seed thành công. Lỗi quoting bước kiểm tra đã được sửa bằng tệp verify-database.js; vẫn cần xác nhận launcher đi hết tới PASS và kiểm thử frontend với DB thật. AI/Redis là dịch vụ riêng, không được script SQL Server khởi chạy.
 
-## Chạy backend và AI khi có Docker Desktop
+## Cấu trúc
 
-1. Sao chép .env.example thành .env ở gốc dự án. Đặt POSTGRES_PASSWORD bằng chuỗi ngẫu nhiên URL-safe, JWT_SECRET ít nhất 32 ký tự và AI_SERVICE_KEY ngẫu nhiên. Đây là bí mật cục bộ, không đưa vào Git.
-2. Chạy `docker compose up -d --build`.
-3. Khởi tạo schema và dữ liệu: `docker compose exec backend npm run db:push` rồi `docker compose exec backend npm run db:seed`.
-4. Backend ở http://localhost:4000/api, AI ở http://localhost:8000/docs. AI yêu cầu x-service-key; gọi qua backend, không đưa service key vào frontend.
-5. Tài khoản học viên được đăng ký qua API. Muốn seed admin, truyền ADMIN_EMAIL/ADMIN_PASSWORD (ít nhất 12 ký tự) khi chạy db:seed. Không có mật khẩu admin mặc định.
+- client/: giao diện và demo adapter, kiểm thử frontend.
+- backend-core/: API, auth/JWT, CAT, game hóa, Prisma và bộ kết nối SQL Server riêng.
+- ai-service/: FastAPI/Whisper/LLM, mock có nhãn khi thiếu khóa LLM.
+- docs/API-CONTRACT.md: hợp đồng dữ liệu frontend/backend.
+- docker-compose.yml: tùy chọn PostgreSQL/Redis/AI/backend; xem HUONG-DAN-DOCKER.md.
+- CHANGELOG.md: lịch sử sửa lỗi. Tệp điều phối Antigravity và bộ dựng kiểm tra cũ đã dọn khỏi bản mã nguồn.
 
-Môi trường hiện tại chưa có Docker trong PATH; chưa chạy PostgreSQL/Redis hoặc thử schema/seed trên DB thực. Không sử dụng db:push với DB production; bổ sung migration được review trước khi triển khai thật.
+## Kiểm thử
 
-## Kiểm chứng đã thực hiện
+```powershell
+npm run test:client
+npm run test:backend
+npm run build
+```
 
-- `npm test` trong backend-core: 8 kiểm thử qua, gồm CAT, tim/streak, chống lộ đáp án và HTTP từ chối anonymous/forged token/cross-origin.
-- `prisma validate` và `prisma generate`: qua.
-- `node --check src/server.js` và `node --check prisma/seed.js`: qua.
-- `pytest ai-service/test_ai.py`: 4 kiểm thử qua; dùng dependencies cục bộ trong vùng làm việc.
-- Chưa thử login/refresh/transaction cạnh tranh trên PostgreSQL, Redis cache thực, audio/LLM live, build frontend hoặc browser QA. Các phần này vẫn là điều kiện nghiệm thu.
+Backend cần cài dependencies bằng npm ci trong backend-core nếu tải mã nguồn trên máy mới. Test SQL Server codec không thay thế kiểm thử truy vấn thật. Test AI: cài requirements.txt rồi chạy pytest trong ai-service bằng môi trường Python riêng.
 
-## Giới hạn hiện tại
+Đã qua: các kiểm thử client/backend trong quá trình sửa lỗi, validate/generate SQL Server schema, production build và HTTP smoke checks. Kiểm thử live DB, cookie trình duyệt, Redis, audio/LLM thực và phát hành hoàn chỉnh vẫn còn cần nghiệm thu.
 
-Ngân hàng placement có 72 record nhưng dùng lặp mẫu ngữ pháp theo cấp độ; cần mở rộng nội dung độc lập trước khi sử dụng để đánh giá thật. Khung quy đổi CEFR/IELTS/TOEIC chỉ phục vụ minh họa. Mock AI không thực hiện đo lường ngôn ngữ đáng tin cậy; phần pronunciation/fluency từ văn bản luôn null. Chưa có phân tích âm vị từ audio.
+## Lưu và chuyển máy
+
+ZIP bản sạch không chứa .git, node_modules, bộ dựng .next, môi trường Python, .env, khóa hoặc mật khẩu. Sau khi giải nén, mở thư mục trong Visual Studio và chạy npm run setup. Không đổi tên hoặc xóa package-lock.json; nó giúp cài đúng phiên bản thư viện đã kiểm tra.
+
+Bản làm việc hiện tại vẫn giữ .git và .env.sqlserver trên máy. Không gửi các tệp .env hoặc đưa chúng lên GitHub. Database SQL Server không nằm trong ZIP mã nguồn; nếu cần chuyển cả dữ liệu hãy dùng chức năng Backup của SSMS riêng.
+
+Hướng dẫn Visual Studio: https://learn.microsoft.com/en-us/visualstudio/ide/develop-code-in-visual-studio-without-projects-or-solutions

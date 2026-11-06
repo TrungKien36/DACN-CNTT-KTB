@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { AlertCircle, CheckCircle2, RefreshCw } from "lucide-react";
 
 export function DemoBanner() {
-  const { demoMode, setDemoMode, user, loginDemo } = useAuthStore();
+  const { demoMode: selectedDemoMode, setDemoMode, user, loginDemo } = useAuthStore();
+  const demoOnly = process.env.NEXT_PUBLIC_DEMO_ONLY === "true";
+  const demoMode = demoOnly || selectedDemoMode;
 
   return (
     <div
@@ -27,7 +29,7 @@ export function DemoBanner() {
                 Dữ liệu demo
               </Badge>
               <span className="font-medium text-[11px] sm:text-xs text-amber-800 break-words min-w-0">
-                Mock Adapter client-only (không giả backend khi lỗi).
+                {demoOnly ? "Bản trình diễn cục bộ — dữ liệu minh họa." : "Dữ liệu minh họa, không lưu vào cơ sở dữ liệu."}
               </span>
             </>
           ) : (
@@ -64,7 +66,7 @@ export function DemoBanner() {
             </div>
           )}
 
-          <Button
+          {!demoOnly && <Button
             variant="outline"
             size="sm"
             className="h-6 text-[10px] sm:text-[11px] px-1.5 sm:px-2 bg-white border-slate-300 hover:bg-slate-50"
@@ -73,7 +75,7 @@ export function DemoBanner() {
             <RefreshCw className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-1 shrink-0" />
             <span className="hidden sm:inline">{demoMode ? "Chuyển sang Live API" : "Chuyển về Demo Mode"}</span>
             <span className="sm:hidden">{demoMode ? "Live API" : "Demo"}</span>
-          </Button>
+          </Button>}
         </div>
       </div>
     </div>

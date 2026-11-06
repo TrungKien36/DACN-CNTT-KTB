@@ -41,3 +41,8 @@ test('invalid refreshed credentials retry once then clear the session',async()=>
   axios.post=async()=>{refreshes++;return {data:{accessToken:'also-invalid'}};};
   try {await assert.rejects(apiClient.get('/me'));assert.equal(requests,2);assert.equal(refreshes,1);assert.equal(sessionStorage.getItem('accessToken'),null);}finally{apiClient.defaults.adapter=oldAdapter;axios.post=oldPost;}
 });
+test('demo-only mode blocks all live HTTP calls and refreshes',async()=>{
+  beginSession(true);process.env.NEXT_PUBLIC_DEMO_ONLY='true';
+  const old=apiClient.defaults.adapter;let calls=0;apiClient.defaults.adapter=async()=>{calls++;throw Error('Must not use network');};
+  try{assert.equal(await attemptTokenRefresh(),null);await assert.rejects(apiClient.get('/me'),e=>e.error?.code==='DEMO_ONLY');assert.equal(calls,0);}finally{apiClient.defaults.adapter=old;delete process.env.NEXT_PUBLIC_DEMO_ONLY;}
+});

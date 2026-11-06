@@ -4,6 +4,7 @@ import { mockApiService } from "./mock-api";
 import { useAuthStore } from "@/lib/store/auth-store";
 
 export function getApiService(demoModeOverride?: boolean): IApiService {
+  if (process.env.NEXT_PUBLIC_DEMO_ONLY === "true") return mockApiService;
   const isDemo =
     demoModeOverride !== undefined
       ? demoModeOverride

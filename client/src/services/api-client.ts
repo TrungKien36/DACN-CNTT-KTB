@@ -17,6 +17,7 @@ export const apiClient = axios.create({
 
 // Interceptor to attach access token if available in memory / state
 apiClient.interceptors.request.use((config) => {
+  if (process.env.NEXT_PUBLIC_DEMO_ONLY === "true") return Promise.reject({error:{code:"DEMO_ONLY",message:"Bản demo này không kết nối máy chủ."}});
   const request = config as typeof config & { _sessionGeneration?: number };
   if (request._sessionGeneration === undefined) request._sessionGeneration = sessionGeneration();
   if (!isCurrentSession(request._sessionGeneration)) return Promise.reject(cancelledSession());
@@ -39,6 +40,7 @@ onSessionChange(() => {
 });
 
 export async function attemptTokenRefresh(): Promise<string | null> {
+  if (process.env.NEXT_PUBLIC_DEMO_ONLY === "true") return null;
   if (!canRestoreSession()) return null;
   if (refreshPromise) {
     return refreshPromise;
@@ -86,6 +88,7 @@ apiClient.interceptors.response.use(
     return response;
   },
   async (error) => {
+    if (error?.error?.code) return Promise.reject(error);
     const originalRequest = error.config;
     if (originalRequest?._sessionGeneration !== undefined && !isCurrentSession(originalRequest._sessionGeneration)) {
       return Promise.reject(cancelledSession());

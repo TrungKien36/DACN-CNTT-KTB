@@ -8,7 +8,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     // Restore live session once on app mount before protected routes decide 403 or redirect
-    hydrateMe();
+    if (process.env.NEXT_PUBLIC_DEMO_ONLY === "true") {
+      void useAuthStore.getState().loginDemo("student");
+    } else {
+      void hydrateMe();
+    }
   }, [hydrateMe]);
 
   return <>{children}</>;
