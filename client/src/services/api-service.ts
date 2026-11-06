@@ -53,5 +53,9 @@ export interface IApiService {
   getAdminCourses(): Promise<Course[]>;
   getAdminQuestions(): Promise<any[]>;
   createCourse(course: Partial<Course>): Promise<Course>;
+  updateCourse(id: string, course: Partial<Course>): Promise<Course>;
+  deleteCourse(id: string): Promise<void>;
   createQuestion(question: any): Promise<any>;
+  updateQuestion(id: string, question: any): Promise<any>;
+  deleteQuestion(id: string): Promise<void>;
 }

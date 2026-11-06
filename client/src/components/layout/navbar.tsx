@@ -37,21 +37,21 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur border-b border-slate-200">
-      <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-2.5 sm:px-4 h-16 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
         {/* Brand */}
-        <div className="flex items-center gap-6">
-          <Link href="/dashboard" className="flex items-center gap-2.5 font-bold text-slate-900 text-lg tracking-tight">
-            <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-white shadow-sm">
-              <BookOpen className="w-5 h-5" />
+        <div className="flex items-center gap-3 lg:gap-6 shrink-0 min-w-0">
+          <Link href="/dashboard" className="flex items-center gap-2 font-bold text-slate-900 tracking-tight shrink-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-primary flex items-center justify-center text-white shadow-sm shrink-0">
+              <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div className="flex flex-col">
-              <span className="leading-tight">KTB English</span>
-              <span className="text-[10px] font-medium text-slate-400">EdTech Gamified</span>
+            <div className="flex flex-col min-w-0">
+              <span className="leading-tight text-sm sm:text-base font-bold">KTB<span className="hidden xs:inline"> English</span></span>
+              <span className="text-[10px] font-medium text-slate-400 hidden sm:block">EdTech Gamified</span>
             </div>
           </Link>
 
           {/* Desktop Nav */}
-          <nav className="hidden lg:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-1 shrink-0">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = pathname.startsWith(item.href);
@@ -59,7 +59,7 @@ export function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs xl:text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
                     isActive
                       ? "bg-slate-100 text-primary font-semibold"
                       : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
@@ -79,23 +79,23 @@ export function Navbar() {
         </div>
 
         {/* Stats & User Info */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <UserStatsBar />
 
           {user && (
-            <div className="hidden sm:flex items-center gap-2 border-l border-slate-200 pl-3">
-              <div className="flex flex-col text-right">
-                <span className="text-xs font-semibold text-slate-800 leading-tight">
+            <div className="hidden sm:flex items-center gap-2 border-l border-slate-200 pl-3 shrink-0">
+              <div className="flex flex-col text-right min-w-0">
+                <span className="text-xs font-semibold text-slate-800 leading-tight whitespace-nowrap truncate max-w-[130px]">
                   {user.name}
                 </span>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-slate-400 whitespace-nowrap">
                   {user.role === "admin" ? "Quản trị viên" : "Học viên"}
                 </span>
               </div>
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-slate-400 hover:text-rose-600"
+                className="h-8 w-8 text-slate-400 hover:text-rose-600 shrink-0"
                 onClick={() => logout()}
                 title="Đăng xuất"
               >
@@ -108,7 +108,7 @@ export function Navbar() {
           <Button
             variant="ghost"
             size="icon"
-            className="lg:hidden h-9 w-9 text-slate-700"
+            className="lg:hidden h-8 w-8 sm:h-9 sm:w-9 text-slate-700 shrink-0"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Mở menu"
           >

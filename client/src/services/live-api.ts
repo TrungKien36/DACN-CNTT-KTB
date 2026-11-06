@@ -153,13 +153,13 @@ export class LiveApiService implements IApiService {
   }
 
   async getAdminCourses(): Promise<Course[]> {
-    const res = await apiClient.get<Course[]>("/admin/courses");
-    return res.data;
+    const res = await apiClient.get<{ courses: Course[] }>("/admin/courses");
+    return res.data.courses || [];
   }
 
   async getAdminQuestions(): Promise<any[]> {
-    const res = await apiClient.get<any[]>("/admin/questions");
-    return res.data;
+    const res = await apiClient.get<{ questions: any[] }>("/admin/questions");
+    return res.data.questions || [];
   }
 
   async createCourse(course: Partial<Course>): Promise<Course> {
@@ -167,9 +167,27 @@ export class LiveApiService implements IApiService {
     return res.data;
   }
 
+  async updateCourse(id: string, course: Partial<Course>): Promise<Course> {
+    const res = await apiClient.patch<Course>(`/admin/courses/${id}`, course);
+    return res.data;
+  }
+
+  async deleteCourse(id: string): Promise<void> {
+    await apiClient.delete(`/admin/courses/${id}`);
+  }
+
   async createQuestion(question: any): Promise<any> {
     const res = await apiClient.post<any>("/admin/questions", question);
     return res.data;
+  }
+
+  async updateQuestion(id: string, question: any): Promise<any> {
+    const res = await apiClient.patch<any>(`/admin/questions/${id}`, question);
+    return res.data;
+  }
+
+  async deleteQuestion(id: string): Promise<void> {
+    await apiClient.delete(`/admin/questions/${id}`);
   }
 }
 

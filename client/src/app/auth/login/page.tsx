@@ -13,7 +13,7 @@ import { BookOpen, UserCheck, ShieldCheck, AlertCircle, ArrowRight, Loader2 } fr
 export default function LoginPage() {
   const router = useRouter();
   const { loginDemo, loginLive, isLoading, error, clearError } = useAuthStore();
-  const [activeTab, setActiveTab] = useState<"demo" | "live">("demo");
+  const [activeTab, setActiveTab] = useState<"live" | "demo">("live");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 

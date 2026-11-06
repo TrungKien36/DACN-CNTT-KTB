@@ -182,12 +182,16 @@ export default function WritingCoachPage() {
             <div className="space-y-4 animate-in fade-in duration-300">
               {/* Score summary Card */}
               <Card className="border-slate-200 shadow-sm bg-white overflow-hidden">
-                <div className="p-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white flex items-center justify-between">
+                <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
                   <div>
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-blue-200 block">
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-slate-300 block">
                       Kết quả đánh giá
                     </span>
-                    <h3 className="text-xl font-bold">{evaluation.estimatedBand}</h3>
+                    <h3 className="text-xl font-bold">
+                      {evaluation.estimatedBand !== null && evaluation.estimatedBand !== undefined
+                        ? `Band ${evaluation.estimatedBand.toFixed(1)}`
+                        : `Trình độ ${evaluation.cefr}`}
+                    </h3>
                   </div>
                   <Badge variant="outline" className="text-white border-white/40 text-xs">
                     CEFR: {evaluation.cefr}
@@ -198,15 +202,27 @@ export default function WritingCoachPage() {
                   <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                       <span className="text-[10px] text-slate-500 font-semibold block">Ngữ pháp</span>
-                      <span className="text-base font-bold text-slate-900">{evaluation.scores.grammar}/100</span>
+                      <span className="text-base font-bold text-slate-900">
+                        {evaluation.scores.grammar !== null && evaluation.scores.grammar !== undefined
+                          ? `${evaluation.scores.grammar.toFixed(1)} / 9.0`
+                          : "N/A"}
+                      </span>
                     </div>
                     <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                       <span className="text-[10px] text-slate-500 font-semibold block">Từ vựng</span>
-                      <span className="text-base font-bold text-slate-900">{evaluation.scores.vocabulary}/100</span>
+                      <span className="text-base font-bold text-slate-900">
+                        {evaluation.scores.vocabulary !== null && evaluation.scores.vocabulary !== undefined
+                          ? `${evaluation.scores.vocabulary.toFixed(1)} / 9.0`
+                          : "N/A"}
+                      </span>
                     </div>
                     <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                       <span className="text-[10px] text-slate-500 font-semibold block">Mạch lạc</span>
-                      <span className="text-base font-bold text-slate-900">{evaluation.scores.coherence}/100</span>
+                      <span className="text-base font-bold text-slate-900">
+                        {evaluation.scores.coherence !== null && evaluation.scores.coherence !== undefined
+                          ? `${evaluation.scores.coherence.toFixed(1)} / 9.0`
+                          : "N/A"}
+                      </span>
                     </div>
                   </div>
 

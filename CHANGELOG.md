@@ -1,5 +1,11 @@
 # Tiến độ triển khai
 
+## UI-01 review loop 1 outcome
+
+- Scope hợp lệ; TypeScript độc lập qua. Mobile screenshot không tràn ngang nhưng chỉ chụp anonymous/live error, chưa có bằng chứng demo dashboard chứa stats/path.
+- AI/admin wrappers và loại order/fill đã cải thiện. Chưa pass: dashboard dùng ID khóa mock; hydrateMe chưa được gọi; review vẫn gọi review_quick; matching admin gửi answer string; mock completeLesson/review còn thưởng không idempotent. Chuẩn bị loop 2 tại UI-01-REVIEW-2.md.
+- Chưa đóng UI-01 hoặc mở QA/Git push. Không thay model.
+
 ## UI-01 first handoff review
 
 - Antigravity bàn giao client và 10 ảnh chụp. Codex chạy độc lập `npx tsc --noEmit --incremental false`: qua.

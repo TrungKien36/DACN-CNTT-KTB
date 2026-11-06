@@ -245,69 +245,130 @@ export default function SpeakingCoachPage() {
             <div className="space-y-4 animate-in fade-in duration-300">
               {/* Score breakdown card */}
               <Card className="border-slate-200 shadow-sm bg-white overflow-hidden">
-                <div className="p-4 bg-gradient-to-r from-emerald-600 to-teal-600 text-white flex items-center justify-between">
+                <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
                   <div>
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-100 block">
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-slate-300 block">
                       Khung CEFR ước tính
                     </span>
-                    <h3 className="text-xl font-bold">Cấp độ {evaluation.cefr}</h3>
+                    <h3 className="text-xl font-bold">
+                      Cấp độ {evaluation.cefr}
+                      {evaluation.estimatedBand !== null && evaluation.estimatedBand !== undefined && (
+                        <span className="text-sm font-normal text-slate-300 ml-2">
+                          (IELTS Band {evaluation.estimatedBand.toFixed(1)})
+                        </span>
+                      )}
+                    </h3>
                   </div>
                   <Badge variant="outline" className="text-white border-white/40 text-xs">
-                    {evaluation.mode === "mock" ? "AI Mock Demo" : "Live Whisper"}
+                    {evaluation.mode === "mock"
+                      ? "AI Mock Demo"
+                      : mode === "audio"
+                      ? "Live Whisper + AI"
+                      : "Live AI (Văn bản)"}
                   </Badge>
                 </div>
 
                 <CardContent className="p-4 space-y-4">
-                  {/* Scores Grid */}
+                  {/* Scores Grid (0..9 Scale per Backend API Contract) */}
                   <div className="grid grid-cols-2 gap-2 text-center">
                     <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                       <span className="text-[10px] text-slate-500 font-semibold block">Độ trôi chảy (Fluency)</span>
-                      <span className="text-base font-bold text-slate-900">{evaluation.scores.fluency}/100</span>
+                      {evaluation.scores.fluency !== null && evaluation.scores.fluency !== undefined ? (
+                        <span className="text-base font-bold text-slate-900">
+                          {evaluation.scores.fluency.toFixed(1)} / 9.0
+                        </span>
+                      ) : (
+                        <span className="text-xs font-semibold text-slate-400">
+                          N/A (Chỉ văn bản)
+                        </span>
+                      )}
                     </div>
 
                     <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                       <span className="text-[10px] text-slate-500 font-semibold block">Phát âm (Pronunciation)</span>
-                      {evaluation.scores.pronunciation === null ? (
-                        <span className="text-xs font-bold text-amber-600">
-                          N/A (Null - Text Only)
+                      {evaluation.scores.pronunciation !== null && evaluation.scores.pronunciation !== undefined ? (
+                        <span className="text-base font-bold text-slate-900">
+                          {evaluation.scores.pronunciation.toFixed(1)} / 9.0
                         </span>
                       ) : (
-                        <span className="text-base font-bold text-slate-900">
-                          {evaluation.scores.pronunciation}/100
+                        <span className="text-xs font-semibold text-slate-400">
+                          N/A (Chỉ văn bản)
                         </span>
                       )}
                     </div>
 
                     <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                       <span className="text-[10px] text-slate-500 font-semibold block">Ngữ pháp (Grammar)</span>
-                      <span className="text-base font-bold text-slate-900">{evaluation.scores.grammar}/100</span>
+                      {evaluation.scores.grammar !== null && evaluation.scores.grammar !== undefined ? (
+                        <span className="text-base font-bold text-slate-900">
+                          {evaluation.scores.grammar.toFixed(1)} / 9.0
+                        </span>
+                      ) : (
+                        <span className="text-xs font-semibold text-slate-400">N/A</span>
+                      )}
                     </div>
 
                     <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                       <span className="text-[10px] text-slate-500 font-semibold block">Từ vựng (Vocabulary)</span>
-                      <span className="text-base font-bold text-slate-900">{evaluation.scores.vocabulary}/100</span>
+                      {evaluation.scores.vocabulary !== null && evaluation.scores.vocabulary !== undefined ? (
+                        <span className="text-base font-bold text-slate-900">
+                          {evaluation.scores.vocabulary.toFixed(1)} / 9.0
+                        </span>
+                      ) : (
+                        <span className="text-xs font-semibold text-slate-400">N/A</span>
+                      )}
                     </div>
                   </div>
 
                   {/* Transcript */}
-                  <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-                    <span className="text-[11px] font-bold text-slate-600 uppercase block">
-                      Văn bản nhận diện (Transcript):
-                    </span>
-                    <p className="text-xs text-slate-800 italic leading-relaxed">
-                      &ldquo;{evaluation.transcript}&rdquo;
-                    </p>
-                  </div>
+                  {evaluation.transcript ? (
+                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                      <span className="text-[11px] font-bold text-slate-600 uppercase block">
+                        Văn bản nhận diện (Transcript):
+                      </span>
+                      <p className="text-xs text-slate-800 italic leading-relaxed">
+                        &ldquo;{evaluation.transcript}&rdquo;
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-500 italic">
+                      Văn bản nhận diện không khả dụng ở chế độ thử nghiệm hiện tại.
+                    </div>
+                  )}
 
-                  {/* AI Feedback */}
-                  <div className="p-3.5 rounded-lg bg-blue-50/60 border border-blue-200 space-y-1.5">
+                  {/* AI Feedback (Renders Correction[] safely) */}
+                  <div className="p-3.5 rounded-lg bg-blue-50/60 border border-blue-200 space-y-2">
                     <span className="text-xs font-bold text-primary flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>Nhận xét sư phạm từ AI Coach:</span>
                     </span>
-                    <p className="text-xs text-slate-700 leading-relaxed">
-                      {evaluation.feedback}
-                    </p>
+                    {Array.isArray(evaluation.feedback) && evaluation.feedback.length > 0 ? (
+                      <div className="space-y-2">
+                        {evaluation.feedback.map((item, idx) => (
+                          <div key={idx} className="p-2.5 rounded-md bg-white border border-slate-200 text-xs space-y-1">
+                            {item.original && (
+                              <div className="text-rose-700 line-through text-[11px]">
+                                &ldquo;{item.original}&rdquo;
+                              </div>
+                            )}
+                            {item.suggestion && (
+                              <div className="text-emerald-700 font-medium">
+                                Gợi ý: &ldquo;{item.suggestion}&rdquo;
+                              </div>
+                            )}
+                            {item.reason && (
+                              <p className="text-[11px] text-slate-600 italic">
+                                💡 {item.reason}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-700 leading-relaxed">
+                        Chưa có góp ý chi tiết cho bản thu này.
+                      </p>
+                    )}
                   </div>
 
                   {evaluation.disclaimer && (

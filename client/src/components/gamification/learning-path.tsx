@@ -38,9 +38,9 @@ export function LearningPath({ lessons, courseTitle }: LearningPathProps) {
           // Alternate slight horizontal offset for Duolingo-like path winding
           const offsetClass =
             idx % 3 === 1
-              ? "translate-x-6 sm:translate-x-8"
+              ? "translate-x-4 sm:translate-x-8"
               : idx % 3 === 2
-              ? "-translate-x-6 sm:-translate-x-8"
+              ? "-translate-x-4 sm:-translate-x-8"
               : "translate-x-0";
 
           return (

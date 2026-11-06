@@ -197,7 +197,7 @@ export default function LandingPage() {
 
       {/* AI Coach Callout */}
       <section className="py-16 max-w-5xl mx-auto px-4 sm:px-6 w-full text-center">
-        <div className="p-8 sm:p-12 rounded-2xl bg-gradient-to-b from-blue-50/50 to-white border border-blue-200 shadow-sm space-y-4">
+        <div className="p-8 sm:p-12 rounded-2xl bg-blue-50/40 border border-blue-200 shadow-sm space-y-4">
           <div className="w-12 h-12 rounded-xl bg-primary text-white mx-auto flex items-center justify-center shadow-sm">
             <Sparkles className="w-6 h-6" />
           </div>

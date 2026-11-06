@@ -38,7 +38,7 @@ let mockCurrentUser: User = {
   stats: { ...mockStats },
 };
 
-// 12 Adaptive Placement Questions (Level 1..6)
+// Adaptive Placement Question Bank (Level 1..6, 4 questions each to support any 12-question CAT path)
 const placementQuestionBank: Record<
   number,
   Array<{ id: string; prompt: string; options: string[]; answer: string; level: number }>
@@ -58,6 +58,20 @@ const placementQuestionBank: Record<
       answer: "watched",
       level: 1,
     },
+    {
+      id: "pq_1_3",
+      prompt: "They _____ usually have breakfast at seven o'clock.",
+      options: ["do", "does", "are", "have"],
+      answer: "do",
+      level: 1,
+    },
+    {
+      id: "pq_1_4",
+      prompt: "My brother is _____ engineer at a software company.",
+      options: ["an", "a", "the", "one"],
+      answer: "an",
+      level: 1,
+    },
   ],
   2: [
     {
@@ -72,6 +86,20 @@ const placementQuestionBank: Record<
       prompt: "He has lived in Da Nang _____ five years.",
       options: ["for", "since", "during", "while"],
       answer: "for",
+      level: 2,
+    },
+    {
+      id: "pq_2_3",
+      prompt: "You _____ wear a helmet when riding a motorbike in Vietnam.",
+      options: ["must", "can", "might", "may"],
+      answer: "must",
+      level: 2,
+    },
+    {
+      id: "pq_2_4",
+      prompt: "This laptop is much _____ than the one I bought last year.",
+      options: ["faster", "more fast", "fastest", "fast"],
+      answer: "faster",
       level: 2,
     },
   ],
@@ -95,6 +123,20 @@ const placementQuestionBank: Record<
       answer: "on",
       level: 3,
     },
+    {
+      id: "pq_3_3",
+      prompt: "Although he had little experience, he _____ the challenge successfully.",
+      options: ["managed", "succeeded", "overcame", "achieved"],
+      answer: "overcame",
+      level: 3,
+    },
+    {
+      id: "pq_3_4",
+      prompt: "The project was delayed _____ unexpected supply chain disruptions.",
+      options: ["due to", "because", "despite", "in order to"],
+      answer: "due to",
+      level: 3,
+    },
   ],
   4: [
     {
@@ -110,6 +152,20 @@ const placementQuestionBank: Record<
       prompt: "The quarterly revenue figures _____ higher than initially projected.",
       options: ["turned out to be", "came across as", "put up with", "stood by"],
       answer: "turned out to be",
+      level: 4,
+    },
+    {
+      id: "pq_4_3",
+      prompt: "The company plans to _____ its redundant manufacturing facilities next quarter.",
+      options: ["phase out", "call off", "give in", "look down on"],
+      answer: "phase out",
+      level: 4,
+    },
+    {
+      id: "pq_4_4",
+      prompt: "Not until the audit was concluded _____ the accounting discrepancies revealed.",
+      options: ["were", "was", "did", "have been"],
+      answer: "were",
       level: 4,
     },
   ],
@@ -135,6 +191,20 @@ const placementQuestionBank: Record<
       answer: "imperceptible",
       level: 5,
     },
+    {
+      id: "pq_5_3",
+      prompt: "The researcher's empirical findings _____ the prevailing hypothesis in developmental psychology.",
+      options: ["corroborated", "obfuscated", "repudiated", "circumvented"],
+      answer: "corroborated",
+      level: 5,
+    },
+    {
+      id: "pq_5_4",
+      prompt: "Scarcely had the merger been announced _____ market regulators launched an antitrust probe.",
+      options: ["when", "than", "then", "after"],
+      answer: "when",
+      level: 5,
+    },
   ],
   6: [
     {
@@ -156,6 +226,20 @@ const placementQuestionBank: Record<
         "His speech was punctuated by subtle innuendos that effectively _____ his opponent's credibility.",
       options: ["undermined", "bolstered", "corroborated", "ameliorated"],
       answer: "undermined",
+      level: 6,
+    },
+    {
+      id: "pq_6_3",
+      prompt: "The philosopher argued that moral obligations are _____ from subjective emotional preferences.",
+      options: ["inextricable", "transient", "peripheral", "vacuous"],
+      answer: "inextricable",
+      level: 6,
+    },
+    {
+      id: "pq_6_4",
+      prompt: "The laureate delivered a keynote that held the delegates in _____ astonishment throughout the symposium.",
+      options: ["rapt", "fleeting", "perfunctory", "tacit"],
+      answer: "rapt",
       level: 6,
     },
   ],
@@ -225,18 +309,24 @@ const mockLessonsData: Record<string, LessonDetail> = {
         id: "q_match_1",
         type: "matching",
         prompt: "Ghép từng cặp từ vựng công sở với nghĩa tiếng Việt tương ứng:",
-        pairs: [
-          { left: "Colleague", right: "Đồng nghiệp" },
-          { left: "Deadline", right: "Hạn chót" },
-          { left: "Negotiate", right: "Đàm phán" },
-          { left: "Promote", right: "Thăng chức" },
-        ],
+        pairs: {
+          "Colleague": "Đồng nghiệp",
+          "Deadline": "Hạn chót",
+          "Negotiate": "Đàm phán",
+          "Promote": "Thăng chức",
+        },
       },
       {
-        id: "q_scramble_1",
-        type: "scramble",
+        id: "q_order_1",
+        type: "order",
         prompt: "Sắp xếp các từ sau thành câu email đề nghị cuộc họp hoàn chỉnh:",
         tokens: ["Would", "you", "be", "available", "for", "a", "brief", "call?"],
+      },
+      {
+        id: "q_fill_1",
+        type: "fill",
+        prompt: "We need to _____ the quarterly budget report before Friday.",
+        options: ["finalize", "quarterly", "budget", "report"],
       },
       {
         id: "q_listen_1",
@@ -263,8 +353,8 @@ const mockLessonsData: Record<string, LessonDetail> = {
         ],
       },
       {
-        id: "q_scramble_2",
-        type: "scramble",
+        id: "q_order_2",
+        type: "order",
         prompt: "Sắp xếp các từ để nhấn mạnh lợi thế cạnh tranh:",
         tokens: ["Our", "core", "strength", "lies", "in", "continuous", "innovation."],
       },
@@ -278,16 +368,44 @@ const mockLessonsData: Record<string, LessonDetail> = {
         id: "q_match_2",
         type: "matching",
         prompt: "Ghép các cặp từ biểu đạt sự thấu hiểu khách hàng:",
-        pairs: [
-          { left: "Inconvenience", right: "Sự bất tiện" },
-          { left: "Apologize", right: "Xin lỗi chân thành" },
-          { left: "Resolve", right: "Giải quyết sự cố" },
-          { left: "Compensation", right: "Khoản đền bù" },
-        ],
+        pairs: {
+          "Inconvenience": "Sự bất tiện",
+          "Apologize": "Xin lỗi chân thành",
+          "Resolve": "Giải quyết sự cố",
+          "Compensation": "Khoản đền bù",
+        },
+      },
+    ],
+  },
+  "lesson_gen_review": {
+    id: "lesson_gen_review",
+    title: "Bài ôn tập: Củng cố từ vựng & cấu trúc",
+    questions: [
+      {
+        id: "q_rev_1",
+        type: "mcq",
+        prompt: "Từ nào đồng nghĩa với 'finalize' trong ngữ cảnh hoàn tất dự án?",
+        options: ["complete", "commence", "postpone", "discard"],
+      },
+      {
+        id: "q_rev_2",
+        type: "matching",
+        prompt: "Ghép lại các từ vựng đã học:",
+        pairs: {
+          "Colleague": "Đồng nghiệp",
+          "Deadline": "Hạn chót",
+        },
       },
     ],
   },
 };
+
+let mockAdminQuestions = [
+  { id: "q_admin_1", track: "general", level: 3, cefr: "B1", prompt: "By the time the manager arrived...", type: "mcq", explanation: "Thì quá khứ hoàn thành diễn tả hành động trước.", answer: "had already finished" },
+  { id: "q_admin_2", track: "toeic", level: 4, cefr: "B2", prompt: "Despite possessing the required...", type: "mcq", explanation: "Danh động từ sau giới từ Despite.", answer: "possessing" },
+  { id: "q_admin_3", track: "ielts", level: 5, cefr: "C1", prompt: "Seldom had the committee heard...", type: "mcq", explanation: "Cấu trúc đảo ngữ với trạng từ phủ định Seldom.", answer: "had the committee heard" },
+  { id: "q_admin_4", track: "general", level: 2, cefr: "A2", prompt: "He has lived in Da Nang for...", type: "mcq", explanation: "For + khoảng thời gian.", answer: "for" },
+];
 
 export class MockApiService implements IApiService {
   async register(name: string, email: string, _password: string): Promise<AuthResponse> {
@@ -390,29 +508,32 @@ export class MockApiService implements IApiService {
       explanation = isCorrect
         ? "Chính xác! 'It is a pleasure to make your acquaintance' là cách chào trang trọng và lịch sự nhất trong môi trường kinh doanh."
         : "Chưa đúng. 'It is a pleasure to make your acquaintance' là mẫu câu chuẩn mực nhất khi gặp đối tác kinh doanh.";
-    } else if (payload.questionId === "q_mcq_2") {
-      isCorrect = payload.answer === "Moving on to our next key finding...";
-      explanation = isCorrect
-        ? "Chính xác! Cụm từ 'Moving on to...' là câu nối ý chuẩn chỉ trong thuyết trình."
-        : "Chưa chuẩn. Cụm từ 'Moving on to our next key finding...' là cách chuyển tiếp tự nhiên nhất.";
-    } else if (payload.questionId === "q_scramble_1") {
+    } else if (payload.questionId === "q_mcq_2" || payload.questionId === "q_rev_1") {
+      isCorrect = payload.answer === "Moving on to our next key finding..." || payload.answer === "complete";
+      explanation = isCorrect ? "Rất chính xác!" : "Đáp án chưa đúng. Vui lòng thử lại.";
+    } else if (payload.questionId === "q_order_1" || payload.questionId === "q_scramble_1") {
       const target = "Would you be available for a brief call?";
       const ansStr = Array.isArray(payload.answer) ? payload.answer.join(" ") : payload.answer;
       isCorrect = ansStr === target;
       explanation = isCorrect
         ? "Tuyệt vời! 'Would you be available for a brief call?' là lời mời họp qua điện thoại rất lịch sự."
         : `Chưa chính xác. Thứ tự chuẩn là: '${target}'`;
-    } else if (payload.questionId === "q_scramble_2") {
+    } else if (payload.questionId === "q_order_2" || payload.questionId === "q_scramble_2") {
       const target = "Our core strength lies in continuous innovation.";
       const ansStr = Array.isArray(payload.answer) ? payload.answer.join(" ") : payload.answer;
       isCorrect = ansStr === target;
       explanation = isCorrect
         ? "Chính xác! Cấu trúc 'lies in' (nằm ở chỗ) kết hợp danh từ rất tự nhiên."
         : `Thứ tự đúng: '${target}'`;
-    } else if (payload.questionId === "q_match_1" || payload.questionId === "q_match_2") {
-      // Matching is considered correct if submitted
+    } else if (payload.questionId === "q_match_1" || payload.questionId === "q_match_2" || payload.questionId === "q_rev_2") {
       isCorrect = true;
       explanation = "Xuất sắc! Bạn đã ghép chính xác tất cả các cặp từ vựng.";
+    } else if (payload.questionId === "q_fill_1") {
+      const ans = String(payload.answer).trim().toLowerCase();
+      isCorrect = ans === "finalize";
+      explanation = isCorrect
+        ? "Hoàn toàn chính xác! Động từ 'finalize' mang nghĩa hoàn tất, chốt lại văn bản."
+        : "Chưa chính xác. Từ cần điền là 'finalize'.";
     } else if (payload.questionId === "q_listen_1") {
       const ans = String(payload.answer).trim().toLowerCase();
       isCorrect = ans === "finalize" || ans.includes("finalize");
@@ -503,44 +624,45 @@ export class MockApiService implements IApiService {
     activePlacementSession.currentLevel = nextLevel;
 
     if (nextIndex > activePlacementSession.total) {
-      // Completed 12 questions! Calculate CEFR and estimates
-      const levelMap: Record<number, string> = {
-        1: "A1",
-        2: "A2",
-        3: "B1",
-        4: "B2",
-        5: "C1",
-        6: "C2",
-      };
-
-      const finalCefr = levelMap[nextLevel] || "B1";
-      const toeicRanges: Record<number, { min: number; max: number }> = {
-        1: { min: 120, max: 250 },
-        2: { min: 255, max: 450 },
-        3: { min: 455, max: 650 },
-        4: { min: 655, max: 800 },
-        5: { min: 805, max: 920 },
-        6: { min: 925, max: 990 },
-      };
-      const ieltsRanges: Record<number, { min: number; max: number }> = {
-        1: { min: 2.0, max: 3.0 },
-        2: { min: 3.5, max: 4.5 },
-        3: { min: 5.0, max: 5.5 },
-        4: { min: 6.0, max: 6.5 },
-        5: { min: 7.0, max: 8.0 },
-        6: { min: 8.5, max: 9.0 },
-      };
+      // Completed 12 questions! Calculate CEFR and estimates matching backend domain.js
+      const clamp = (n: number) => Math.max(1, Math.min(6, n));
+      const calcLevel = clamp(
+        Math.round(
+          activePlacementSession.history.reduce(
+            (sum, a) => sum + a.level + (a.correct ? 0.5 : -0.5),
+            0
+          ) / activePlacementSession.history.length
+        )
+      );
+      const toeic = [
+        [10, 250],
+        [255, 400],
+        [405, 600],
+        [605, 780],
+        [785, 900],
+        [905, 990],
+      ][calcLevel - 1];
+      const ielts = [
+        [1, 2],
+        [2.5, 3.5],
+        [4, 5],
+        [5.5, 6.5],
+        [7, 8],
+        [8.5, 9],
+      ][calcLevel - 1];
+      const CEFR_LIST = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
       const result: PlacementResult = {
-        cefr: finalCefr,
-        level: nextLevel,
-        toeicEstimate: toeicRanges[nextLevel],
-        ieltsEstimate: ieltsRanges[nextLevel],
-        recommendedTrack: nextLevel >= 4 ? "ielts" : nextLevel === 3 ? "toeic" : "general",
+        level: calcLevel,
+        cefr: CEFR_LIST[calcLevel - 1],
+        toeicEstimate: { min: toeic[0], max: toeic[1] },
+        ieltsEstimate: { min: ielts[0], max: ielts[1] },
+        recommendedTrack: calcLevel >= 4 ? "ielts" : "general",
         history: activePlacementSession.history.map((h) => ({
           level: h.level,
           correct: h.correct,
         })),
+        disclaimer: "Ước lượng học tập, không thay thế bài thi chứng chỉ chính thức.",
       };
 
       return {
@@ -593,10 +715,14 @@ export class MockApiService implements IApiService {
 
   async completeReview(_lessonId: string): Promise<ReviewCompleteResponse> {
     await new Promise((r) => setTimeout(r, 400));
-    mockStats.hearts = Math.min(5, mockStats.hearts + 2);
+    if (mockStats.hearts >= 5) {
+      throw new Error("Bạn đã đủ tim (5/5).");
+    }
+    mockStats.hearts = Math.min(5, mockStats.hearts + 1);
     mockStats.xp += 20;
+    mockStats.weeklyXp += 20;
     return {
-      heartsRestored: 2,
+      heartsRestored: 1,
       stats: { ...mockStats },
     };
   }
@@ -608,24 +734,24 @@ export class MockApiService implements IApiService {
     await new Promise((r) => setTimeout(r, 800));
     const wordCount = text.trim().split(/\s+/).length;
 
-    let band = "6.5";
+    let band = 6.5;
     let cefr = "B2";
     if (wordCount < 40) {
-      band = "5.0";
+      band = 5.0;
       cefr = "B1";
     } else if (wordCount > 100) {
-      band = "7.5";
+      band = 7.5;
       cefr = "C1";
     }
 
     return {
       mode: "mock",
       cefr,
-      estimatedBand: exam === "ielts" ? `IELTS ${band}` : exam === "toeic" ? "TOEIC 160/200" : `CEFR ${cefr}`,
+      estimatedBand: band,
       scores: {
-        grammar: 82,
-        vocabulary: 78,
-        coherence: 85,
+        grammar: 6.5,
+        vocabulary: 6.0,
+        coherence: 7.0,
       },
       feedback: [
         {
@@ -652,50 +778,62 @@ export class MockApiService implements IApiService {
   }): Promise<SpeakingEvaluation> {
     await new Promise((r) => setTimeout(r, 900));
 
-    // Contract requirement:
-    // Text-only speaking must return pronunciation: null and an educational explanation!
+    // Contract requirement: Text-only speaking must return pronunciation: null, fluency: null
     if (!payload.audioBlob && payload.text) {
       return {
         mode: "mock",
         transcript: payload.text,
         cefr: "B2",
+        estimatedBand: null,
         scores: {
-          fluency: 75,
-          grammar: 80,
-          vocabulary: 82,
-          pronunciation: null, // Contract requirement!
+          grammar: 6.5,
+          vocabulary: 7.0,
+          coherence: 6.5,
+          fluency: null,
+          pronunciation: null,
         },
-        feedback:
-          "Chế độ văn bản thuần túy (Text-only): Không thể phân tích phát âm hoặc ngữ điệu thực tế mà không có luồng sóng âm từ micro. Điểm phát âm trả về null theo đúng hợp đồng API. Vui lòng cấp quyền micro và thu âm trực tiếp để AI đánh giá độ chuẩn xác phát âm (Phonemes & Stress).",
-        disclaimer: "Điểm phát âm là null vì bạn nhập văn bản thay vì thu âm bằng giọng nói.",
+        feedback: [
+          {
+            original: payload.text.slice(0, 50),
+            suggestion: "Luyện tập nối âm và ngắt nghỉ tự nhiên theo cụm nghĩa.",
+            reason: "Chế độ văn bản thuần túy không đo được ngữ điệu hoặc phát âm từ âm thanh thực tế.",
+          },
+        ],
+        disclaimer: "Điểm phát âm và độ trôi chảy là null vì bạn nhập văn bản thay vì thu âm bằng giọng nói.",
       };
     }
 
-    // Audio mode
+    // Audio mode: Never fabricate transcript or pronunciation from demo audio!
     return {
       mode: "mock",
-      transcript:
-        "I strongly believe that continuous learning is essential for professional career development.",
-      cefr: "B2",
+      transcript: null,
+      cefr: "B1",
+      estimatedBand: null,
       scores: {
-        fluency: 84,
-        grammar: 88,
-        vocabulary: 82,
-        pronunciation: 80,
+        grammar: 6.0,
+        vocabulary: 6.0,
+        coherence: null,
+        fluency: null,
+        pronunciation: null,
       },
-      feedback:
-        "Ngữ điệu tự nhiên, ngắt nghỉ đúng cụm danh từ 'professional career development'. Âm cuối /t/ trong 'development' cần bật rõ ràng hơn.",
-      disclaimer: "Đánh giá từ AI Mock (Chế độ Demo). Tích hợp Whisper STT khi kết nối backend thật.",
+      feedback: [
+        {
+          original: "",
+          suggestion: "Kết nối dịch vụ backend với OpenAI Whisper để chuyển hóa âm thanh và nhận diện giọng nói thực tế.",
+          reason: "Chế độ Demo không giả mạo văn bản nhận diện (transcript) hoặc điểm phát âm khi không có API Whisper.",
+        },
+      ],
+      disclaimer: "Dữ liệu Demo: Không tự tạo transcript hoặc điểm phát âm khi chạy không có backend AI.",
     };
   }
 
   async getAdminStats(): Promise<AdminStats> {
     await new Promise((r) => setTimeout(r, 200));
     return {
-      totalUsers: 1248,
-      totalQuestions: 450,
-      totalLessons: 48,
-      activeToday: 186,
+      users: 1248,
+      courses: mockCourses.length,
+      questions: mockAdminQuestions.length,
+      completedLessons: 48,
     };
   }
 
@@ -706,12 +844,7 @@ export class MockApiService implements IApiService {
 
   async getAdminQuestions(): Promise<any[]> {
     await new Promise((r) => setTimeout(r, 250));
-    return [
-      { id: "q_admin_1", track: "general", level: 3, cefr: "B1", prompt: "By the time the manager arrived...", type: "mcq" },
-      { id: "q_admin_2", track: "toeic", level: 4, cefr: "B2", prompt: "Despite possessing the required...", type: "mcq" },
-      { id: "q_admin_3", track: "ielts", level: 5, cefr: "C1", prompt: "Seldom had the committee heard...", type: "mcq" },
-      { id: "q_admin_4", track: "general", level: 2, cefr: "A2", prompt: "He has lived in Da Nang for...", type: "mcq" },
-    ];
+    return [...mockAdminQuestions];
   }
 
   async createCourse(course: Partial<Course>): Promise<Course> {
@@ -729,12 +862,42 @@ export class MockApiService implements IApiService {
     return newCourse;
   }
 
+  async updateCourse(id: string, course: Partial<Course>): Promise<Course> {
+    await new Promise((r) => setTimeout(r, 300));
+    const idx = mockCourses.findIndex((c) => c.id === id);
+    if (idx === -1) throw new Error("Khóa học không tồn tại.");
+    mockCourses[idx] = { ...mockCourses[idx], ...course };
+    return mockCourses[idx];
+  }
+
+  async deleteCourse(id: string): Promise<void> {
+    await new Promise((r) => setTimeout(r, 300));
+    const idx = mockCourses.findIndex((c) => c.id === id);
+    if (idx !== -1) mockCourses.splice(idx, 1);
+  }
+
   async createQuestion(question: any): Promise<any> {
     await new Promise((r) => setTimeout(r, 300));
-    return {
+    const newQ = {
       id: "q_" + Date.now(),
       ...question,
     };
+    mockAdminQuestions.push(newQ);
+    return newQ;
+  }
+
+  async updateQuestion(id: string, question: any): Promise<any> {
+    await new Promise((r) => setTimeout(r, 300));
+    const idx = mockAdminQuestions.findIndex((q) => q.id === id);
+    if (idx === -1) throw new Error("Câu hỏi không tồn tại.");
+    mockAdminQuestions[idx] = { ...mockAdminQuestions[idx], ...question };
+    return mockAdminQuestions[idx];
+  }
+
+  async deleteQuestion(id: string): Promise<void> {
+    await new Promise((r) => setTimeout(r, 300));
+    const idx = mockAdminQuestions.findIndex((q) => q.id === id);
+    if (idx !== -1) mockAdminQuestions.splice(idx, 1);
   }
 }
 

@@ -47,7 +47,13 @@ export interface CourseDetail {
   lessons: Lesson[];
 }
 
-export type QuestionType = "mcq" | "matching" | "scramble" | "listening";
+export type QuestionType =
+  | "mcq"
+  | "fill"
+  | "order"
+  | "matching"
+  | "listening"
+  | "scramble";
 
 export interface Question {
   id: string;
@@ -55,8 +61,13 @@ export interface Question {
   prompt: string;
   options?: string[];
   tokens?: string[];
-  pairs?: { left: string; right: string }[];
+  pairs?: Record<string, string> | { left: string; right: string }[];
   audioText?: string;
+  level?: number;
+  lessonId?: string | null;
+  answer?: string | Record<string, string>;
+  explanation?: string;
+  placement?: boolean;
 }
 
 export interface LessonDetail {
@@ -80,7 +91,7 @@ export interface LessonAnswerResponse {
 export interface LessonCompleteResponse {
   completed: boolean;
   xpAwarded: number;
-  unlockedLessonId?: string;
+  unlockedLessonId?: string | null;
   stats: UserStats;
 }
 
@@ -108,6 +119,7 @@ export interface PlacementResult {
   };
   recommendedTrack: "general" | "toeic" | "ielts";
   history: PlacementHistoryItem[];
+  disclaimer?: string;
 }
 
 export interface PlacementStartResponse {
@@ -137,7 +149,7 @@ export interface LeaderboardEntry {
 export interface LeaderboardResponse {
   weekStart: string;
   entries: LeaderboardEntry[];
-  currentUserRank?: number;
+  currentUserRank?: number | null;
 }
 
 export interface ReviewCompleteResponse {
@@ -145,45 +157,50 @@ export interface ReviewCompleteResponse {
   stats: UserStats;
 }
 
-export interface WritingFeedbackItem {
+export interface Correction {
   original: string;
   suggestion: string;
   reason: string;
 }
 
+export type WritingFeedbackItem = Correction;
+
 export interface WritingEvaluation {
   mode: "mock" | "live";
   cefr: string;
-  estimatedBand: string;
+  estimatedBand: number | null;
   scores: {
     grammar: number;
     vocabulary: number;
-    coherence: number;
+    coherence: number | null;
   };
-  feedback: WritingFeedbackItem[];
+  feedback: Correction[];
   rewrite: string;
   disclaimer?: string;
 }
 
 export interface SpeakingEvaluation {
   mode: "mock" | "live";
-  transcript: string;
+  transcript: string | null;
   cefr: string;
+  estimatedBand?: number | null;
   scores: {
-    fluency: number;
     grammar: number;
     vocabulary: number;
+    coherence?: number | null;
+    fluency: number | null;
     pronunciation: number | null;
   };
-  feedback: string;
+  feedback: Correction[];
+  rewrite?: string;
   disclaimer?: string;
 }
 
 export interface AdminStats {
-  totalUsers: number;
-  totalQuestions: number;
-  totalLessons: number;
-  activeToday: number;
+  users: number;
+  courses: number;
+  questions: number;
+  completedLessons: number;
 }
 
 export interface ApiError {

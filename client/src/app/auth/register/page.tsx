@@ -13,7 +13,7 @@ import { BookOpen, AlertCircle, Loader2 } from "lucide-react";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { demoMode, setUser } = useAuthStore();
+  const { demoMode, loginDemo, registerLive } = useAuthStore();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,9 +26,11 @@ export default function RegisterPage() {
     setIsLoading(true);
 
     try {
-      const api = getApiService();
-      const res = await api.register(name, email, password);
-      setUser(res.user);
+      if (demoMode) {
+        await loginDemo("student");
+      } else {
+        await registerLive(name, email, password);
+      }
       router.push("/dashboard");
     } catch (err: any) {
       setError(
@@ -94,7 +96,8 @@ export default function RegisterPage() {
               <label className="text-xs font-semibold text-slate-700">Mật khẩu</label>
               <Input
                 type="password"
-                placeholder="Tối thiểu 6 ký tự"
+                placeholder="Tối thiểu 10 ký tự"
+                minLength={10}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required

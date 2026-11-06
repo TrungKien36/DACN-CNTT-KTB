@@ -28,9 +28,12 @@ export function AudioVisualizer({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const isCancelledRef = useRef<boolean>(false);
 
-  // Clean up all tracks and context thoroughly
+  // Clean up all tracks and context thoroughly; suppress discarded onstop callbacks
   const cleanupMicrophone = useCallback(() => {
+    isCancelledRef.current = true;
+
     if (animationFrameRef.current) {
       cancelAnimationFrame(animationFrameRef.current);
       animationFrameRef.current = null;
@@ -39,6 +42,19 @@ export function AudioVisualizer({
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
+    }
+
+    if (mediaRecorderRef.current) {
+      mediaRecorderRef.current.onstop = null;
+      mediaRecorderRef.current.ondataavailable = null;
+      if (mediaRecorderRef.current.state !== "inactive") {
+        try {
+          mediaRecorderRef.current.stop();
+        } catch {
+          // Ignore error if already stopped
+        }
+      }
+      mediaRecorderRef.current = null;
     }
 
     if (mediaStreamRef.current) {
@@ -55,6 +71,7 @@ export function AudioVisualizer({
   }, []);
 
   useEffect(() => {
+    isCancelledRef.current = false;
     return () => {
       cleanupMicrophone();
     };
@@ -82,6 +99,7 @@ export function AudioVisualizer({
 
   const startRecording = async () => {
     setErrorMessage(null);
+    isCancelledRef.current = false;
 
     if (
       typeof window === "undefined" ||
@@ -101,6 +119,12 @@ export function AudioVisualizer({
           noiseSuppression: true,
         },
       });
+
+      // Stop late-resolved stream if user unmounted or reset while promise was pending
+      if (isCancelledRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
 
       mediaStreamRef.current = stream;
 
@@ -128,9 +152,18 @@ export function AudioVisualizer({
       };
 
       mediaRecorder.onstop = () => {
+        if (isCancelledRef.current) return;
         const audioBlob = new Blob(audioChunksRef.current, {
           type: mediaRecorder.mimeType || "audio/webm",
         });
+
+        // 10 MB server limit matching multer in backend
+        if (audioBlob.size > 10 * 1024 * 1024) {
+          setErrorMessage("Dung lượng âm thanh vượt quá giới hạn 10 MB của máy chủ. Vui lòng thu âm ngắn hơn.");
+          resetRecording();
+          return;
+        }
+
         setHasRecorded(true);
         onRecordingComplete(audioBlob);
       };
@@ -139,9 +172,15 @@ export function AudioVisualizer({
       setIsRecording(true);
       setRecordDuration(0);
 
-      // Start duration timer
+      // Start duration timer with 60-second limit
       timerRef.current = setInterval(() => {
-        setRecordDuration((prev) => prev + 1);
+        setRecordDuration((prev) => {
+          if (prev >= 60) {
+            stopRecording();
+            return prev;
+          }
+          return prev + 1;
+        });
       }, 1000);
 
       // Start canvas waveform drawing loop
@@ -197,14 +236,32 @@ export function AudioVisualizer({
   };
 
   const stopRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop();
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
     }
-    cleanupMicrophone();
+    if (animationFrameRef.current) {
+      cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
+    }
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      try {
+        mediaRecorderRef.current.stop();
+      } catch {}
+    }
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((track) => track.stop());
+      mediaStreamRef.current = null;
+    }
+    if (audioContextRef.current && audioContextRef.current.state !== "closed") {
+      audioContextRef.current.close().catch(() => {});
+      audioContextRef.current = null;
+    }
     setIsRecording(false);
   };
 
   const resetRecording = () => {
+    isCancelledRef.current = true;
     cleanupMicrophone();
     setIsRecording(false);
     setHasRecorded(false);

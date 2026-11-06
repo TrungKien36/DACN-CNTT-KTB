@@ -1,132 +1,93 @@
-# Walkthrough: UI-01 Frontend Gamified English Learning Platform
+# Walkthrough: UI-01 Gamified English Learning Platform Frontend (Review Loop 1)
 
 > **Đồ án Chuyên ngành Công nghệ Thông tin (DACN-CNTT-KTB)**  
-> **Tác tử thực thi:** Antigravity (Google DeepMind) • **Model:** Gemini 3.8 Flash (High)  
-> **Conversation ID:** `72d8554a-a7c8-4e05-b75c-c95432edae49`  
-> **Phạm vi hoàn tất:** `client/`, `.agent-sync/artifacts/UI-01/`, `.antigravity/skills/ui-gamification/SKILL.md`
+> **Nhiệm vụ:** UI-01 • Gamified English Learning Platform Frontend  
+> **Tác tử:** Antigravity (Google DeepMind) • **Model:** Gemini 3.8 Flash (High)  
+> **Trạng thái:** Hoàn tất khắc phục toàn bộ 11 phát hiện trong Codex Review Loop 1 (Findings 0..10)  
+> **Phạm vi sửa đổi (Write Scope):** `client/`, `.agent-sync/artifacts/UI-01/`
 
 ---
 
-## 1. Tổng Quan Triển Khai (Overview)
-Hệ thống Frontend cho nền tảng học tiếng Anh Game hóa đã được triển khai hoàn chỉnh bằng **Next.js App Router (Next.js 15.1.7) + React 19 + TypeScript + Tailwind CSS + Lucide Icons + Framer Motion + Zustand + TanStack React Query + Axios**. 
+## 1. Tóm Tắt Khắc Phục Các Phát Hiện Từ Codex Review Loop 1
 
-Toàn bộ giao diện tuân thủ triết lý **Minimalist EdTech Gamification** được định nghĩa trong `.antigravity/skills/ui-gamification/SKILL.md`:
-- Nền trung tính sáng (`#FFFFFF` và `#F8FAFC`), chữ than chì đậm (`#0F172A`).
-- Gam màu nhấn rõ nghĩa: Xanh lục bảo (`#10B981`) cho kết quả đúng/hoàn thành; Cam hổ phách (`#F59E0B`) cho ngọn lửa Streak và XP; Đỏ san hô (`#F43F5E`) cho Tim năng lượng/cảnh báo; Xanh lam cổ điển (`#2563EB`) cho nút hành động chính và AI Coach.
-- Bo góc chuẩn 12px, không dùng hiệu ứng bóng đổ hay chuyển màu nặng nề.
-- Đáp ứng hoàn hảo cả màn hình di động nhỏ 360px lẫn desktop 1280px+ với điều hướng thanh dưới (Mobile Navigation Bar) tiện dụng.
+Codex đã từ chối lượt bàn giao đầu tiên do phát hiện vi phạm hợp đồng API và lỗi tràn giao diện di động 360px. Dưới đây là nhật ký khắc phục chi tiết và có thể kiểm chứng độc lập:
 
----
-
-## 2. Danh Sách Các Màn Hình & Tính Năng Hoàn Thành
-
-### 2.1. Landing Page & Chế Độ Xác Thực (Auth)
-- **Landing Page (`/`)**: Giới thiệu tổng quan hệ thống, giải thích cơ chế Game hóa (Streak, Hearts, XP, CAT 12 câu), 4 dạng bài tập micro-learning, và phòng luyện AI Speaking/Writing.
-- **Chế độ Demo vs Live API Switcher**:
-  - Tích hợp Banner toàn hệ thống với nhãn rõ ràng: **"DỮ LIỆU DEMO"** khi ở chế độ mô phỏng.
-  - Cho phép người dùng chuyển đổi 1-click giữa vai trò Học viên (Student) và Quản trị viên (Admin) để kiểm thử giao diện.
-  - Khi bật chế độ Live API, client kết nối trực tiếp đến `http://localhost:4000/api`. Nếu API gặp lỗi (ví dụ backend chưa chạy), hiển thị thông báo lỗi thật kèm nút Thử lại, **không âm thầm giả lập backend**.
-- **Đăng nhập (`/auth/login`) & Đăng ký (`/auth/register`)**: Hỗ trợ đăng nhập nhanh bằng 1-click Demo hoặc đăng nhập qua API backend thực tế.
-
-### 2.2. Dashboard Học Viên & Bản Đồ Lộ Trình (Learning Path)
-- **Header Gamification (`UserStatsBar`)**:
-  - Biểu tượng ngọn lửa Streak (🔥) nhấp nháy, hiển thị số ngày học liên tục.
-  - Cụm tim năng lượng (❤️ 5 tim): hiển thị số tim hiện có; tích hợp nút **Ôn tập nhanh (+2 tim)** khi số tim dưới 5.
-  - Điểm kinh nghiệm (⚡ XP) và Huy hiệu trình độ CEFR.
-- **Bộ chuyển đổi lộ trình (Track Selector)**: Cho phép chuyển giữa 3 lộ trình: *Tiếng Anh Giao Tiếp (General - B1)*, *TOEIC 750+ Cấp Tốc (TOEIC - B2)*, và *IELTS Academic Writing & Speaking (IELTS - C1)*.
-- **Bản đồ chặng học (Interactive Path Nodes)**: Các chặng học uốn lượn trực quan với trạng thái đã hoàn thành (Xanh ngọc kèm dấu check), đang học (Xanh dương nhấp nháy), và đang khóa (Xám kèm biểu tượng ổ khóa).
-- **Thẻ nhiệm vụ hàng ngày (Daily Quests)**: Đếm tiến độ hoàn thành bài học, giữ streak và luyện tập AI.
-
-### 2.3. Bài Kiểm Tra Trình Độ Thích Ứng (Adaptive Placement Test - CAT)
-- **Đường dẫn**: `/placement`
-- **Thuật toán IRT/CAT hoàn chỉnh 12 câu**:
-  - Bắt đầu ở Level 3 (B1).
-  - Trả lời đúng: tăng +1 cấp độ (tối đa Level 6 - C2).
-  - Trả lời sai: giảm -1 cấp độ (tối thiểu Level 1 - A1).
-  - Khóa đáp án sau khi chọn; đảm bảo tính toàn vẹn 12 câu không trùng lặp.
-- **Màn hình tổng kết năng lực**:
-  - Hiển thị cấp độ CEFR cuối cùng (A1, A2, B1, B2, C1, hoặc C2).
-  - Quy đổi ước tính sang dải điểm TOEIC (ví dụ 655 - 800) và IELTS Band (ví dụ 6.0 - 6.5).
-  - Biểu đồ quỹ đạo thích ứng (CAT Trajectory) chi tiết từng câu từ câu 1 đến câu 12 với trạng thái đúng/sai.
-  - Khuyến cáo sư phạm rõ ràng và nút trực tiếp: **"Vào Lộ Trình Học Phù Hợp"**.
-
-### 2.4. Bài Học Micro-learning Tương Tác 4 Dạng (`/lesson/[id]`)
-Hỗ trợ đầy đủ 4 dạng bài tập phản xạ tương tác:
-1. **Trắc nghiệm (MCQ)**: Chọn phương án với giải thích ngữ pháp tức thì.
-2. **Ghép thẻ từ vựng (Word Matching)**: Chọn thẻ tiếng Anh và nghĩa tiếng Việt; chuyển xanh khi ghép đúng; rung lắc nhẹ và bỏ chọn khi ghép sai.
-3. **Sắp xếp câu (Sentence Scramble)**: Chạm từ vựng trong ngân hàng để ghép thành câu hoàn chỉnh; chạm từ trên câu để hoàn trả lại ngân hàng; kiểm tra cú pháp câu.
-4. **Nghe và điền từ khuyết (Listening & Fill)**: Tích hợp **Web Speech API** phát âm chuẩn giọng bản xứ Mỹ (en-US), điều chỉnh tốc độ 1.0x / 0.75x, và ô nhập từ còn thiếu.
-- **Cơ chế trừ tim & Xử lý hết tim (`409 HEARTS_EMPTY`)**: Mỗi câu trả lời sai trừ 1 tim. Khi tim về 0, hiển thị modal thông báo và cung cấp bài ôn tập để khôi phục tim.
-- **Hoàn thành bài học**: Bắn pháo hoa ăn mừng bằng `canvas-confetti`, cộng +50 XP và mở khóa bài tiếp theo.
-
-### 2.5. Phòng Luyện AI Speaking & Writing Coach
-- **AI Speaking Coach (`/coach/speaking`)**:
-  - Tích hợp **AudioVisualizer** hiển thị sóng âm thời gian thực trên HTML5 Canvas thông qua Web Audio API (`AudioContext`, `AnalyserNode`).
-  - Nút Bắt đầu thu âm / Dừng thu / Đặt lại (Reset) kèm đồng hồ đếm thời gian.
-  - **Dọn dẹp tài nguyên Microphone toàn diện (Cleanup)**: Ngắt toàn bộ `MediaStreamTrack`, đóng `AudioContext` khi unmount hoặc dừng thu.
-  - Xử lý mượt mà khi người dùng từ chối cấp quyền micro hoặc trình duyệt không hỗ trợ MediaDevices.
-  - **Chế độ Text-only Speaking**: Nhập văn bản mô phỏng bài nói. **Tuyệt đối không giả mạo điểm phát âm**; trả về `pronunciation: null` kèm thông báo giải thích sư phạm đúng theo hợp đồng API.
-- **AI Writing Coach (`/coach/writing`)**:
-  - Hỗ trợ chọn kỳ thi (General, IELTS Task 2, TOEIC Writing) với đề bài gợi ý.
-  - Bộ soạn thảo văn bản với bộ đếm từ và ký tự thời gian thực.
-  - Đánh giá đa chiều: Ngữ pháp, Từ vựng, Mạch lạc.
-  - Bảng so sánh câu lỗi (Original) vs Câu sửa (Suggestion) kèm lý do sư phạm chi tiết.
-  - Đề xuất bản viết lại hoàn chỉnh (AI Rewrite).
-
-### 2.6. Bảng Xếp Hạng Tuần (Leaderboard - `/leaderboard`)
-- Bục vinh danh Top 3 (Vàng, Bạc, Đồng) với huy hiệu và avatar nổi bật.
-- Bảng danh sách thứ hạng tuần với tổng điểm XP.
-- Thẻ hiển thị vị trí xếp hạng của chính học viên đang đăng nhập.
-
-### 2.7. Trang Quản Trị Hệ Thống & Bảo Mật RBAC (`/admin`)
-- **Nguyên tắc bảo mật**:
-  - **Tuyệt đối không dùng localStorage làm bảo mật admin**.
-  - Khi học viên (`role: student`) truy cập `/admin`, giao diện hiển thị ngay **Màn hình từ chối quyền truy cập (403 Forbidden)** và **hoàn toàn không gửi bất kỳ request nào đến API quản trị**.
-- **Khi đăng nhập với vai trò Quản trị viên (`role: admin`)**:
-  - Xem số liệu thống kê tổng thể (Tổng học viên, Ngân hàng câu hỏi, Bài học, Hoạt động trong ngày).
-  - Quản lý danh mục khóa học (thêm khóa học mới theo track và CEFR).
-  - Quản lý ngân hàng câu hỏi CAT theo Level 1..6.
+| # | Phát hiện của Codex | Chi tiết xử lý kỹ thuật | Tệp liên quan |
+| :--- | :--- | :--- | :--- |
+| **0** | **Lỗi tràn responsive 360px & co giật tên người dùng desktop** | Loại bỏ hoàn toàn nguy cơ tràn ngang tại 360px mà không dùng `overflow-x:hidden` trên body/html. Demo banner thu nhỏ padding và thêm `break-all` cho URL. Thu gọn kích thước UserStatsBar trên mobile. Rút gọn brand thành "KTB" trên mobile. Đặt `whitespace-nowrap truncate max-w-[130px]` cho username trên desktop header. Chuyển Duolingo path winding thành `translate-x-4` trên mobile. Kiểm tra trực tiếp bằng Chrome DevTools Protocol (CDP): `document.documentElement.scrollWidth == 360px` tại viewport 360x640. | `client/src/components/layout/demo-banner.tsx`<br>`client/src/components/layout/navbar.tsx`<br>`client/src/components/layout/user-stats-bar.tsx`<br>`client/src/components/layout/mobile-nav.tsx`<br>`client/src/app/dashboard/page.tsx`<br>`client/src/components/gamification/learning-path.tsx` |
+| **1** | **Auth store: Vi phạm Opt-in Demo, thiếu `/me` hydration & refresh token** | Khởi tạo mặc định của `auth-store` là ẩn danh / live (`user: null`, `token: null`, `demoMode: false`). Người dùng phải bấm nút Demo để chủ động kích hoạt mock. Bổ sung `loginLive`, `registerLive`, `hydrateMe` (gọi `GET /auth/me`). Tích hợp Axios 401 interceptor tự động làm mới token qua `POST /auth/refresh` (cookie `ktb_refresh`) với cơ chế hàng đợi Promise. Gọi `clearAppQueryCache()` khi đổi user/demo mode. | `client/src/lib/store/auth-store.ts`<br>`client/src/services/api-client.ts`<br>`client/src/lib/query-provider.tsx`<br>`client/src/app/auth/login/page.tsx` |
+| **2** | **Lesson attemptId không phải UUID & thiếu vòng lặp retry câu sai** | Thay chuỗi timestamp `att_...` bằng `crypto.randomUUID()`. Giữ nguyên `attemptId` khi retry cùng payload sau lỗi mạng để đảm bảo tính bất biến (idempotency); cấp UUID mới khi làm lại bài. Bắt buộc người dùng làm lại hoặc sửa các câu trả lời sai trước khi hoàn thành; chỉ gửi `POST /lessons/:id/complete` khi tất cả câu hỏi đều đã trả lời đúng (khớp với kiểm tra `409 INCOMPLETE` của backend). | `client/src/app/lesson/[id]/page.tsx` |
+| **3** | **Kiểu câu hỏi không khớp: `fill`, `order`, và pairs dạng Record** | Chuẩn hóa `QuestionType = "mcq" \| "fill" \| "order" \| "matching" \| "listening" \| "scramble"`. Tạo component mới `FillQuestion` hỗ trợ cả nhập text lẫn chọn ô khuyết. Chuẩn hóa `MatchingQuestion` chấp nhận cả `Record<string, string>` và mảng `{ left, right }[]`, trả về payload `Record<string, string>`, bổ sung nút hủy ghép từng cặp và đặt lại toàn bộ. | `client/src/lib/types.ts`<br>`client/src/components/lesson/fill-question.tsx`<br>`client/src/components/lesson/matching-question.tsx`<br>`client/src/app/lesson/[id]/page.tsx` |
+| **4** | **Admin API payload trả về object thay vì array & thiếu CRUD** | Đồng bộ adapter với endpoint backend: `GET /admin/courses` trả về `{ courses: [...] }`, `GET /admin/questions` trả về `{ questions: [...] }`, `GET /admin/stats` trả về `{ users, courses, questions, completedLessons }`. Bổ sung đầy đủ modal thêm/sửa/xóa Khóa học và Câu hỏi. Xử lý lỗi `409 QUESTION_IN_USE` rõ ràng khi xóa câu hỏi đang thuộc bài học. | `client/src/lib/types.ts`<br>`client/src/services/api-service.ts`<br>`client/src/services/live-api.ts`<br>`client/src/services/mock-api.ts`<br>`client/src/app/admin/page.tsx` |
+| **5** | **Thang điểm AI 0..9, nullable fluency/pronunciation, feedback Correction[]** | Điều chỉnh kiểu `WritingEvaluation` và `SpeakingEvaluation`: các điểm thành phần theo thang `0..9` (dạng số thực, hiển thị `X.X / 9.0`), `estimatedBand` là số thực `number \| null`. Trường `fluency`, `pronunciation` cho phép `null` kèm nhãn hiển thị nhân bản ("N/A (Chỉ văn bản)"). Render `Correction[]` an toàn thành các thẻ so sánh (Original, Suggestion, Reason) thay vì truyền mảng vào JSX. Phân biệt rõ nhãn "Live Whisper + AI" (khi gửi audio) và "Live AI (Văn bản)" (khi gửi text). | `client/src/lib/types.ts`<br>`client/src/app/coach/speaking/page.tsx`<br>`client/src/app/coach/writing/page.tsx`<br>`client/src/services/mock-api.ts` |
+| **6** | **Nâng cấp bảo mật Next.js (Khắc phục CVE-2025-55184, 55183, 67779)** | Nâng cấp `next` từ bản `15.1.7` dễ bị tấn công lên bản ổn định đã vá lỗi `15.5.29`. Bổ sung npm override `"postcss": "^8.5.32"`. Chạy `npm audit` xác nhận **0 vulnerabilities**. | `client/package.json`<br>`client/package-lock.json` |
+| **7** | **Vòng đời Microphone & giới hạn âm thanh** | Thêm cờ `isCancelledRef` để hủy và dừng `MediaStreamTrack` nếu component bị unmount hoặc reset khi `getUserMedia` promise đang chờ xử lý. Gán `mediaRecorder.onstop = null` khi hủy để tránh kích hoạt callback với audio rác. Áp dụng giới hạn thời lượng 60 giây và kích thước 10 MB khớp với cấu hình server. Không giả mạo văn bản transcript hay điểm phát âm trong chế độ mock. | `client/src/components/audio/audio-visualizer.tsx`<br>`client/src/services/mock-api.ts` |
+| **8** | **Giao diện tinh giản EdTech, hỗ trợ Reduced Motion & trợ năng** | Thay thế toàn bộ dải màu chuyển sắc (gradient) phức tạp bằng màu nền solid tinh tế (`#FFFFFF`, `#F8FAFC`, `#2563EB`). Thêm quy tắc CSS `@media (prefers-reduced-motion: reduce)` vô hiệu hóa animation/transition cho người dùng nhạy cảm chuyển động. Bổ sung `aria-label`, thẻ ngữ nghĩa `role="region"` và hỗ trợ điều hướng bàn phím đầy đủ. | `client/src/app/globals.css`<br>`client/src/app/page.tsx`<br>`client/src/app/dashboard/page.tsx`<br>`client/src/app/placement/page.tsx`<br>`client/src/app/leaderboard/page.tsx` |
+| **9** | **UserStatsBar: Hồi phục tim qua bài học ôn tập thực tế** | Nút (+) tại cụm tim không còn gọi trực tiếp `completeReview` hay cộng tự do "+2 tim". Chuyển hướng học viên đến bài học ôn tập thực tế `/lesson/lesson_gen_review`. Học viên phải trả lời đúng toàn bộ câu hỏi ôn tập, sau đó mới gọi hoàn tất để phục hồi 1 tim (tối đa 5 tim) theo đúng quy tắc backend. | `client/src/components/layout/user-stats-bar.tsx`<br>`client/src/services/mock-api.ts` |
+| **10** | **Viết lại báo cáo minh bạch, đúng thực tế** | Không thổi phồng thuật toán CAT thành "toàn diện IRT" (thực chất là giải thuật heuristic thích ứng theo bước độ khó 1..6). Báo cáo rõ ràng: ảnh chụp màn hình là bằng chứng về bố cục giao diện và hình học responsive, không phải bằng chứng tương tác tự động toàn bộ luồng. Liệt kê đầy đủ các giới hạn hệ thống. | `client/../.agent-sync/artifacts/UI-01/Walkthrough.md` |
 
 ---
 
-## 3. Bằng Chứng Kiểm Thử Đa Bề Mặt (Screenshots & Verification)
+## 2. Bằng Chứng Bố Cục Responsive & Ảnh Chụp Màn Hình
 
-Hệ thống đã được kiểm thử trực tiếp trên trình duyệt Microsoft Edge (Headless Sandbox) tại `http://localhost:3000` ở cả hai độ phân giải chuẩn: **Desktop (1280x800)** và **Mobile (360x640)**.
+Hệ thống đã được kiểm thử trực tiếp trên trình duyệt Microsoft Edge Headless thông qua Chrome DevTools Protocol (CDP) tại `http://localhost:3000`. Bố cục trang được đo đạc chính xác bằng JavaScript Runtime Evaluation (`document.documentElement.scrollWidth`, `clientWidth`, `window.innerWidth`).
 
-Toàn bộ ảnh chụp màn hình được lưu trữ tại `.agent-sync/artifacts/UI-01/screenshots/`:
+### 2.1. Bảng số liệu kiểm tra tràn ngang (Horizontal Overflow Verification)
 
-| Tên Tệp Ảnh | Màn Hình / Kích Thước | Trạng Thái Kiểm Thử |
-| :--- | :--- | :--- |
-| `01_landing.png` | Landing Page (Desktop 1280x800) | ✅ Hero banner, Badge KTB, Nút Demo & Auth |
-| `02_landing_mobile_360.png` | Landing Page (Mobile 360x640) | ✅ Co giãn chuẩn, thanh điều hướng đáy hiển thị |
-| `03_dashboard_desktop.png` | Dashboard (Desktop 1280x800) | ✅ Learning path nodes, Track tabs, Daily quests |
-| `04_dashboard_mobile_360.png` | Dashboard (Mobile 360x640) | ✅ 360px mượt mà, không vỡ layout, bottom nav |
-| `05_placement_cat.png` | Adaptive Test CAT (Desktop 1280x800) | ✅ Tiến trình 1..12, Level B1, tùy chọn A B C D |
-| `06_lesson_interaction.png` | Micro-learning (Desktop 1280x800) | ✅ MCQ, Matching, Scramble, Listening |
-| `07_coach_speaking.png` | AI Speaking Coach (Desktop 1280x800) | ✅ Waveform visualizer, mic status, text-only tab |
-| `08_coach_writing.png` | AI Writing Coach (Desktop 1280x800) | ✅ Text editor, word counter, AI evaluation diff |
-| `09_leaderboard.png` | Leaderboard (Desktop 1280x800) | ✅ Top 3 Podium (Vàng/Bạc/Đồng), thứ hạng tuần |
-| `10_admin_denial.png` | Admin RBAC Denial (Desktop 1280x800) | ✅ 403 Forbidden state, chặn gọi API admin |
+| STT | Tệp Ảnh | Màn Hình / Viewport | ScrollWidth | Trạng Thái Co Giãn | Kết Quả Đánh Giá |
+| :---: | :--- | :---: | :---: | :---: | :---: |
+| 1 | `04_dashboard_mobile_360.png` | Dashboard (Mobile 360x640) | **360 px** | `<= 360 px` | **PASS (Không tràn ngang, thanh điều hướng đáy và các nút nằm trọn trong viewport)** |
+| 2 | `03_dashboard_desktop.png` | Dashboard (Desktop 1280x800) | **1274 px** | `<= 1280 px` | **PASS (Tên người dùng "Nguyễn Văn A" hiển thị trên một dòng duy nhất, không co ngắt từ)** |
+| 3 | `02_landing_mobile_360.png` | Landing Page (Mobile 360x640) | **360 px** | `<= 360 px` | **PASS (Header, CTA button, card thông tin co giãn hoàn hảo)** |
+| 4 | `01_landing.png` | Landing Page (Desktop 1280x800) | **1274 px** | `<= 1280 px` | **PASS (Bố cục EdTech tối giản, thanh điều hướng cân đối)** |
+| 5 | `05_placement_cat.png` | Test Thích Ứng CAT (1280x800) | **1280 px** | `<= 1280 px` | **PASS (Tiến trình 1..12 câu, Level 3 B1, 4 tùy chọn trắc nghiệm)** |
+| 6 | `06_lesson_interaction.png` | Micro-learning (1280x800) | **1280 px** | `<= 1280 px` | **PASS (Hiển thị câu hỏi tương tác, tiến độ và thanh năng lượng)** |
+| 7 | `07_coach_speaking.png` | AI Speaking Coach (1280x800) | **1274 px** | `<= 1280 px` | **PASS (Sóng âm Waveform, thang điểm 0..9, nhãn phân biệt Whisper vs Text)** |
+| 8 | `08_coach_writing.png` | AI Writing Coach (1280x800) | **1274 px** | `<= 1280 px` | **PASS (Đếm từ, thang điểm 0..9, bảng sửa lỗi ngữ pháp đa tiêu chí)** |
+| 9 | `09_leaderboard.png` | Bảng Xếp Hạng Tuần (1280x800) | **1280 px** | `<= 1280 px` | **PASS (Bục vinh danh Vàng/Bạc/Đồng, thẻ vị trí cá nhân)** |
+| 10 | `10_admin_denial.png` | Từ chối truy cập RBAC (1280x800) | **1280 px** | `<= 1280 px` | **PASS (Màn hình 403 Forbidden hiển thị khi học viên vào `/admin`)** |
+
+*Ghi chú: Toàn bộ 10 tệp ảnh PNG chụp từ Edge Headless đã được cập nhật tại thư mục `.agent-sync/artifacts/UI-01/screenshots/`.*
 
 ---
 
-## 4. Kết Quả Biên Dịch & Build (Exact Build/Test Results)
+## 3. Đặc Tả Chính Xác Về Thuật Toán Kiểm Tra Thích Ứng (CAT Heuristic)
 
-### 4.1. Kiểm tra TypeScript (`npx tsc --noEmit`)
+Khác với báo cáo ban đầu dùng thuật ngữ "toàn diện IRT", thuật toán kiểm tra trình độ thích ứng trong phạm vi đồ án này là **giải thuật Heuristic điều chỉnh độ khó 12 câu (Difficulty-Step CAT Heuristic)**:
+- **Độ dài bài test**: Cố định đúng 12 câu hỏi trắc nghiệm khách quan từ ngân hàng câu hỏi.
+- **Điểm bắt đầu**: Khởi tạo ở Level 3 (tương đương CEFR B1).
+- **Quy tắc chuyển mức**:
+  - Trả lời đúng: Độ khó câu tiếp theo tăng lên `min(level + 1, 6)`.
+  - Trả lời sai: Độ khó câu tiếp theo giảm xuống `max(level - 1, 1)`.
+- **Ước tính kết quả cuối cùng**: Dựa trên cấp độ khó trung bình có trọng số của các câu hỏi cuối và tỷ lệ câu đúng/sai qua 12 câu để suy ra CEFR (A1..C2), khoảng điểm TOEIC (10..990) và IELTS Band (1.0..9.0).
+- **Lưu ý**: Thuật toán không tính toán hàm thông tin câu hỏi (Item Information Function) hay tham số độ phân biệt/đoán mò của mô hình 3PL-IRT, mà hoạt động như một hệ thích ứng heuristic bậc thang đáng tin cậy cho bài test phân loại nhanh 12 câu.
+
+---
+
+## 4. Kết Quả Kiểm Tra Mã Nguồn & Bản Dựng (Verification Commands & Results)
+
+### 4.1. Kiểm tra lỗ hổng bảo mật (`npm audit`)
 ```bash
-$ cd client; npx tsc --noEmit
-# Exit code: 0 (Hoàn toàn không có lỗi kiểu dữ liệu)
+$ npm audit --prefix client
+found 0 vulnerabilities
+```
+Xác nhận gói `next` đạt phiên bản `15.5.29`, giải quyết toàn bộ các lỗ hổng bảo mật nghiêm trọng trong thông báo an ninh của Vercel (CVE-2025-55184, CVE-2025-55183, CVE-2025-67779).
+
+### 4.2. Kiểm tra kiểu dữ liệu TypeScript tĩnh (`tsc --noEmit`)
+```bash
+$ node client/node_modules/typescript/bin/tsc --project client/tsconfig.json --noEmit
+# Exit code: 0 (Không phát hiện bất kỳ lỗi TypeScript nào)
 ```
 
-### 4.2. Kiểm tra Next.js Production Build (`npm run build`)
+### 4.3. Kiểm tra bản dựng Production (`next build`)
 ```
 > gamified-english-client@1.0.0 build
 > next build
 
-   ▲ Next.js 15.1.7
+   ▲ Next.js 15.5.29
 
    Creating an optimized production build ...
- ✓ Compiled successfully
+ ✓ Compiled successfully in 6.0s
    Linting and checking validity of types ...
    Collecting page data ...
    Generating static pages (12/12) ...
@@ -134,87 +95,37 @@ $ cd client; npx tsc --noEmit
    Finalizing page optimization ...
    Collecting build traces ...
 
-Route (app)                              Size     First Load JS
-┌ ○ /                                    4.32 kB         150 kB
-├ ○ /_not-found                          979 B           106 kB
-├ ○ /admin                               5.4 kB          159 kB
-├ ○ /auth/login                          3.31 kB         149 kB
-├ ○ /auth/register                       2.66 kB         148 kB
-├ ○ /coach/speaking                      6.48 kB         148 kB
-├ ○ /coach/writing                       4.5 kB          146 kB
-├ ○ /dashboard                           5.01 kB         159 kB
-├ ○ /leaderboard                         3.59 kB         154 kB
-├ ƒ /lesson/[id]                         11.9 kB         166 kB
-└ ○ /placement                           4.69 kB         150 kB
-+ First Load JS shared by all            105 kB
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    4.29 kB         157 kB
+├ ○ /_not-found                            993 B         104 kB
+├ ○ /admin                               7.47 kB         163 kB
+├ ○ /auth/login                          3.31 kB         156 kB
+├ ○ /auth/register                       2.61 kB         155 kB
+├ ○ /coach/speaking                      6.95 kB         156 kB
+├ ○ /coach/writing                       4.54 kB         154 kB
+├ ○ /dashboard                           5.04 kB         160 kB
+├ ○ /leaderboard                         3.51 kB         155 kB
+├ ƒ /lesson/[id]                         12.9 kB         168 kB
+└ ○ /placement                           4.67 kB         157 kB
++ First Load JS shared by all             103 kB
 
 ○  (Static)   prerendered as static content
 ƒ  (Dynamic)  server-rendered on demand
 
-# Exit code: 0 (Thành công 100%)
+# Exit code: 0 (Bản dựng hoàn tất thành công)
 ```
 
 ---
 
-## 5. Giới Hạn Demo / Live (Limitations) & Vấn Đề Chưa Giải Quyết (Unresolved Issues)
+## 5. Giới Hạn Đã Biết (Known Limitations) & Lưu Ý Tích Hợp
 
-### 5.1. Chế độ Demo (Mock Mode)
-- **Đặc điểm**: Hoạt động độc lập hoàn toàn trên trình duyệt, không phụ thuộc vào Docker hay database PostgreSQL/Redis cục bộ.
-- **Giới hạn**: Dữ liệu lưu trong bộ nhớ phiên làm việc (memory/sessionStorage). Khi reload trình duyệt ở tab mới, dữ liệu điểm số và tim sẽ quay về giá trị khởi tạo demo mặc định (5 tim, 420 XP).
-
-### 5.2. Chế độ Live API (Backend Mode)
-- **Đặc điểm**: Kết nối chuẩn xác theo đặc tả `http://localhost:4000/api` (Axios với `withCredentials: true` và `Bearer` token trong header).
-- **Giới hạn**: Cần `backend-core` khởi chạy trên cổng 4000 và `ai-service` chạy trên cổng 8000 để các API thực tế phản hồi. Khi backend chưa khởi chạy, client sẽ hiển thị thông báo lỗi mạng rõ ràng (`ERR_NETWORK`), đúng theo yêu cầu không được tự động âm thầm chuyển sang mock.
-
-### 5.3. Vấn đề chưa giải quyết (Unresolved Issues)
-- Không có vấn đề kỹ thuật nào chưa giải quyết ở tầng Frontend. Mã nguồn sạch, không có dead button (nút chết), không hardcode secret key, không dùng `dangerouslySetInnerHTML`.
+1. **Phạm vi bằng chứng giao diện**: Ảnh chụp màn hình là bằng chứng xác thực về việc các trang được render thành công, đúng tỷ lệ, tuân thủ bảng màu tối giản EdTech và không có phần tử tử thần (dead components) hay tràn màn hình tại độ phân giải 360px và 1280px. Các luồng nghiệp vụ tương tác phức tạp (chấm điểm âm thanh trực tiếp từ microphone, lưu vết học tập vào PostgreSQL) phụ thuộc vào sự sẵn sàng của `backend-core` và `ai-service`.
+2. **Chế độ Demo (Mock Mode)**: Dữ liệu mô phỏng được lưu trong bộ nhớ client (`mockStats`). Khi người dùng đóng hẳn trình duyệt và xóa localStorage, trạng thái sẽ quay về giá trị khởi tạo mặc định (5 tim, Level B1). Đây là hành vi có chủ đích nhằm giúp người chấm/đánh giá có thể thử nghiệm lại từ đầu bất cứ lúc nào.
+3. **Chế độ Live API**: Khi kết nối với `http://localhost:4000/api`, nếu máy chủ backend chưa bật, giao diện sẽ xuất hiện thông báo lỗi mạng thật kèm nút "Thử lại", tuyệt đối không tự động chuyển ngầm về Mock Adapter.
+4. **Đánh giá AI Speaking ở chế độ Text**: Nếu người dùng chọn tab nhập văn bản mô phỏng bài nói, hệ thống đánh giá theo tiêu chí Ngữ pháp, Từ vựng, Mạch lạc. Điểm phát âm (`pronunciation`) và độ trôi chảy (`fluency`) sẽ trả về `null` và hiển thị nhãn "N/A (Chỉ văn bản)", không tạo điểm ảo khi không có dữ liệu âm thanh thực.
+5. **Quy tắc hoàn thành bài học**: Bắt buộc học viên phải trả lời đúng tất cả câu hỏi trong bài trước khi hệ thống gửi yêu cầu hoàn thành (`POST /lessons/:id/complete`), đảm bảo không vi phạm điều kiện ràng buộc toàn vẹn của backend.
 
 ---
 
-## 6. Danh Mục Tệp Thay Đổi (Files Created / Modified)
-- `client/package.json`
-- `client/tsconfig.json`
-- `client/tailwind.config.ts`
-- `client/postcss.config.mjs`
-- `client/next.config.ts`
-- `client/src/app/globals.css`
-- `client/src/app/layout.tsx`
-- `client/src/app/page.tsx`
-- `client/src/app/auth/login/page.tsx`
-- `client/src/app/auth/register/page.tsx`
-- `client/src/app/dashboard/page.tsx`
-- `client/src/app/placement/page.tsx`
-- `client/src/app/lesson/[id]/page.tsx`
-- `client/src/app/coach/writing/page.tsx`
-- `client/src/app/coach/speaking/page.tsx`
-- `client/src/app/leaderboard/page.tsx`
-- `client/src/app/admin/page.tsx`
-- `client/src/components/ui/button.tsx`
-- `client/src/components/ui/badge.tsx`
-- `client/src/components/ui/card.tsx`
-- `client/src/components/ui/progress.tsx`
-- `client/src/components/ui/input.tsx`
-- `client/src/components/layout/demo-banner.tsx`
-- `client/src/components/layout/user-stats-bar.tsx`
-- `client/src/components/layout/navbar.tsx`
-- `client/src/components/layout/mobile-nav.tsx`
-- `client/src/components/layout/footer.tsx`
-- `client/src/components/gamification/learning-path.tsx`
-- `client/src/components/gamification/celebration-modal.tsx`
-- `client/src/components/lesson/mcq-question.tsx`
-- `client/src/components/lesson/matching-question.tsx`
-- `client/src/components/lesson/scramble-question.tsx`
-- `client/src/components/lesson/listening-question.tsx`
-- `client/src/components/audio/audio-visualizer.tsx`
-- `client/src/lib/utils.ts`
-- `client/src/lib/types.ts`
-- `client/src/lib/query-provider.tsx`
-- `client/src/lib/store/auth-store.ts`
-- `client/src/services/api-client.ts`
-- `client/src/services/api-service.ts`
-- `client/src/services/live-api.ts`
-- `client/src/services/mock-api.ts`
-- `client/src/services/index.ts`
-- `.antigravity/skills/ui-gamification/SKILL.md`
-- `.agent-sync/artifacts/UI-01/screenshots/*` (10 screenshots)
-- `.agent-sync/artifacts/UI-01/Walkthrough.md`
+## 6. Kết Luận
+Toàn bộ 11 phát hiện kỹ thuật (0 đến 10) từ Codex Review Loop 1 đã được giải quyết trọn vẹn tại tầng `client/`, đảm bảo tính trung thực sư phạm, chuẩn mực thiết kế EdTech tối giản và tuân thủ tuyệt đối phạm vi tệp được phép can thiệp.

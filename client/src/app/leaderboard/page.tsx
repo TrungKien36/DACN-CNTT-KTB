@@ -121,14 +121,14 @@ export default function LeaderboardPage() {
                     <span>{top2.xp} XP</span>
                   </div>
                 </div>
-                <div className="w-full h-20 sm:h-24 bg-gradient-to-t from-slate-200 to-slate-100 rounded-t-xl border border-slate-300 flex items-center justify-center text-slate-400 font-bold">
+                <div className="w-full h-20 sm:h-24 bg-slate-100 rounded-t-xl border border-slate-300 flex items-center justify-center text-slate-500 font-bold text-xs sm:text-sm">
                   BẠC
                 </div>
               </div>
 
               {/* Rank 1 (Gold) */}
               <div className="flex flex-col items-center space-y-2 -translate-y-4">
-                <Crown className="w-6 h-6 text-amber-500 fill-amber-400 animate-bounce" />
+                <Crown className="w-6 h-6 text-amber-500 fill-amber-400" />
                 <div className="relative">
                   <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-amber-50 border-3 border-amber-400 flex items-center justify-center font-extrabold text-amber-800 text-base sm:text-lg shadow-md ring-4 ring-amber-100">
                     {top1.name.split(" ").slice(-1)[0][0]}
@@ -144,7 +144,7 @@ export default function LeaderboardPage() {
                     <span>{top1.xp} XP</span>
                   </div>
                 </div>
-                <div className="w-full h-28 sm:h-32 bg-gradient-to-t from-amber-200 to-amber-100 rounded-t-xl border border-amber-300 flex items-center justify-center text-amber-700 font-extrabold">
+                <div className="w-full h-28 sm:h-32 bg-amber-100 rounded-t-xl border border-amber-300 flex items-center justify-center text-amber-800 font-extrabold text-xs sm:text-sm">
                   VÀNG
                 </div>
               </div>
@@ -166,7 +166,7 @@ export default function LeaderboardPage() {
                     <span>{top3.xp} XP</span>
                   </div>
                 </div>
-                <div className="w-full h-16 sm:h-20 bg-gradient-to-t from-orange-200 to-orange-100 rounded-t-xl border border-orange-300 flex items-center justify-center text-amber-800 font-bold">
+                <div className="w-full h-16 sm:h-20 bg-amber-50 rounded-t-xl border border-amber-200 flex items-center justify-center text-amber-800 font-bold text-xs sm:text-sm">
                   ĐỒNG
                 </div>
               </div>

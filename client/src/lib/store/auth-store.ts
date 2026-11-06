@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { User, UserStats } from "@/lib/types";
 import { mockApiService } from "@/services/mock-api";
 import { liveApiService } from "@/services/live-api";
+import { clearAppQueryCache } from "@/lib/query-provider";
 
 interface AuthState {
   user: User | null;
@@ -13,35 +14,33 @@ interface AuthState {
   setDemoMode: (enabled: boolean) => void;
   setUser: (user: User | null) => void;
   syncStats: (stats: UserStats) => void;
+  hydrateMe: () => Promise<User | null>;
   loginDemo: (role?: "student" | "admin") => Promise<void>;
   loginLive: (email: string, pass: string) => Promise<void>;
+  registerLive: (name: string, email: string, pass: string) => Promise<void>;
   logout: () => Promise<void>;
   clearError: () => void;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
-  user: {
-    id: "usr_demo_01",
-    name: "Trần Anh Tuấn",
-    email: "demo-student@ktb.edu.vn",
-    role: "student",
-    cefr: "B1",
-    stats: {
-      streak: 5,
-      hearts: 5,
-      maxHearts: 5,
-      xp: 420,
-      weeklyXp: 310,
-      nextHeartAt: null,
-    },
-  },
-  token: "demo_mock_token_12345",
-  demoMode: true, // Default to demo so reviewers can immediately interact
+  // Default to live/anonymous mode: explicit opt-in required for demo mode
+  user: null,
+  token: null,
+  demoMode: false,
   isLoading: false,
   error: null,
 
   setDemoMode: (enabled: boolean) => {
-    set({ demoMode: enabled, error: null });
+    clearAppQueryCache();
+    if (enabled) {
+      set({ demoMode: true, error: null });
+      get().loginDemo("student");
+    } else {
+      if (typeof window !== "undefined") {
+        sessionStorage.removeItem("accessToken");
+      }
+      set({ demoMode: false, user: null, token: null, error: null });
+    }
   },
 
   setUser: (user: User | null) => {
@@ -60,7 +59,23 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
+  hydrateMe: async () => {
+    try {
+      if (get().demoMode) {
+        const me = await mockApiService.getMe();
+        set({ user: me });
+        return me;
+      }
+      const me = await liveApiService.getMe();
+      set({ user: me });
+      return me;
+    } catch {
+      return null;
+    }
+  },
+
   loginDemo: async (role: "student" | "admin" = "student") => {
+    clearAppQueryCache();
     set({ isLoading: true, error: null });
     try {
       const email =
@@ -81,11 +96,23 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   loginLive: async (email: string, pass: string) => {
+    clearAppQueryCache();
     set({ isLoading: true, error: null });
     try {
       const res = await liveApiService.login(email, pass);
+      if (typeof window !== "undefined" && res.accessToken) {
+        sessionStorage.setItem("accessToken", res.accessToken);
+      }
+      // Hydrate full user details and stats from GET /me
+      let fullUser = res.user;
+      try {
+        const me = await liveApiService.getMe();
+        if (me) fullUser = me;
+      } catch {
+        // Fall back to brief user if /me fails
+      }
       set({
-        user: res.user,
+        user: fullUser,
         token: res.accessToken,
         demoMode: false,
         isLoading: false,
@@ -103,7 +130,42 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
+  registerLive: async (name: string, email: string, pass: string) => {
+    clearAppQueryCache();
+    set({ isLoading: true, error: null });
+    try {
+      const res = await liveApiService.register(name, email, pass);
+      if (typeof window !== "undefined" && res.accessToken) {
+        sessionStorage.setItem("accessToken", res.accessToken);
+      }
+      let fullUser = res.user;
+      try {
+        const me = await liveApiService.getMe();
+        if (me) fullUser = me;
+      } catch {
+        // Fall back to brief user
+      }
+      set({
+        user: fullUser,
+        token: res.accessToken,
+        demoMode: false,
+        isLoading: false,
+      });
+    } catch (err: any) {
+      const message =
+        err?.error?.message ||
+        err?.message ||
+        "Đăng ký thất bại. Vui lòng kiểm tra lại thông tin.";
+      set({
+        error: message,
+        isLoading: false,
+      });
+      throw err;
+    }
+  },
+
   logout: async () => {
+    clearAppQueryCache();
     set({ isLoading: true });
     try {
       if (get().demoMode) {
@@ -114,6 +176,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch {
       // ignore logout errors
     } finally {
+      if (typeof window !== "undefined") {
+        sessionStorage.removeItem("accessToken");
+      }
       set({
         user: null,
         token: null,

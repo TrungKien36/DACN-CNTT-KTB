@@ -22,7 +22,15 @@ export function MatchingQuestion({
   explanation,
   disabled = false,
 }: MatchingQuestionProps) {
-  const pairs = question.pairs || [];
+  // Support both Record<string, string> from backend and Array<{ left: string; right: string }>
+  const pairs = React.useMemo<Array<{ left: string; right: string }>>(() => {
+    if (!question.pairs) return [];
+    if (Array.isArray(question.pairs)) {
+      return question.pairs;
+    }
+    return Object.entries(question.pairs).map(([left, right]) => ({ left, right }));
+  }, [question.pairs]);
+
   const [selectedLeft, setSelectedLeft] = useState<string | null>(null);
   const [selectedRight, setSelectedRight] = useState<string | null>(null);
   const [matchedPairs, setMatchedPairs] = useState<Record<string, string>>({});
@@ -37,47 +45,51 @@ export function MatchingQuestion({
     setMatchedPairs({});
     setSelectedLeft(null);
     setSelectedRight(null);
-  }, [question]);
+  }, [question, pairs]);
 
   const handleLeftClick = (left: string) => {
-    if (isSubmitted || disabled || matchedPairs[left]) return;
+    if (isSubmitted || disabled) return;
+    if (matchedPairs[left]) {
+      // Unmatch
+      setMatchedPairs((prev) => {
+        const next = { ...prev };
+        delete next[left];
+        return next;
+      });
+      return;
+    }
     setSelectedLeft(left);
     setMismatchError(false);
 
     if (selectedRight) {
-      checkMatch(left, selectedRight);
+      pairUp(left, selectedRight);
     }
   };
 
   const handleRightClick = (right: string) => {
-    if (
-      isSubmitted ||
-      disabled ||
-      Object.values(matchedPairs).includes(right)
-    )
+    if (isSubmitted || disabled) return;
+    const existingLeft = Object.keys(matchedPairs).find((k) => matchedPairs[k] === right);
+    if (existingLeft) {
+      // Unmatch
+      setMatchedPairs((prev) => {
+        const next = { ...prev };
+        delete next[existingLeft];
+        return next;
+      });
       return;
+    }
     setSelectedRight(right);
     setMismatchError(false);
 
     if (selectedLeft) {
-      checkMatch(selectedLeft, right);
+      pairUp(selectedLeft, right);
     }
   };
 
-  const checkMatch = (left: string, right: string) => {
-    const found = pairs.find((p) => p.left === left && p.right === right);
-    if (found) {
-      setMatchedPairs((prev) => ({ ...prev, [left]: right }));
-      setSelectedLeft(null);
-      setSelectedRight(null);
-    } else {
-      setMismatchError(true);
-      setTimeout(() => {
-        setSelectedLeft(null);
-        setSelectedRight(null);
-        setMismatchError(false);
-      }, 700);
-    }
+  const pairUp = (left: string, right: string) => {
+    setMatchedPairs((prev) => ({ ...prev, [left]: right }));
+    setSelectedLeft(null);
+    setSelectedRight(null);
   };
 
   const allMatched = pairs.length > 0 && Object.keys(matchedPairs).length === pairs.length;
@@ -85,6 +97,13 @@ export function MatchingQuestion({
   const handleFinish = () => {
     if (!allMatched || isSubmitted || disabled) return;
     onSubmit(matchedPairs);
+  };
+
+  const handleResetPairs = () => {
+    if (disabled) return;
+    setMatchedPairs({});
+    setSelectedLeft(null);
+    setSelectedRight(null);
   };
 
   return (
@@ -184,15 +203,28 @@ export function MatchingQuestion({
 
       {isSubmitted && explanation && (
         <div
-          className={`p-4 rounded-xl border text-sm ${
+          className={`p-4 rounded-xl border text-sm space-y-2 ${
             isCorrect
               ? "bg-emerald-50 border-emerald-200 text-emerald-900"
               : "bg-rose-50 border-rose-200 text-rose-900"
           }`}
         >
-          <div className="font-semibold mb-1 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>Ghép cặp chính xác!</span>
+          <div className="font-semibold flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className={`w-4 h-4 ${isCorrect ? "text-emerald-600" : "text-rose-600"}`} />
+              <span>{isCorrect ? "Ghép cặp chính xác!" : "Ghép cặp chưa đúng"}</span>
+            </div>
+            {!isCorrect && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleResetPairs}
+                className="h-7 text-xs bg-white text-rose-700 border-rose-300 hover:bg-rose-50"
+              >
+                Ghép lại
+              </Button>
+            )}
           </div>
           <p className="leading-relaxed">{explanation}</p>
         </div>

@@ -173,15 +173,15 @@ export default function PlacementPage() {
       {result && (
         <div className="space-y-6 animate-in fade-in duration-300">
           <Card className="border-slate-200 shadow-lg overflow-hidden bg-white">
-            <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-8 text-white text-center">
-              <Award className="w-16 h-16 mx-auto mb-3 opacity-90" />
+            <div className="bg-primary p-6 sm:p-8 text-white text-center">
+              <Award className="w-14 h-14 mx-auto mb-3 opacity-95" />
               <Badge variant="outline" className="text-white border-white/40 mb-2 uppercase tracking-wider text-xs">
                 Hoàn tất 12/12 câu kiểm tra thích ứng
               </Badge>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+              <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
                 Trình Độ Ước Tính: {result.cefr}
               </h2>
-              <p className="text-sm text-blue-100 max-w-lg mx-auto mt-2">
+              <p className="text-xs sm:text-sm text-blue-100 max-w-lg mx-auto mt-2">
                 Hệ thống đã phân tích quỹ đạo trả lời qua 12 câu thích ứng từ A1 đến C2.
               </p>
             </div>
