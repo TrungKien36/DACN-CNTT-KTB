@@ -21,28 +21,16 @@ import {
 export class LiveApiService implements IApiService {
   async register(name: string, email: string, password: string): Promise<AuthResponse> {
     const res = await apiClient.post<AuthResponse>("/auth/register", { name, email, password });
-    if (res.data.accessToken && typeof window !== "undefined") {
-      sessionStorage.setItem("accessToken", res.data.accessToken);
-    }
     return res.data;
   }
 
   async login(email: string, password: string): Promise<AuthResponse> {
     const res = await apiClient.post<AuthResponse>("/auth/login", { email, password });
-    if (res.data.accessToken && typeof window !== "undefined") {
-      sessionStorage.setItem("accessToken", res.data.accessToken);
-    }
     return res.data;
   }
 
   async logout(): Promise<void> {
-    try {
-      await apiClient.post("/auth/logout");
-    } finally {
-      if (typeof window !== "undefined") {
-        sessionStorage.removeItem("accessToken");
-      }
-    }
+    await apiClient.post("/auth/logout");
   }
 
   async getMe(): Promise<User> {

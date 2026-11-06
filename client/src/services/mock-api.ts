@@ -31,6 +31,19 @@ let mockStats = {
 
 let lastReviewTimestamp: number | null = null;
 const completedLessonIds = new Set<string>(["lesson_gen_1", "lesson_gen_2"]);
+type AnswerReceipt = { lessonId: string; questionId: string; correct: boolean; explanation: string; sequence: number };
+const answerReceipts = new Map<string, AnswerReceipt>();
+let answerSequence = 0;
+let lastRewardSequence = 0;
+const lessonCompletionSequence = new Map<string, number>();
+function mockError(status: number, code: string, message: string): never {
+  throw Object.assign(new Error(message), { error: { code, message }, response: { status, data: { error: { code, message } } } });
+}
+function hasCorrectAnswers(lessonId: string, after: number) {
+  const lesson = mockLessonsData[lessonId];
+  return !!lesson?.questions.length && lesson.questions.every(q =>
+    [...answerReceipts.values()].some(a => a.lessonId === lessonId && a.questionId === q.id && a.correct && a.sequence > after));
+}
 
 let mockCurrentUser: User = {
   id: "usr_demo_01",
@@ -478,6 +491,13 @@ export class MockApiService implements IApiService {
     // In backend server.js line 109-110:
     // If user has 0 hearts, answer is rejected with 409 HEARTS_EMPTY UNLESS this is a review session on a completed lesson!
     const isReview = completedLessonIds.has(lessonId);
+    const question = mockLessonsData[lessonId]?.questions.find(q => q.id === payload.questionId);
+    if (!question) mockError(400, "INVALID_QUESTION", "Câu hỏi không thuộc bài học.");
+    const previous = answerReceipts.get(payload.attemptId);
+    if (previous) {
+      if (previous.lessonId !== lessonId || previous.questionId !== payload.questionId) mockError(409, "REQUEST_REUSED", "Mã lượt làm đã được dùng cho câu khác.");
+      return { correct: previous.correct, explanation: previous.explanation, stats: { ...mockStats } };
+    }
     if (mockStats.hearts <= 0 && !isReview) {
       const err = new Error("Hết tim! Vui lòng ôn tập để hồi tim trước khi tiếp tục bài học.");
       (err as any).response = {
@@ -519,8 +539,11 @@ export class MockApiService implements IApiService {
         ? "Chính xác! Cấu trúc 'lies in' (nằm ở chỗ) kết hợp danh từ rất tự nhiên."
         : `Thứ tự đúng: '${target}'`;
     } else if (payload.questionId === "q_match_1" || payload.questionId === "q_match_2") {
-      isCorrect = true;
-      explanation = "Xuất sắc! Bạn đã ghép chính xác tất cả các cặp từ vựng.";
+      const expected = question!.pairs;
+      const answer = payload.answer;
+      isCorrect = !!expected && !Array.isArray(expected) && typeof answer === "object" && !Array.isArray(answer) &&
+        JSON.stringify(Object.entries(expected).sort()) === JSON.stringify(Object.entries(answer).sort());
+      explanation = isCorrect ? "Bạn đã ghép chính xác các cặp từ." : "Chưa đúng. Hãy kiểm tra lại các cặp từ.";
     } else if (payload.questionId === "q_fill_1") {
       const ans = String(payload.answer).trim().toLowerCase();
       isCorrect = ans === "finalize";
@@ -538,6 +561,7 @@ export class MockApiService implements IApiService {
     if (!isCorrect && !isReview) {
       mockStats.hearts = Math.max(0, mockStats.hearts - 1);
     }
+    answerReceipts.set(payload.attemptId, { lessonId, questionId: payload.questionId, correct: isCorrect, explanation, sequence: ++answerSequence });
 
     return {
       correct: isCorrect,
@@ -554,7 +578,9 @@ export class MockApiService implements IApiService {
 
     let xpAwarded = 0;
     if (!completedLessonIds.has(lessonId)) {
+      if (!hasCorrectAnswers(lessonId, 0)) mockError(409, "INCOMPLETE", "Hoàn thành đúng tất cả câu hỏi trước.");
       completedLessonIds.add(lessonId);
+      lessonCompletionSequence.set(lessonId, answerSequence);
       xpAwarded = 30; // Backend awards 30 XP
       mockStats.xp += xpAwarded;
       mockStats.weeklyXp += xpAwarded;
@@ -607,7 +633,10 @@ export class MockApiService implements IApiService {
       throw err;
     }
 
+    const boundary = Math.max(lastRewardSequence, lessonCompletionSequence.get(lessonId) ?? 0);
+    if (!hasCorrectAnswers(lessonId, boundary)) mockError(409, "INCOMPLETE", "Trả lời đúng tất cả câu hỏi trong lượt ôn tập mới.");
     lastReviewTimestamp = now;
+    lastRewardSequence = answerSequence;
     mockStats.hearts = Math.min(5, mockStats.hearts + 1);
     // Notice: NO XP awarded on review, matching real backend!
 

@@ -5,6 +5,7 @@
 *.key
 node_modules/
 .next/
+.next-check/
 .venv/
 venv/
 __pycache__/

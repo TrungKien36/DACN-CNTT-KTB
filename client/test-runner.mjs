@@ -58,15 +58,27 @@ test("2. Lesson Flow: Wrong Answer -> Heart Decrement -> Retry -> Complete (+30 
 
   // Submit wrong answer
   const wrongRes = await api.submitAnswer("lesson_gen_3", {
-    questionId: "q_mcq_1",
+    questionId: "q_match_2",
     answer: "wrong_choice",
     attemptId: "11111111-2222-4333-8444-555555555555",
   });
   assert.equal(wrongRes.correct, false, "Answer must be marked incorrect");
   const meAfterWrong = await api.getMe();
   assert.equal(meAfterWrong.stats.hearts, initialHearts - 1, "Wrong answer must decrement heart by 1");
+  const replay = await api.submitAnswer("lesson_gen_3", {
+    questionId: "q_match_2", answer: "wrong_choice", attemptId: "11111111-2222-4333-8444-555555555555"
+  });
+  assert.equal(replay.stats.hearts, meAfterWrong.stats.hearts, "Retrying the same request cannot consume another heart");
+  await assert.rejects(api.submitAnswer("lesson_gen_3", {
+    questionId: "q_mcq_1", answer: "wrong_choice", attemptId: crypto.randomUUID()
+  }), e => e.error?.code === "INVALID_QUESTION");
 
-  // Complete a new lesson (lesson_gen_3)
+  await assert.rejects(api.completeLesson("lesson_gen_3"), e => e.error?.code === "INCOMPLETE");
+  await api.submitAnswer("lesson_gen_3", {
+    questionId: "q_match_2", attemptId: crypto.randomUUID(),
+    answer: { Inconvenience: "Sự bất tiện", Apologize: "Xin lỗi chân thành", Resolve: "Giải quyết sự cố", Compensation: "Khoản đền bù" }
+  });
+  // Complete a new lesson only after its actual questions are correct.
   const completeRes = await api.completeLesson("lesson_gen_3");
   assert.equal(completeRes.completed, true);
   assert.equal(completeRes.xpAwarded, 30, "First-time completion must award 30 XP");
@@ -93,8 +105,17 @@ test("4. Review Flow on Completed Lesson: +1 Heart, 0 XP, 30-min Cooldown", asyn
   assert.ok(meBefore.stats.hearts < 5, "Hearts must be below max to review for hearts");
   const expectedHearts = meBefore.stats.hearts + 1;
 
+  await assert.rejects(api.completeReview("lesson_gen_1"), e => e.error?.code === "INCOMPLETE");
+  for (const [questionId, answer] of [
+    ["q_mcq_1", "It is a pleasure to make your acquaintance."],
+    ["q_match_1", { Colleague: "Đồng nghiệp", Deadline: "Hạn chót", Negotiate: "Đàm phán", Promote: "Thăng chức" }],
+    ["q_order_1", "Would you be available for a brief call?"],
+    ["q_fill_1", "finalize"], ["q_listen_1", "finalize"]
+  ]) await api.submitAnswer("lesson_gen_1", {questionId,answer,attemptId:crypto.randomUUID()});
+  const xpBeforeReview = (await api.getMe()).stats.xp;
   // Complete review on completed lesson 'lesson_gen_1'
   const reviewRes = await api.completeReview("lesson_gen_1");
+  assert.equal(reviewRes.stats.xp, xpBeforeReview, "Review must not award XP");
   assert.equal(reviewRes.heartsRestored, 1, "Review must restore exactly 1 heart");
   assert.equal(reviewRes.stats.hearts, expectedHearts, "Hearts must increment by 1");
 
@@ -137,5 +158,3 @@ test("5. Matching Answer Validation in Domain: Object Map vs String", () => {
   const stringAnswer = "Colleague: Đồng nghiệp";
   assert.equal(checkAnswer(matchingQuestion, stringAnswer), false, "String answer must fail matching check");
 });
-
-console.log("All focused functional tests passed successfully!");

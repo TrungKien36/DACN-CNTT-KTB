@@ -1,4 +1,7 @@
 import axios from "axios";
+import { beginSession, canRestoreSession, commitAccessToken, isCurrentSession, onSessionChange, sessionGeneration } from "./auth-session";
+
+const cancelledSession = () => ({ error: { code: "SESSION_CHANGED", message: "Phiên đã thay đổi. Vui lòng thử lại." } });
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
@@ -14,6 +17,9 @@ export const apiClient = axios.create({
 
 // Interceptor to attach access token if available in memory / state
 apiClient.interceptors.request.use((config) => {
+  const request = config as typeof config & { _sessionGeneration?: number };
+  if (request._sessionGeneration === undefined) request._sessionGeneration = sessionGeneration();
+  if (!isCurrentSession(request._sessionGeneration)) return Promise.reject(cancelledSession());
   if (typeof window !== "undefined") {
     const token = sessionStorage.getItem("accessToken");
     if (token) {
@@ -25,13 +31,23 @@ apiClient.interceptors.request.use((config) => {
 
 // Single-flight refresh promise with bounded timeout to avoid thundering herd
 let refreshPromise: Promise<string | null> | null = null;
+let refreshController: AbortController | null = null;
+onSessionChange(() => {
+  refreshController?.abort();
+  refreshController = null;
+  refreshPromise = null;
+});
 
 export async function attemptTokenRefresh(): Promise<string | null> {
+  if (!canRestoreSession()) return null;
   if (refreshPromise) {
     return refreshPromise;
   }
 
-  refreshPromise = (async () => {
+  const version = sessionGeneration();
+  const controller = new AbortController();
+  refreshController = controller;
+  const pending = (async () => {
     try {
       const res = await axios.post(
         `${API_BASE_URL}/auth/refresh`,
@@ -39,34 +55,41 @@ export async function attemptTokenRefresh(): Promise<string | null> {
         {
           withCredentials: true,
           timeout: 6000,
+          signal: controller.signal,
           headers: {
             "Content-Type": "application/json",
           },
         }
       );
       const newAccessToken = res.data?.accessToken;
-      if (newAccessToken && typeof window !== "undefined") {
-        sessionStorage.setItem("accessToken", newAccessToken);
-      }
-      return newAccessToken || null;
+      return typeof newAccessToken === "string" && commitAccessToken(newAccessToken, version) ? newAccessToken : null;
     } catch {
-      if (typeof window !== "undefined") {
-        sessionStorage.removeItem("accessToken");
-      }
+      if (isCurrentSession(version)) beginSession(false);
       return null;
     } finally {
-      refreshPromise = null;
+      if (refreshController === controller) {
+        refreshController = null;
+        refreshPromise = null;
+      }
     }
   })();
 
-  return refreshPromise;
+  refreshPromise = pending;
+  return pending;
 }
 
 // Interceptor to format errors consistently and support single-flight refresh rotation
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const version = (response.config as typeof response.config & { _sessionGeneration?: number })._sessionGeneration;
+    if (version !== undefined && !isCurrentSession(version)) return Promise.reject(cancelledSession());
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
+    if (originalRequest?._sessionGeneration !== undefined && !isCurrentSession(originalRequest._sessionGeneration)) {
+      return Promise.reject(cancelledSession());
+    }
 
     // Refresh token rotation on 401 if not already refreshing and not an auth endpoint
     if (
@@ -78,7 +101,7 @@ apiClient.interceptors.response.use(
       originalRequest._retry = true;
 
       const newAccessToken = await attemptTokenRefresh();
-      if (newAccessToken) {
+      if (newAccessToken && isCurrentSession(originalRequest._sessionGeneration)) {
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         return apiClient(originalRequest);
       }
@@ -93,6 +116,9 @@ apiClient.interceptors.response.use(
       );
     }
 
+    if (error.response?.status === 401 && originalRequest?._retry && !originalRequest.url?.includes("/auth/")) {
+      beginSession(false);
+    }
     if (error.response?.data?.error) {
       return Promise.reject(error.response.data);
     }

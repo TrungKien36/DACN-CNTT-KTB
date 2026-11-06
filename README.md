@@ -4,7 +4,9 @@ Hệ thống học tiếng Anh tích hợp game hóa theo tài liệu người d
 
 ## Trạng thái
 
-Đã trích xuất yêu cầu, tạo hợp đồng API, quy chuẩn UI và task frontend. Git dùng nhánh TrungKien. Backend Express/Prisma/PostgreSQL gồm auth JWT + refresh rotation, RBAC, CAT, lessons/progress, hearts/streak/XP, Redis cache ranking, coach proxy và admin API. AI FastAPI có đánh giá JSON, Whisper, demo gắn nhãn khi chưa có khóa LLM. Antigravity chưa chạy task do phiên công cụ không truy cập được đăng nhập Windows của người dùng.
+Đã có frontend Next.js với chế độ demo chủ động và live adapter. Sau hai vòng Antigravity, Codex đã trực tiếp sửa hai lỗi session/ôn tập (UI-01-FIX1): 11 kiểm thử client và production build qua. Backend Express/Prisma/PostgreSQL gồm auth JWT + refresh rotation, RBAC, CAT, lessons/progress, hearts/streak/XP, Redis cache ranking, coach proxy và admin API. AI FastAPI có đánh giá JSON, Whisper, demo gắn nhãn khi chưa có khóa LLM. Toàn dự án vẫn chờ kiểm thử tích hợp DB/Redis/AI thực; chưa tuyên bố production-ready.
+
+Kiểm thử frontend bằng `cd client` và `npm test` với Node 24 trở lên. Bản dựng kiểm tra độc lập dùng `NEXT_BUILD_DIR=.next-check` để không ghi đè preview cũ. Bản sửa hiện được phục vụ ở http://localhost:3001; khi chạy lại bình thường có thể dùng `npm run build` và `npm start` trong client.
 
 Model người dùng phê duyệt: Gemini 3.8 Flash (High), thay cho Gemini 3.6 Flash (High) không còn trong danh sách khả dụng.
 

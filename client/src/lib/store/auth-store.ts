@@ -3,6 +3,7 @@ import { User, UserStats } from "@/lib/types";
 import { mockApiService } from "@/services/mock-api";
 import { liveApiService } from "@/services/live-api";
 import { attemptTokenRefresh } from "@/services/api-client";
+import { beginSession, commitAccessToken, isCurrentSession, onSessionChange, sessionGeneration } from "@/services/auth-session";
 import { clearAppQueryCache } from "@/lib/query-provider";
 
 interface AuthState {
@@ -36,7 +37,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   authVersion: 0,
 
   setDemoMode: (enabled: boolean) => {
-    const nextVersion = get().authVersion + 1;
+    const nextVersion = beginSession(!enabled);
     clearAppQueryCache();
     if (enabled) {
       set({ demoMode: true, error: null, authVersion: nextVersion });
@@ -109,7 +110,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
     } catch {
       // Session expired or unauthenticated
-      if (typeof window !== "undefined") {
+      if (isCurrentSession(versionOnStart) && typeof window !== "undefined") {
         sessionStorage.removeItem("accessToken");
       }
       if (get().authVersion === versionOnStart) {
@@ -126,7 +127,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   loginDemo: async (role: "student" | "admin" = "student") => {
-    const nextVersion = get().authVersion + 1;
+    const nextVersion = beginSession(false);
     clearAppQueryCache();
     set({ isLoading: true, error: null, authVersion: nextVersion });
     try {
@@ -152,14 +153,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   loginLive: async (email: string, pass: string) => {
-    const nextVersion = get().authVersion + 1;
+    const nextVersion = beginSession(true);
     clearAppQueryCache();
     set({ isLoading: true, error: null, authVersion: nextVersion });
     try {
       const res = await liveApiService.login(email, pass);
-      if (typeof window !== "undefined" && res.accessToken) {
-        sessionStorage.setItem("accessToken", res.accessToken);
-      }
+      if (!commitAccessToken(res.accessToken, nextVersion)) return;
       // Hydrate full user details and stats from GET /me
       let fullUser = res.user;
       try {
@@ -192,14 +191,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   registerLive: async (name: string, email: string, pass: string) => {
-    const nextVersion = get().authVersion + 1;
+    const nextVersion = beginSession(true);
     clearAppQueryCache();
     set({ isLoading: true, error: null, authVersion: nextVersion });
     try {
       const res = await liveApiService.register(name, email, pass);
-      if (typeof window !== "undefined" && res.accessToken) {
-        sessionStorage.setItem("accessToken", res.accessToken);
-      }
+      if (!commitAccessToken(res.accessToken, nextVersion)) return;
       let fullUser = res.user;
       try {
         const me = await liveApiService.getMe();
@@ -231,7 +228,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
-    const nextVersion = get().authVersion + 1;
+    const nextVersion = beginSession(false);
     clearAppQueryCache();
     set({ isLoading: true, authVersion: nextVersion });
     try {
@@ -243,9 +240,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch {
       // ignore logout errors
     } finally {
-      if (typeof window !== "undefined") {
-        sessionStorage.removeItem("accessToken");
-      }
       if (get().authVersion === nextVersion) {
         set({
           user: null,
@@ -259,3 +253,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   clearError: () => set({ error: null }),
 }));
+
+// Expiry and identity changes invalidate UI state before any delayed request can finish.
+onSessionChange(() => {
+  useAuthStore.setState({user: null, token: null, isLoading: false, isHydrating: false, authVersion: sessionGeneration()});
+  clearAppQueryCache();
+});
