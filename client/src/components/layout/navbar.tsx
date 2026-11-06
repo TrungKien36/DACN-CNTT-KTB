@@ -37,15 +37,15 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur border-b border-slate-200">
-      <div className="max-w-7xl mx-auto px-2.5 sm:px-4 h-16 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
+      <div className="max-w-7xl mx-auto px-2 sm:px-4 h-16 flex items-center justify-between gap-1.5 sm:gap-4 min-w-0">
         {/* Brand */}
-        <div className="flex items-center gap-3 lg:gap-6 shrink-0 min-w-0">
-          <Link href="/dashboard" className="flex items-center gap-2 font-bold text-slate-900 tracking-tight shrink-0">
+        <div className="flex items-center gap-2 lg:gap-6 shrink-0 min-w-0">
+          <Link href="/dashboard" className="flex items-center gap-1.5 font-bold text-slate-900 tracking-tight shrink-0">
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-primary flex items-center justify-center text-white shadow-sm shrink-0">
               <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="leading-tight text-sm sm:text-base font-bold">KTB<span className="hidden xs:inline"> English</span></span>
+              <span className="leading-tight text-sm sm:text-base font-bold">KTB<span className="hidden sm:inline"> English</span></span>
               <span className="text-[10px] font-medium text-slate-400 hidden sm:block">EdTech Gamified</span>
             </div>
           </Link>
@@ -108,11 +108,11 @@ export function Navbar() {
           <Button
             variant="ghost"
             size="icon"
-            className="lg:hidden h-8 w-8 sm:h-9 sm:w-9 text-slate-700 shrink-0"
+            className="lg:hidden h-7 w-7 sm:h-9 sm:w-9 text-slate-700 shrink-0 p-0"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Mở menu"
           >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </Button>
         </div>
       </div>

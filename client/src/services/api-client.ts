@@ -8,7 +8,7 @@ export const apiClient = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
-  withCredentials: true, // for HttpOnly refresh cookie
+  withCredentials: true, // for HttpOnly refresh cookie ktb_refresh
   timeout: 10000,
 });
 
@@ -23,24 +23,46 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-// Interceptor to format errors consistently and support refresh-token rotation
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: (value?: any) => void;
-  reject: (reason?: any) => void;
-}> = [];
+// Single-flight refresh promise with bounded timeout to avoid thundering herd
+let refreshPromise: Promise<string | null> | null = null;
 
-const processQueue = (error: any, token: string | null = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token);
+export async function attemptTokenRefresh(): Promise<string | null> {
+  if (refreshPromise) {
+    return refreshPromise;
+  }
+
+  refreshPromise = (async () => {
+    try {
+      const res = await axios.post(
+        `${API_BASE_URL}/auth/refresh`,
+        {},
+        {
+          withCredentials: true,
+          timeout: 6000,
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+      const newAccessToken = res.data?.accessToken;
+      if (newAccessToken && typeof window !== "undefined") {
+        sessionStorage.setItem("accessToken", newAccessToken);
+      }
+      return newAccessToken || null;
+    } catch {
+      if (typeof window !== "undefined") {
+        sessionStorage.removeItem("accessToken");
+      }
+      return null;
+    } finally {
+      refreshPromise = null;
     }
-  });
-  failedQueue = [];
-};
+  })();
 
+  return refreshPromise;
+}
+
+// Interceptor to format errors consistently and support single-flight refresh rotation
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -53,49 +75,22 @@ apiClient.interceptors.response.use(
       !originalRequest._retry &&
       !originalRequest.url?.includes("/auth/")
     ) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        })
-          .then((token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`;
-            return apiClient(originalRequest);
-          })
-          .catch((err) => Promise.reject(err));
-      }
-
       originalRequest._retry = true;
-      isRefreshing = true;
 
-      try {
-        const refreshRes = await axios.post(
-          `${API_BASE_URL}/auth/refresh`,
-          {},
-          { withCredentials: true }
-        );
-        const newAccessToken = refreshRes.data.accessToken;
-        if (newAccessToken && typeof window !== "undefined") {
-          sessionStorage.setItem("accessToken", newAccessToken);
-          originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-        }
-        processQueue(null, newAccessToken);
+      const newAccessToken = await attemptTokenRefresh();
+      if (newAccessToken) {
+        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         return apiClient(originalRequest);
-      } catch (refreshErr) {
-        processQueue(refreshErr, null);
-        if (typeof window !== "undefined") {
-          sessionStorage.removeItem("accessToken");
-        }
-        return Promise.reject(
-          error.response?.data || {
-            error: {
-              code: "UNAUTHORIZED",
-              message: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
-            },
-          }
-        );
-      } finally {
-        isRefreshing = false;
       }
+
+      return Promise.reject(
+        error.response?.data || {
+          error: {
+            code: "UNAUTHORIZED",
+            message: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+          },
+        }
+      );
     }
 
     if (error.response?.data?.error) {

@@ -19,37 +19,36 @@ export function DemoBanner() {
           : "bg-blue-50 border-b border-blue-200 text-blue-900 px-3 sm:px-4 py-2 text-xs w-full"
       }
     >
-      <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
-        <div className="flex items-start sm:items-center gap-2 min-w-0">
+      <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-wrap">
           {demoMode ? (
             <>
-              <Badge variant="demo" className="shrink-0 uppercase text-[10px]">
+              <Badge variant="demo" className="shrink-0 uppercase text-[9px] sm:text-[10px] px-1.5 py-0.5">
                 Dữ liệu demo
               </Badge>
-              <span className="font-medium break-words min-w-0">
-                Đang chạy Mock Adapter. Tất cả tương tác (CAT 12 câu, Micro-learning, AI Coach) hoạt động tại client.
+              <span className="font-medium text-[11px] sm:text-xs text-amber-800 break-words min-w-0">
+                Mock Adapter client-only (không giả backend khi lỗi).
               </span>
             </>
           ) : (
             <>
-              <Badge variant="default" className="shrink-0 uppercase bg-blue-600 text-[10px]">
+              <Badge variant="default" className="shrink-0 uppercase bg-blue-600 text-[9px] sm:text-[10px] px-1.5 py-0.5">
                 Live API Mode
               </Badge>
-              <span className="font-medium break-words min-w-0">
-                Kết nối Backend tại <code className="bg-blue-100 px-1 py-0.5 rounded font-mono break-all text-[11px]">http://localhost:4000/api</code>. Khi API lỗi sẽ thông báo lỗi thật.
+              <span className="font-medium text-[11px] sm:text-xs text-blue-800 break-words min-w-0">
+                Backend: <code className="bg-blue-100 px-1 py-0.5 rounded font-mono text-[10px] sm:text-[11px]">localhost:4000/api</code>
               </span>
             </>
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap">
           {demoMode && (
             <div className="flex items-center gap-1">
-              <span className="text-slate-600 text-[11px] hidden xs:inline">Đổi vai trò:</span>
               <Button
                 variant={user?.role === "student" ? "amber" : "outline"}
                 size="sm"
-                className="h-6 text-[11px] px-2"
+                className="h-6 text-[10px] sm:text-[11px] px-1.5 sm:px-2"
                 onClick={() => loginDemo("student")}
               >
                 Học viên
@@ -57,7 +56,7 @@ export function DemoBanner() {
               <Button
                 variant={user?.role === "admin" ? "amber" : "outline"}
                 size="sm"
-                className="h-6 text-[11px] px-2"
+                className="h-6 text-[10px] sm:text-[11px] px-1.5 sm:px-2"
                 onClick={() => loginDemo("admin")}
               >
                 Admin
@@ -68,11 +67,12 @@ export function DemoBanner() {
           <Button
             variant="outline"
             size="sm"
-            className="h-6 text-[11px] px-2 bg-white border-slate-300 hover:bg-slate-50"
+            className="h-6 text-[10px] sm:text-[11px] px-1.5 sm:px-2 bg-white border-slate-300 hover:bg-slate-50"
             onClick={() => setDemoMode(!demoMode)}
           >
-            <RefreshCw className="w-3 h-3 mr-1" />
-            {demoMode ? "Chuyển sang Live API" : "Chuyển về Demo Mode"}
+            <RefreshCw className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-1 shrink-0" />
+            <span className="hidden sm:inline">{demoMode ? "Chuyển sang Live API" : "Chuyển về Demo Mode"}</span>
+            <span className="sm:hidden">{demoMode ? "Live API" : "Demo"}</span>
           </Button>
         </div>
       </div>

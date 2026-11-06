@@ -2,7 +2,7 @@
 
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { Mic, Square, RotateCcw, AlertTriangle, CheckCircle, Volume2 } from "lucide-react";
+import { Mic, Square, RotateCcw, AlertTriangle, CheckCircle, Volume2, Loader2 } from "lucide-react";
 
 interface AudioVisualizerProps {
   onRecordingComplete: (blob: Blob) => void;
@@ -16,6 +16,7 @@ export function AudioVisualizer({
   disabled = false,
 }: AudioVisualizerProps) {
   const [isRecording, setIsRecording] = useState(false);
+  const [isAcquiring, setIsAcquiring] = useState(false);
   const [hasRecorded, setHasRecorded] = useState(false);
   const [recordDuration, setRecordDuration] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -28,11 +29,17 @@ export function AudioVisualizer({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
-  const isCancelledRef = useRef<boolean>(false);
 
-  // Clean up all tracks and context thoroughly; suppress discarded onstop callbacks
+  // Request generation counter & acquiring ref to guard in-flight getUserMedia race conditions
+  const requestGenerationRef = useRef<number>(0);
+  const isAcquiringRef = useRef<boolean>(false);
+
+  // Clean up all tracks and context thoroughly; discard callbacks from inactive or canceled runs
   const cleanupMicrophone = useCallback(() => {
-    isCancelledRef.current = true;
+    // Invalidate any in-flight getUserMedia promise
+    requestGenerationRef.current++;
+    isAcquiringRef.current = false;
+    setIsAcquiring(false);
 
     if (animationFrameRef.current) {
       cancelAnimationFrame(animationFrameRef.current);
@@ -71,7 +78,6 @@ export function AudioVisualizer({
   }, []);
 
   useEffect(() => {
-    isCancelledRef.current = false;
     return () => {
       cleanupMicrophone();
     };
@@ -98,16 +104,25 @@ export function AudioVisualizer({
   }, [drawIdleWaveform]);
 
   const startRecording = async () => {
-    setErrorMessage(null);
-    isCancelledRef.current = false;
+    // Guard repeated clicks while getUserMedia is pending or already active
+    if (isAcquiringRef.current || isRecording || disabled) return;
 
+    setErrorMessage(null);
+    setIsAcquiring(true);
+    isAcquiringRef.current = true;
+
+    const currentGeneration = ++requestGenerationRef.current;
+
+    // Check browser support
     if (
       typeof window === "undefined" ||
       !navigator.mediaDevices ||
       !navigator.mediaDevices.getUserMedia
     ) {
+      setIsAcquiring(false);
+      isAcquiringRef.current = false;
       setErrorMessage(
-        "Trình duyệt hiện tại không hỗ trợ API ghi âm MediaDevices. Vui lòng sử dụng Chrome, Firefox, Safari hiện đại hoặc chuyển sang chế độ gõ văn bản."
+        "Trình duyệt hiện tại không hỗ trợ API ghi âm MediaDevices. Vui lòng sử dụng Chrome, Firefox, Edge, Safari hiện đại hoặc chuyển sang chế độ gõ văn bản."
       );
       return;
     }
@@ -120,8 +135,9 @@ export function AudioVisualizer({
         },
       });
 
-      // Stop late-resolved stream if user unmounted or reset while promise was pending
-      if (isCancelledRef.current) {
+      // Cancellation check: If request generation changed while getUserMedia was awaiting
+      // (user clicked reset, unmounted, or started another request), stop this stream immediately!
+      if (currentGeneration !== requestGenerationRef.current) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
@@ -152,7 +168,9 @@ export function AudioVisualizer({
       };
 
       mediaRecorder.onstop = () => {
-        if (isCancelledRef.current) return;
+        // Discard blob if run was invalidated
+        if (currentGeneration !== requestGenerationRef.current) return;
+
         const audioBlob = new Blob(audioChunksRef.current, {
           type: mediaRecorder.mimeType || "audio/webm",
         });
@@ -221,6 +239,8 @@ export function AudioVisualizer({
 
       draw();
     } catch (err: any) {
+      if (currentGeneration !== requestGenerationRef.current) return;
+
       cleanupMicrophone();
       setIsRecording(false);
       if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
@@ -228,9 +248,14 @@ export function AudioVisualizer({
           "Quyền truy cập Microphone bị từ chối. Vui lòng nhấn vào biểu tượng ổ khóa trên thanh địa chỉ trình duyệt để cấp quyền micro."
         );
       } else if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
-        setErrorMessage("Không tìm thấy thiết bị Microphone trên máy của bạn.");
+        setErrorMessage("Không tìm thấy thiết bị Microphone trên máy của bạn (NotFoundError).");
       } else {
         setErrorMessage(`Lỗi khởi tạo Microphone: ${err.message || "Không xác định"}`);
+      }
+    } finally {
+      if (currentGeneration === requestGenerationRef.current) {
+        setIsAcquiring(false);
+        isAcquiringRef.current = false;
       }
     }
   };
@@ -261,9 +286,10 @@ export function AudioVisualizer({
   };
 
   const resetRecording = () => {
-    isCancelledRef.current = true;
     cleanupMicrophone();
     setIsRecording(false);
+    setIsAcquiring(false);
+    isAcquiringRef.current = false;
     setHasRecorded(false);
     setRecordDuration(0);
     setErrorMessage(null);
@@ -291,7 +317,12 @@ export function AudioVisualizer({
 
         {/* Status overlay */}
         <div className="absolute top-2 right-3 flex items-center gap-2 bg-white/90 backdrop-blur px-2.5 py-1 rounded-full text-xs font-semibold shadow-xs border border-slate-200">
-          {isRecording ? (
+          {isAcquiring ? (
+            <>
+              <Loader2 className="w-3.5 h-3.5 text-primary animate-spin" />
+              <span className="text-primary font-medium">Đang xin quyền micro...</span>
+            </>
+          ) : isRecording ? (
             <>
               <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
               <span className="text-rose-600">Đang thu: {formatSecs(recordDuration)}</span>
@@ -326,11 +357,20 @@ export function AudioVisualizer({
             variant="default"
             size="lg"
             onClick={startRecording}
-            disabled={disabled || isRecording}
+            disabled={disabled || isRecording || isAcquiring}
             className="bg-primary hover:bg-primary-hover gap-2"
           >
-            <Mic className="w-5 h-5" />
-            <span>{hasRecorded ? "Thu âm lại" : "Bắt đầu thu âm"}</span>
+            {isAcquiring ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                <span>Đang kết nối Micro...</span>
+              </>
+            ) : (
+              <>
+                <Mic className="w-5 h-5" />
+                <span>{hasRecorded ? "Thu âm lại" : "Bắt đầu thu âm"}</span>
+              </>
+            )}
           </Button>
         ) : (
           <Button
@@ -345,7 +385,7 @@ export function AudioVisualizer({
           </Button>
         )}
 
-        {(hasRecorded || isRecording) && (
+        {(hasRecorded || isRecording || isAcquiring) && (
           <Button
             type="button"
             variant="outline"

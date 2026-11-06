@@ -29,6 +29,9 @@ let mockStats = {
   nextHeartAt: null as string | null,
 };
 
+let lastReviewTimestamp: number | null = null;
+const completedLessonIds = new Set<string>(["lesson_gen_1", "lesson_gen_2"]);
+
 let mockCurrentUser: User = {
   id: "usr_demo_01",
   name: "Trần Anh Tuấn",
@@ -257,10 +260,10 @@ interface PlacementSession {
 
 let activePlacementSession: PlacementSession | null = null;
 
-// Mock Courses
+// Mock Courses matching canonical backend seed IDs: general, toeic, ielts
 const mockCourses: Course[] = [
   {
-    id: "course_general",
+    id: "general",
     title: "Tiếng Anh Giao Tiếp Thực Chiến",
     track: "general",
     cefr: "B1",
@@ -269,16 +272,16 @@ const mockCourses: Course[] = [
     completedCount: 2,
   },
   {
-    id: "course_toeic",
+    id: "toeic",
     title: "Chinh Phục TOEIC 750+ Cấp Tốc",
     track: "toeic",
     cefr: "B2",
     description: "Chiến thuật xử lý bẫy Part 5, 6, 7 và tăng tốc độ đọc hiểu văn bản thương mại.",
     lessonCount: 8,
-    completedCount: 1,
+    completedCount: 0,
   },
   {
-    id: "course_ielts",
+    id: "ielts",
     title: "IELTS Academic Writing & Speaking",
     track: "ielts",
     cefr: "C1",
@@ -377,27 +380,6 @@ const mockLessonsData: Record<string, LessonDetail> = {
       },
     ],
   },
-  "lesson_gen_review": {
-    id: "lesson_gen_review",
-    title: "Bài ôn tập: Củng cố từ vựng & cấu trúc",
-    questions: [
-      {
-        id: "q_rev_1",
-        type: "mcq",
-        prompt: "Từ nào đồng nghĩa với 'finalize' trong ngữ cảnh hoàn tất dự án?",
-        options: ["complete", "commence", "postpone", "discard"],
-      },
-      {
-        id: "q_rev_2",
-        type: "matching",
-        prompt: "Ghép lại các từ vựng đã học:",
-        pairs: {
-          "Colleague": "Đồng nghiệp",
-          "Deadline": "Hạn chót",
-        },
-      },
-    ],
-  },
 };
 
 let mockAdminQuestions = [
@@ -455,17 +437,26 @@ export class MockApiService implements IApiService {
 
   async getCourses(): Promise<{ courses: Course[] }> {
     await new Promise((r) => setTimeout(r, 300));
-    return { courses: mockCourses };
+    return {
+      courses: mockCourses.map((c) => ({
+        ...c,
+        completedCount: c.id === "general" ? completedLessonIds.size : 0,
+      })),
+    };
   }
 
   async getCourse(id: string): Promise<CourseDetail> {
     await new Promise((r) => setTimeout(r, 300));
     const course = mockCourses.find((c) => c.id === id) || mockCourses[0];
+    const isCompleted1 = completedLessonIds.has("lesson_gen_1");
+    const isCompleted2 = completedLessonIds.has("lesson_gen_2");
+    const isCompleted3 = completedLessonIds.has("lesson_gen_3");
+
     const lessons = [
-      { id: "lesson_gen_1", title: "Bài 1: Giao tiếp tại công sở & Chào hỏi", order: 1, type: "micro", locked: false, completed: true },
-      { id: "lesson_gen_2", title: "Bài 2: Thuyết trình ý tưởng & Thảo luận", order: 2, type: "micro", locked: false, completed: true },
-      { id: "lesson_gen_3", title: "Bài 3: Xử lý email khách hàng phàn nàn", order: 3, type: "micro", locked: false, completed: false },
-      { id: "lesson_gen_4", title: "Bài 4: Đàm phán giá cả và hợp đồng", order: 4, type: "micro", locked: true, completed: false },
+      { id: "lesson_gen_1", title: "Bài 1: Giao tiếp tại công sở & Chào hỏi", order: 1, type: "micro", locked: false, completed: isCompleted1 },
+      { id: "lesson_gen_2", title: "Bài 2: Thuyết trình ý tưởng & Thảo luận", order: 2, type: "micro", locked: !isCompleted1, completed: isCompleted2 },
+      { id: "lesson_gen_3", title: "Bài 3: Xử lý email khách hàng phàn nàn", order: 3, type: "micro", locked: !isCompleted2, completed: isCompleted3 },
+      { id: "lesson_gen_4", title: "Bài 4: Đàm phán giá cả và hợp đồng", order: 4, type: "micro", locked: !isCompleted3, completed: false },
       { id: "lesson_gen_5", title: "Bài 5: Báo cáo số liệu tài chính quý", order: 5, type: "micro", locked: true, completed: false },
       { id: "lesson_gen_6", title: "Bài 6: Tổng kết & Ôn luyện kỹ năng tổng thể", order: 6, type: "review", locked: true, completed: false },
     ];
@@ -479,20 +470,22 @@ export class MockApiService implements IApiService {
   }
 
   async submitAnswer(
-    _lessonId: string,
+    lessonId: string,
     payload: LessonAnswerPayload
   ): Promise<LessonAnswerResponse> {
     await new Promise((r) => setTimeout(r, 300));
 
-    // Check hearts: if 0, throw 409 HEARTS_EMPTY according to contract
-    if (mockStats.hearts <= 0) {
+    // In backend server.js line 109-110:
+    // If user has 0 hearts, answer is rejected with 409 HEARTS_EMPTY UNLESS this is a review session on a completed lesson!
+    const isReview = completedLessonIds.has(lessonId);
+    if (mockStats.hearts <= 0 && !isReview) {
       const err = new Error("Hết tim! Vui lòng ôn tập để hồi tim trước khi tiếp tục bài học.");
       (err as any).response = {
         status: 409,
         data: {
           error: {
             code: "HEARTS_EMPTY",
-            message: "Bạn đã hết tim. Hãy hoàn thành bài ôn tập để nạp lại năng lượng!",
+            message: "Bạn đã hết tim. Hãy hoàn thành bài ôn tập trên bài đã học để nạp lại năng lượng!",
           },
         },
       };
@@ -508,8 +501,8 @@ export class MockApiService implements IApiService {
       explanation = isCorrect
         ? "Chính xác! 'It is a pleasure to make your acquaintance' là cách chào trang trọng và lịch sự nhất trong môi trường kinh doanh."
         : "Chưa đúng. 'It is a pleasure to make your acquaintance' là mẫu câu chuẩn mực nhất khi gặp đối tác kinh doanh.";
-    } else if (payload.questionId === "q_mcq_2" || payload.questionId === "q_rev_1") {
-      isCorrect = payload.answer === "Moving on to our next key finding..." || payload.answer === "complete";
+    } else if (payload.questionId === "q_mcq_2") {
+      isCorrect = payload.answer === "Moving on to our next key finding...";
       explanation = isCorrect ? "Rất chính xác!" : "Đáp án chưa đúng. Vui lòng thử lại.";
     } else if (payload.questionId === "q_order_1" || payload.questionId === "q_scramble_1") {
       const target = "Would you be available for a brief call?";
@@ -525,7 +518,7 @@ export class MockApiService implements IApiService {
       explanation = isCorrect
         ? "Chính xác! Cấu trúc 'lies in' (nằm ở chỗ) kết hợp danh từ rất tự nhiên."
         : `Thứ tự đúng: '${target}'`;
-    } else if (payload.questionId === "q_match_1" || payload.questionId === "q_match_2" || payload.questionId === "q_rev_2") {
+    } else if (payload.questionId === "q_match_1" || payload.questionId === "q_match_2") {
       isCorrect = true;
       explanation = "Xuất sắc! Bạn đã ghép chính xác tất cả các cặp từ vựng.";
     } else if (payload.questionId === "q_fill_1") {
@@ -542,7 +535,7 @@ export class MockApiService implements IApiService {
         : "Từ cần điền là 'finalize' (động từ: hoàn thiện, chốt lại).";
     }
 
-    if (!isCorrect) {
+    if (!isCorrect && !isReview) {
       mockStats.hearts = Math.max(0, mockStats.hearts - 1);
     }
 
@@ -553,14 +546,73 @@ export class MockApiService implements IApiService {
     };
   }
 
-  async completeLesson(_lessonId: string): Promise<LessonCompleteResponse> {
+  // Idempotent lesson completion matching backend-core server.js lines 117-133:
+  // If already completed: xpAwarded = 0, no XP farmed!
+  // If first time: xpAwarded = 30, unlocks next lesson.
+  async completeLesson(lessonId: string): Promise<LessonCompleteResponse> {
     await new Promise((r) => setTimeout(r, 400));
-    mockStats.xp += 50;
-    mockStats.weeklyXp += 50;
+
+    let xpAwarded = 0;
+    if (!completedLessonIds.has(lessonId)) {
+      completedLessonIds.add(lessonId);
+      xpAwarded = 30; // Backend awards 30 XP
+      mockStats.xp += xpAwarded;
+      mockStats.weeklyXp += xpAwarded;
+    }
+
+    // Determine next unlocked lesson
+    let unlockedLessonId: string | null = null;
+    if (lessonId === "lesson_gen_1") unlockedLessonId = "lesson_gen_2";
+    else if (lessonId === "lesson_gen_2") unlockedLessonId = "lesson_gen_3";
+    else if (lessonId === "lesson_gen_3") unlockedLessonId = "lesson_gen_4";
+
     return {
       completed: true,
-      xpAwarded: 50,
-      unlockedLessonId: "lesson_gen_4",
+      xpAwarded,
+      unlockedLessonId,
+      stats: { ...mockStats },
+    };
+  }
+
+  // Review completion matching backend-core server.js lines 134-149:
+  // Requires: completed lesson, 30-min cooldown, +1 heart, 0 XP awarded!
+  async completeReview(lessonId: string): Promise<ReviewCompleteResponse> {
+    await new Promise((r) => setTimeout(r, 400));
+
+    if (!completedLessonIds.has(lessonId)) {
+      const err = new Error("Chỉ có thể ôn tập bài học đã hoàn thành.");
+      (err as any).response = {
+        status: 403,
+        data: { error: { code: "REVIEW_LOCKED", message: "Chỉ ôn tập bài đã hoàn thành." } },
+      };
+      throw err;
+    }
+
+    const now = Date.now();
+    if (lastReviewTimestamp && now - lastReviewTimestamp < 1800000) {
+      const err = new Error("Mỗi 30 phút chỉ nhận tim ôn tập một lần.");
+      (err as any).response = {
+        status: 429,
+        data: { error: { code: "REVIEW_COOLDOWN", message: "Mỗi 30 phút chỉ nhận tim ôn tập một lần." } },
+      };
+      throw err;
+    }
+
+    if (mockStats.hearts >= 5) {
+      const err = new Error("Bạn đã đủ tim (5/5).");
+      (err as any).response = {
+        status: 409,
+        data: { error: { code: "HEARTS_FULL", message: "Bạn đã đủ tim." } },
+      };
+      throw err;
+    }
+
+    lastReviewTimestamp = now;
+    mockStats.hearts = Math.min(5, mockStats.hearts + 1);
+    // Notice: NO XP awarded on review, matching real backend!
+
+    return {
+      heartsRestored: 1,
       stats: { ...mockStats },
     };
   }
@@ -710,20 +762,6 @@ export class MockApiService implements IApiService {
         { rank: 7, userId: "u_7", name: "Hoàng Gia Huy", xp: 180 },
       ],
       currentUserRank: 4,
-    };
-  }
-
-  async completeReview(_lessonId: string): Promise<ReviewCompleteResponse> {
-    await new Promise((r) => setTimeout(r, 400));
-    if (mockStats.hearts >= 5) {
-      throw new Error("Bạn đã đủ tim (5/5).");
-    }
-    mockStats.hearts = Math.min(5, mockStats.hearts + 1);
-    mockStats.xp += 20;
-    mockStats.weeklyXp += 20;
-    return {
-      heartsRestored: 1,
-      stats: { ...mockStats },
     };
   }
 

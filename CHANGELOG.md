@@ -1,5 +1,11 @@
 # Tiến độ triển khai
 
+## UI-01 review loop 2 outcome
+
+- Codex xác minh TypeScript, 5 kiểm thử chức năng và ảnh demo mobile đã cải thiện.
+- Hai kiểm thử lỗi độc lập vẫn fail: pending token refresh ghi lại token sau logout; mock review thưởng tim khi chưa trả lời câu hỏi ôn mới. Không chấp nhận báo cáo hoàn tất.
+- Đã dùng đủ 2 lượt sửa cho các vấn đề này; dừng vòng lặp Antigravity và yêu cầu người dùng quyết định hướng xử lý. Không đổi model hoặc chạy vòng thứ ba. Chưa đóng UI-01/QA và chưa push.
+
 ## UI-01 review loop 1 outcome
 
 - Scope hợp lệ; TypeScript độc lập qua. Mobile screenshot không tràn ngang nhưng chỉ chụp anonymous/live error, chưa có bằng chứng demo dashboard chứa stats/path.

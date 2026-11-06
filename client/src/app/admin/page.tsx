@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { getApiService } from "@/services";
 import { useAuthStore } from "@/lib/store/auth-store";
@@ -30,8 +31,18 @@ import {
   FileCheck,
 } from "lucide-react";
 
-export default function AdminPage() {
-  const { user, demoMode, loginDemo } = useAuthStore();
+function AdminContent() {
+  const { user, demoMode, setDemoMode, loginDemo } = useAuthStore();
+  const searchParams = useSearchParams();
+  const isDemoAdminParam = searchParams?.get("demo") === "admin";
+
+  useEffect(() => {
+    if (isDemoAdminParam && (!demoMode || user?.role !== "admin")) {
+      setDemoMode(true);
+      loginDemo("admin");
+    }
+  }, [isDemoAdminParam, demoMode, user?.role, setDemoMode, loginDemo]);
+
   const isAdmin = user?.role === "admin";
 
   const [activeTab, setActiveTab] = useState<"overview" | "courses" | "questions">("overview");
@@ -55,6 +66,7 @@ export default function AdminPage() {
   const [questionOptions, setQuestionOptions] = useState("");
   const [questionTokens, setQuestionTokens] = useState("");
   const [questionPairs, setQuestionPairs] = useState("");
+  const [questionAudioText, setQuestionAudioText] = useState("");
   const [questionAnswer, setQuestionAnswer] = useState("");
   const [questionExplanation, setQuestionExplanation] = useState("");
   const [questionPlacement, setQuestionPlacement] = useState(false);
@@ -167,6 +179,7 @@ export default function AdminPage() {
     setQuestionOptions("Option A, Option B, Option C, Option D");
     setQuestionTokens("");
     setQuestionPairs("");
+    setQuestionAudioText("");
     setQuestionAnswer("Option A");
     setQuestionExplanation("Giải thích lý do chọn phương án...");
     setQuestionPlacement(true);
@@ -184,6 +197,7 @@ export default function AdminPage() {
     setQuestionPairs(
       q.pairs ? (typeof q.pairs === "string" ? q.pairs : JSON.stringify(q.pairs)) : ""
     );
+    setQuestionAudioText(q.audioText || "");
     setQuestionAnswer(typeof q.answer === "string" ? q.answer : JSON.stringify(q.answer || ""));
     setQuestionExplanation(q.explanation || "");
     setQuestionPlacement(!!q.placement);
@@ -193,31 +207,113 @@ export default function AdminPage() {
 
   const handleSaveQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!questionPrompt.trim()) return;
     setActionError(null);
 
-    let parsedOptions = questionOptions.split(",").map((s) => s.trim()).filter(Boolean);
-    let parsedTokens = questionTokens.split(",").map((s) => s.trim()).filter(Boolean);
-    let parsedPairs: any = undefined;
-    if (questionPairs.trim()) {
-      try {
-        parsedPairs = JSON.parse(questionPairs);
-      } catch {
-        parsedPairs = undefined;
-      }
+    if (!questionPrompt.trim()) {
+      setActionError("Nội dung câu hỏi (Prompt) không được để trống.");
+      return;
+    }
+    if (!questionExplanation.trim()) {
+      setActionError("Giải thích chi tiết (Explanation) không được để trống.");
+      return;
     }
 
     const payload: any = {
       type: questionType,
       level: Number(questionLevel),
       prompt: questionPrompt.trim(),
-      answer: questionAnswer.trim(),
       explanation: questionExplanation.trim(),
       placement: questionPlacement,
     };
-    if (parsedOptions.length > 0) payload.options = parsedOptions;
-    if (parsedTokens.length > 0) payload.tokens = parsedTokens;
-    if (parsedPairs) payload.pairs = parsedPairs;
+
+    // Type-specific parsing and validation
+    if (questionType === "mcq") {
+      const parsedOptions = questionOptions.split(",").map((s) => s.trim()).filter(Boolean);
+      if (parsedOptions.length < 2) {
+        setActionError("Câu hỏi trắc nghiệm cần tối thiểu 2 phương án lựa chọn phân cách bởi dấu phẩy.");
+        return;
+      }
+      const ans = questionAnswer.trim();
+      if (!ans) {
+        setActionError("Vui lòng nhập đáp án chuẩn cho câu hỏi.");
+        return;
+      }
+      if (!parsedOptions.includes(ans)) {
+        setActionError(`Đáp án chuẩn "${ans}" phải trùng khớp với một trong các lựa chọn đã nhập (${parsedOptions.join(", ")}).`);
+        return;
+      }
+      payload.options = parsedOptions;
+      payload.answer = ans;
+    } else if (questionType === "order") {
+      const parsedTokens = questionTokens.split(",").map((s) => s.trim()).filter(Boolean);
+      if (parsedTokens.length < 2) {
+        setActionError("Dạng sắp xếp câu cần tối thiểu 2 từ vựng (tokens) phân cách bởi dấu phẩy.");
+        return;
+      }
+      payload.tokens = parsedTokens;
+      payload.answer = questionAnswer.trim() || parsedTokens.join(" ");
+    } else if (questionType === "matching") {
+      // Must validate JSON object for pairs and answer
+      if (!questionPairs.trim()) {
+        setActionError("Vui lòng nhập các cặp từ nối (Pairs) dạng JSON Object.");
+        return;
+      }
+      let parsedPairsObj: Record<string, string>;
+      try {
+        parsedPairsObj = JSON.parse(questionPairs);
+        if (typeof parsedPairsObj !== "object" || Array.isArray(parsedPairsObj) || parsedPairsObj === null) {
+          throw new Error();
+        }
+        if (Object.keys(parsedPairsObj).length === 0) {
+          setActionError("Cặp từ nối (Pairs) cần có ít nhất 1 cặp key-value.");
+          return;
+        }
+      } catch {
+        setActionError('Định dạng Cặp từ nối (Pairs) không hợp lệ. Phải là JSON Object, ví dụ: {"Colleague": "Đồng nghiệp", "Deadline": "Hạn chót"}');
+        return;
+      }
+
+      let parsedAnswerObj: Record<string, string>;
+      if (!questionAnswer.trim()) {
+        parsedAnswerObj = parsedPairsObj;
+      } else {
+        try {
+          parsedAnswerObj = JSON.parse(questionAnswer);
+          if (typeof parsedAnswerObj !== "object" || Array.isArray(parsedAnswerObj) || parsedAnswerObj === null) {
+            throw new Error();
+          }
+        } catch {
+          setActionError('Đáp án cho câu hỏi Matching phải là đối tượng JSON map các cặp từ tương ứng, ví dụ: {"Colleague": "Đồng nghiệp"}');
+          return;
+        }
+      }
+
+      payload.pairs = parsedPairsObj;
+      payload.answer = parsedAnswerObj; // Crucial: submit object map, not string!
+    } else if (questionType === "listening") {
+      if (!questionAudioText.trim()) {
+        setActionError("Câu hỏi nghe cần có đoạn văn bản phát âm (Audio Text).");
+        return;
+      }
+      if (!questionAnswer.trim()) {
+        setActionError("Vui lòng nhập từ khóa cần điền của câu hỏi nghe.");
+        return;
+      }
+      payload.audioText = questionAudioText.trim();
+      payload.answer = questionAnswer.trim();
+      if (questionOptions.trim()) {
+        payload.options = questionOptions.split(",").map((s) => s.trim()).filter(Boolean);
+      }
+    } else if (questionType === "fill") {
+      if (!questionAnswer.trim()) {
+        setActionError("Vui lòng nhập từ cần điền.");
+        return;
+      }
+      payload.answer = questionAnswer.trim();
+      if (questionOptions.trim()) {
+        payload.options = questionOptions.split(",").map((s) => s.trim()).filter(Boolean);
+      }
+    }
 
     try {
       const api = getApiService();
@@ -791,6 +887,20 @@ export default function AdminPage() {
                 </div>
               )}
 
+              {questionType === "listening" && (
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-700">
+                    Văn bản phát âm mẫu (Audio Text)
+                  </label>
+                  <Input
+                    type="text"
+                    placeholder="We need to finalize the quarterly budget report before Friday."
+                    value={questionAudioText}
+                    onChange={(e) => setQuestionAudioText(e.target.value)}
+                  />
+                </div>
+              )}
+
               {questionType === "matching" && (
                 <div className="space-y-1">
                   <label className="font-semibold text-slate-700">
@@ -800,19 +910,34 @@ export default function AdminPage() {
                     type="text"
                     placeholder='{"Colleague": "Đồng nghiệp", "Deadline": "Hạn chót"}'
                     value={questionPairs}
-                    onChange={(e) => setQuestionPairs(e.target.value)}
+                    onChange={(e) => {
+                      setQuestionPairs(e.target.value);
+                      if (!questionAnswer || questionAnswer === questionPairs) {
+                        setQuestionAnswer(e.target.value);
+                      }
+                    }}
                   />
+                  <p className="text-[10px] text-slate-400">
+                    Nhập đối tượng JSON chứa các cặp từ tiếng Anh và nghĩa tiếng Việt tương ứng.
+                  </p>
                 </div>
               )}
 
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700">Đáp án chuẩn (Answer)</label>
+                <label className="font-semibold text-slate-700">
+                  {questionType === "matching"
+                    ? 'Đáp án chuẩn dạng JSON Map (để trống sẽ tự lấy từ Pairs)'
+                    : 'Đáp án chuẩn (Answer)'}
+                </label>
                 <Input
                   type="text"
-                  placeholder="Đáp án đúng..."
+                  placeholder={
+                    questionType === "matching"
+                      ? '{"Colleague": "Đồng nghiệp", "Deadline": "Hạn chót"}'
+                      : "Đáp án đúng..."
+                  }
                   value={questionAnswer}
                   onChange={(e) => setQuestionAnswer(e.target.value)}
-                  required
                 />
               </div>
 
@@ -859,5 +984,20 @@ export default function AdminPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-muted-foreground flex items-center justify-center min-h-[400px]">
+          <RefreshCw className="w-6 h-6 animate-spin mr-2 text-primary" />
+          <span>Đang tải bảng quản trị...</span>
+        </div>
+      }
+    >
+      <AdminContent />
+    </Suspense>
   );
 }

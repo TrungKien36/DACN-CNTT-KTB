@@ -3,24 +3,29 @@
 import React from "react";
 import Link from "next/link";
 import { Lesson } from "@/lib/types";
-import { Check, Lock, Play, Sparkles } from "lucide-react";
+import { Check, Lock, Play, Sparkles, Heart } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 interface LearningPathProps {
   lessons: Lesson[];
   courseTitle: string;
+  allowReview?: boolean;
 }
 
-export function LearningPath({ lessons, courseTitle }: LearningPathProps) {
+export function LearningPath({
+  lessons,
+  courseTitle,
+  allowReview = false,
+}: LearningPathProps) {
   return (
-    <div className="w-full flex flex-col items-center py-6">
+    <div className="w-full flex flex-col items-center py-6 min-w-0">
       {/* Path Header */}
-      <div className="text-center mb-8">
+      <div className="text-center mb-8 px-2">
         <Badge variant="outline" className="mb-2 bg-white text-primary border-blue-200">
           Lộ trình bài học ngắn (Micro-learning)
         </Badge>
-        <h2 className="text-xl sm:text-2xl font-bold text-slate-900">{courseTitle}</h2>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
+        <h2 className="text-xl sm:text-2xl font-bold text-slate-900 break-words">{courseTitle}</h2>
+        <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-sm mx-auto">
           Mỗi bài học kéo dài 3-5 phút với 4 dạng bài tập phản xạ tương tác
         </p>
       </div>
@@ -43,6 +48,10 @@ export function LearningPath({ lessons, courseTitle }: LearningPathProps) {
               ? "-translate-x-4 sm:-translate-x-8"
               : "translate-x-0";
 
+          const lessonUrl = isCompleted && allowReview
+            ? `/lesson/${lesson.id}?mode=review`
+            : `/lesson/${lesson.id}`;
+
           return (
             <div
               key={lesson.id}
@@ -55,6 +64,13 @@ export function LearningPath({ lessons, courseTitle }: LearningPathProps) {
                 </div>
               )}
 
+              {isCompleted && allowReview && (
+                <div className="mb-1 bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs flex items-center gap-1">
+                  <Heart className="w-2.5 h-2.5 fill-rose-500 text-rose-500" />
+                  <span>ÔN TẬP HỒI TIM</span>
+                </div>
+              )}
+
               {isLocked ? (
                 <div
                   className="w-16 h-16 rounded-full bg-slate-200 border-4 border-slate-300 flex items-center justify-center text-slate-400 shadow-sm cursor-not-allowed"
@@ -64,13 +80,17 @@ export function LearningPath({ lessons, courseTitle }: LearningPathProps) {
                 </div>
               ) : (
                 <Link
-                  href={`/lesson/${lesson.id}`}
+                  href={lessonUrl}
                   className={`w-16 h-16 rounded-full flex items-center justify-center shadow-lg transition-transform hover:scale-105 active:scale-95 cursor-pointer border-4 ${
                     isCompleted
                       ? "bg-emerald-500 border-emerald-300 text-white"
                       : "bg-primary border-blue-300 text-white animate-pulse"
                   }`}
-                  title={lesson.title}
+                  title={
+                    isCompleted && allowReview
+                      ? `Ôn tập ${lesson.title} để hồi +1 tim`
+                      : lesson.title
+                  }
                 >
                   {isCompleted ? (
                     <Check className="w-8 h-8 stroke-[3]" />
@@ -88,8 +108,12 @@ export function LearningPath({ lessons, courseTitle }: LearningPathProps) {
                 >
                   {lesson.title}
                 </h4>
-                <span className="text-[10px] text-slate-500">
-                  {lesson.type === "review" ? "Bài ôn tập hồi tim" : `Chặng ${lesson.order}`}
+                <span className="text-[10px] text-slate-500 block">
+                  {isCompleted && allowReview
+                    ? "Chạm để ôn tập hồi tim (+1 tim)"
+                    : isCompleted
+                    ? "Đã hoàn thành"
+                    : `Chặng ${lesson.order}`}
                 </span>
               </div>
             </div>

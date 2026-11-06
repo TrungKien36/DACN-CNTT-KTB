@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { getApiService } from "@/services";
 import { useAuthStore } from "@/lib/store/auth-store";
@@ -20,11 +21,27 @@ import {
   ArrowRight,
   Target,
   Trophy,
+  LogIn,
+  PlayCircle,
+  Heart,
+  ShieldCheck,
 } from "lucide-react";
 
-export default function DashboardPage() {
-  const { user, demoMode } = useAuthStore();
-  const [selectedCourseId, setSelectedCourseId] = useState<string>("course_general");
+function DashboardContent() {
+  const { user, demoMode, setDemoMode, loginDemo } = useAuthStore();
+  const searchParams = useSearchParams();
+  const isPickReview = searchParams?.get("pickReview") === "true";
+  const isDemoParam = searchParams?.get("demo") === "true" || searchParams?.get("demo") === "1";
+
+  // Auto opt-in demo if requested via query param (e.g. from demo shortcuts or test runners)
+  useEffect(() => {
+    if (isDemoParam && !demoMode) {
+      setDemoMode(true);
+    }
+  }, [isDemoParam, demoMode, setDemoMode]);
+
+  // Dynamic selection initialized from fetched course list, never hardcoded
+  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
 
   // Fetch courses list
   const {
@@ -37,7 +54,22 @@ export default function DashboardPage() {
     queryFn: () => getApiService().getCourses(),
   });
 
-  // Fetch selected course detail with lessons
+  const courses = coursesData?.courses || [];
+
+  // Reset or initialize course selection when course list or demo mode/user changes
+  useEffect(() => {
+    if (courses.length > 0) {
+      const isValid = selectedCourseId && courses.some((c) => c.id === selectedCourseId);
+      if (!isValid) {
+        // Choose the first accessible course
+        setSelectedCourseId(courses[0].id);
+      }
+    } else {
+      setSelectedCourseId(null);
+    }
+  }, [courses, selectedCourseId, demoMode, user]);
+
+  // Fetch selected course detail with lessons (disabled until a valid course ID exists)
   const {
     data: courseDetail,
     isLoading: isDetailLoading,
@@ -45,38 +77,104 @@ export default function DashboardPage() {
     refetch: refetchDetail,
   } = useQuery({
     queryKey: ["course-detail", selectedCourseId, demoMode],
-    queryFn: () => getApiService().getCourse(selectedCourseId),
+    queryFn: () => (selectedCourseId ? getApiService().getCourse(selectedCourseId) : Promise.reject()),
     enabled: !!selectedCourseId,
   });
 
-  const courses = coursesData?.courses || [];
+  const isAuthenticated = !!user;
+  const hearts = user?.stats?.hearts ?? 5;
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-4 py-6 sm:py-8 space-y-6 sm:space-y-8 min-w-0">
-      {/* Welcome & Adaptive Test Banner */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-4 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm min-w-0">
-        <div className="space-y-1 min-w-0 w-full md:w-auto">
-          <h1 className="text-lg sm:text-2xl font-bold text-slate-900 break-words">
-            Chào {user?.name || "Bạn"}, sẵn sàng chinh phục mục tiêu!
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-600 break-words">
-            Duy trì chuỗi học tập <strong>{user?.stats?.streak || 5} ngày</strong> liên tiếp để giữ vững ngọn lửa phong độ.
-          </p>
+      {/* 1. ANONYMOUS DASHBOARD BANNER */}
+      {!isAuthenticated ? (
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 shadow-sm min-w-0">
+          <div className="space-y-1.5 min-w-0 w-full md:w-auto">
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="bg-white text-primary border-blue-200 text-xs">
+                Chưa đăng nhập
+              </Badge>
+              <span className="text-xs text-slate-500">Khám phá lộ trình học tập</span>
+            </div>
+            <h1 className="text-lg sm:text-2xl font-bold text-slate-900 break-words">
+              Chào mừng bạn đến với KTB English!
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-600 max-w-xl break-words">
+              Đăng nhập hoặc Bật Chế độ Demo để lưu tiến độ Streak, số tim năng lượng, tích lũy XP và làm bài kiểm tra thích ứng CAT 12 câu.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto shrink-0">
+            <Button
+              size="default"
+              className="bg-primary hover:bg-primary-hover shadow-sm gap-2 font-medium w-full sm:w-auto"
+              onClick={() => loginDemo("student")}
+            >
+              <PlayCircle className="w-4 h-4 shrink-0" />
+              <span>Bật Demo Học viên (1-Click)</span>
+            </Button>
+            <Link href="/auth/login" className="w-full sm:w-auto">
+              <Button variant="outline" size="default" className="w-full sm:w-auto gap-2 bg-white border-slate-300">
+                <LogIn className="w-4 h-4 shrink-0" />
+                <span>Đăng nhập</span>
+              </Button>
+            </Link>
+          </div>
         </div>
+      ) : (
+        /* 2. AUTHENTICATED USER BANNER */
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-4 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm min-w-0">
+          <div className="space-y-1 min-w-0 w-full md:w-auto">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+                {demoMode ? "Chế độ Demo" : "Học viên KTB"}
+              </span>
+            </div>
+            <h1 className="text-lg sm:text-2xl font-bold text-slate-900 break-words">
+              Chào {user.name}, sẵn sàng chinh phục mục tiêu!
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-600 break-words">
+              {user.stats ? (
+                <>
+                  Duy trì chuỗi học tập <strong>{user.stats.streak} ngày</strong> liên tiếp để giữ vững ngọn lửa phong độ.
+                </>
+              ) : (
+                <>Bắt đầu bài học ngay hôm nay để tích lũy điểm kinh nghiệm XP.</>
+              )}
+            </p>
+          </div>
 
-        <Link href="/placement" className="shrink-0 w-full md:w-auto min-w-0">
-          <Button
-            size="default"
-            variant="default"
-            className="w-full md:w-auto bg-primary hover:bg-primary-hover shadow-sm gap-2 font-medium"
-          >
-            <FileCheck2 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-            <span className="truncate">Test Thích Ứng (CAT 12 câu)</span>
-          </Button>
-        </Link>
-      </div>
+          <Link href="/placement" className="shrink-0 w-full md:w-auto min-w-0">
+            <Button
+              size="default"
+              variant="default"
+              className="w-full md:w-auto bg-primary hover:bg-primary-hover shadow-sm gap-2 font-medium"
+            >
+              <FileCheck2 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+              <span className="truncate">Test Thích Ứng (CAT 12 câu)</span>
+            </Button>
+          </Link>
+        </div>
+      )}
 
-      {/* Main Grid: Track Selection & Learning Path + Daily Quests Sidebar */}
+      {/* Review Banner if user has lost hearts */}
+      {isAuthenticated && (isPickReview || hearts < 5) && (
+        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs sm:text-sm">
+          <div className="flex items-center gap-2.5">
+            <Heart className="w-5 h-5 fill-rose-500 text-rose-500 shrink-0" />
+            <div>
+              <span className="font-bold block">
+                Số tim hiện tại: {hearts}/5 tim.
+              </span>
+              <span className="text-rose-700 text-xs">
+                Để hồi tim (+1 tim), hãy chọn bất kỳ bài học nào đã hoàn thành bên dưới để ôn tập và trả lời đúng tất cả câu hỏi.
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Main Grid: Track Selection & Learning Path + Sidebar */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-start min-w-0">
         {/* Left Column: Track Switcher & Learning Path (2 cols on desktop) */}
         <div className="lg:col-span-2 space-y-6 min-w-0">
@@ -103,6 +201,10 @@ export default function DashboardPage() {
                   <RefreshCw className="w-3.5 h-3.5 mr-1" />
                   Thử lại
                 </Button>
+              </div>
+            ) : courses.length === 0 ? (
+              <div className="p-6 bg-white rounded-xl border border-slate-200 text-center text-xs text-slate-400">
+                Chưa có khóa học nào.
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 min-w-0">
@@ -149,7 +251,11 @@ export default function DashboardPage() {
           {/* Interactive Learning Path Map */}
           <Card className="border-slate-200 shadow-sm bg-white overflow-hidden min-w-0">
             <CardContent className="p-3 sm:p-6 min-w-0">
-              {isDetailLoading ? (
+              {!selectedCourseId ? (
+                <div className="py-16 text-center text-slate-400 text-xs">
+                  Vui lòng chọn một khóa học phía trên để xem các chặng bài học.
+                </div>
+              ) : isDetailLoading ? (
                 <div className="py-20 flex flex-col items-center justify-center gap-3">
                   <RefreshCw className="w-8 h-8 text-primary animate-spin" />
                   <span className="text-sm text-slate-500">Đang tải chặng học...</span>
@@ -168,6 +274,7 @@ export default function DashboardPage() {
                 <LearningPath
                   lessons={courseDetail.lessons}
                   courseTitle={courseDetail.course.title}
+                  allowReview={isAuthenticated && hearts < 5}
                 />
               ) : (
                 <div className="py-12 text-center text-slate-400 text-sm">
@@ -178,60 +285,105 @@ export default function DashboardPage() {
           </Card>
         </div>
 
-        {/* Right Column: Daily Quests & Side Practice Tools */}
+        {/* Right Column: Quests or Platform Overview for Anonymous */}
         <div className="space-y-6">
-          {/* Daily Quests Card */}
-          <Card className="border-slate-200 shadow-sm bg-white">
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
+          {isAuthenticated ? (
+            /* Daily Quests Card for Authenticated */
+            <Card className="border-slate-200 shadow-sm bg-white">
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-900">
+                    <Target className="w-5 h-5 text-amber-500" />
+                    <span>Nhiệm vụ hàng ngày</span>
+                  </CardTitle>
+                  <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-700 border-amber-200">
+                    +45 XP tối đa
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <div>
+                      <span className="font-semibold text-slate-800 block">Hoàn thành 1 bài Micro-learning</span>
+                      <span className="text-slate-400 text-[11px]">+30 XP</span>
+                    </div>
+                  </div>
+                  <Badge variant="success" className="text-[10px]">Đạt</Badge>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <div>
+                      <span className="font-semibold text-slate-800 block">Giữ chuỗi Streak liên tục</span>
+                      <span className="text-slate-400 text-[11px]">+10 XP</span>
+                    </div>
+                  </div>
+                  <Badge variant="success" className="text-[10px]">
+                    {user?.stats?.streak ?? 1} ngày
+                  </Badge>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-4 h-4 rounded-full border border-slate-300 shrink-0" />
+                    <div>
+                      <span className="font-semibold text-slate-800 block">Luyện phát âm với AI Speaking</span>
+                      <span className="text-slate-400 text-[11px]">+15 XP</span>
+                    </div>
+                  </div>
+                  <Link href="/coach/speaking">
+                    <Button size="sm" variant="outline" className="h-6 text-[10px] px-2">
+                      Luyện ngay
+                    </Button>
+                  </Link>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            /* Platform Overview Card for Anonymous */
+            <Card className="border-slate-200 shadow-sm bg-white">
+              <CardHeader className="pb-3">
                 <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-900">
-                  <Target className="w-5 h-5 text-amber-500" />
-                  <span>Nhiệm vụ hàng ngày</span>
+                  <Sparkles className="w-5 h-5 text-primary" />
+                  <span>Cơ chế Game hóa KTB</span>
                 </CardTitle>
-                <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-700 border-amber-200">
-                  +45 XP tối đa
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <div>
-                    <span className="font-semibold text-slate-800 block">Hoàn thành 1 bài Micro-learning</span>
-                    <span className="text-slate-400 text-[11px]">+20 XP</span>
+              </CardHeader>
+              <CardContent className="space-y-3 text-xs text-slate-600">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                  <div className="flex items-center gap-1.5 font-bold text-amber-700">
+                    <Flame className="w-4 h-4 fill-amber-500 text-amber-500" />
+                    <span>Chuỗi ngày học liên tục (Streak)</span>
                   </div>
+                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                    Học mỗi ngày để giữ ngọn lửa phong độ. Hệ thống lưu vết chuỗi liên tục trên Redis tốc độ cao.
+                  </p>
                 </div>
-                <Badge variant="success" className="text-[10px]">1/1</Badge>
-              </div>
 
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <div>
-                    <span className="font-semibold text-slate-800 block">Giữ chuỗi Streak liên tục</span>
-                    <span className="text-slate-400 text-[11px]">+10 XP</span>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                  <div className="flex items-center gap-1.5 font-bold text-rose-700">
+                    <Heart className="w-4 h-4 fill-rose-500 text-rose-500" />
+                    <span>5 Tim Năng Lượng & Ôn tập hồi tim</span>
                   </div>
+                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                    Mỗi câu sai trừ 1 tim. Tim tự hồi 1 tim mỗi 30 phút hoặc hồi tức thì khi làm đúng bài ôn tập.
+                  </p>
                 </div>
-                <Badge variant="success" className="text-[10px]">5 ngày</Badge>
-              </div>
 
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-4 h-4 rounded-full border border-slate-300 shrink-0" />
-                  <div>
-                    <span className="font-semibold text-slate-800 block">Luyện phát âm với AI Speaking</span>
-                    <span className="text-slate-400 text-[11px]">+15 XP</span>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                  <div className="flex items-center gap-1.5 font-bold text-blue-700">
+                    <Trophy className="w-4 h-4 text-blue-600" />
+                    <span>Bảng Xếp Hạng XP Đua Top Tuần</span>
                   </div>
+                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                    Cạnh tranh vị trí Top 3 giải đấu tuần cùng học viên trên toàn hệ thống.
+                  </p>
                 </div>
-                <Link href="/coach/speaking">
-                  <Button size="sm" variant="outline" className="h-6 text-[10px] px-2">
-                    Luyện ngay
-                  </Button>
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          )}
 
           {/* AI Coach Quick Navigation */}
           <Card className="border-slate-200 shadow-sm bg-white">
@@ -284,7 +436,13 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent className="space-y-2">
               <p className="text-xs text-slate-500">
-                Bạn đang đứng hạng <strong>#4</strong> với <strong>{user?.stats?.weeklyXp || 310} XP</strong> tuần này.
+                {isAuthenticated ? (
+                  <>
+                    Bạn đang tích lũy <strong>{user?.stats?.weeklyXp ?? 0} XP</strong> tuần này.
+                  </>
+                ) : (
+                  <>Tham gia học tập để ghi danh vào bảng xếp hạng kinh nghiệm tuần.</>
+                )}
               </p>
               <Link href="/leaderboard">
                 <Button variant="outline" size="sm" className="w-full text-xs mt-2">
@@ -296,5 +454,20 @@ export default function DashboardPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-muted-foreground flex items-center justify-center min-h-[400px]">
+          <RefreshCw className="w-6 h-6 animate-spin mr-2" />
+          <span>Đang tải lộ trình học...</span>
+        </div>
+      }
+    >
+      <DashboardContent />
+    </Suspense>
   );
 }
