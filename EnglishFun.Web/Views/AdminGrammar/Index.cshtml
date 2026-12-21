@@ -1,0 +1,118 @@
+@model AdminGrammarListModel
+@{
+    ViewData["Title"] = "Quản lý ngữ pháp";
+}
+
+<div class="portal-breadcrumb-bar">
+    <a asp-controller="Admin" asp-action="Index">← Quay lại trung tâm quản trị</a>
+</div>
+
+<div class="portal-page-header">
+    <div class="header-with-action">
+        <div>
+            <span class="eyebrow-tag">QUẢN TRỊ NỘI DUNG · HỌC THUẬT</span>
+            <h1 class="portal-page-title">Quản lý chuyên đề ngữ pháp</h1>
+            <p class="portal-page-desc">
+                Cấu hình lý thuyết ngữ pháp tiếng Việt, câu ví dụ minh họa và ngân hàng câu hỏi trắc nghiệm thực hành theo từng chuyên đề.
+            </p>
+        </div>
+        <div class="header-action-col">
+            <a class="button primary small" asp-action="CreateTopic">+ Thêm chuyên đề mới</a>
+        </div>
+    </div>
+</div>
+
+<!-- Metrics summary cards -->
+<div class="summary-metric-grid">
+    <div class="card metric-card">
+        <span class="metric-label">Tổng chuyên đề</span>
+        <strong class="metric-value">@Model.Topics.Count</strong>
+    </div>
+    <div class="card metric-card">
+        <span class="metric-label">Tổng câu hỏi trắc nghiệm</span>
+        <strong class="metric-value">@Model.TotalQuestions</strong>
+    </div>
+    <div class="card metric-card">
+        <span class="metric-label">Lượt thực hành của học viên</span>
+        <strong class="metric-value">@Model.TotalAttempts</strong>
+    </div>
+</div>
+
+<!-- Topics & Questions list -->
+<section class="card admin-management-section">
+    <div class="section-action-header">
+        <div>
+            <h2 class="sub-title">Danh sách chuyên đề &amp; câu hỏi</h2>
+            <p class="section-caption">Quản trị các chuyên đề A1 - B2 và bộ câu hỏi trắc nghiệm tương ứng</p>
+        </div>
+    </div>
+
+    @foreach (var topic in Model.Topics)
+    {
+        <div class="admin-course-block @(topic.IsArchived ? "row-archived" : "")" id="topic-@topic.Id">
+            <div class="course-header-row">
+                <div class="course-info-col">
+                    <div class="course-meta-tags">
+                        <span class="pill level-pill">CEFR @topic.Cefr</span>
+                        <span class="pill track-pill">Chuyên đề @topic.Order</span>
+                        @if (topic.IsArchived)
+                        {
+                            <span class="pill demo-pill">Đã lưu trữ (Ẩn)</span>
+                        }
+                    </div>
+                    <h3 class="course-block-title">@topic.Title</h3>
+                    <p class="course-block-desc">@topic.Summary</p>
+                </div>
+                <div class="course-actions-col">
+                    <a class="button secondary small" asp-action="EditTopic" asp-route-id="@topic.Id">Sửa chuyên đề</a>
+                    <a class="button primary small" asp-action="CreateQuestion" asp-route-topicId="@topic.Id">+ Thêm câu hỏi</a>
+
+                    <form asp-action="ToggleArchiveTopic" asp-route-id="@topic.Id" method="post" class="inline-action-form">
+                        <button type="submit" class="button text-button small">
+                            @(topic.IsArchived ? "Bỏ lưu trữ" : "Lưu trữ")
+                        </button>
+                    </form>
+
+                    <form asp-action="DeleteTopic"
+                          asp-route-id="@topic.Id"
+                          method="post"
+                          class="inline-action-form"
+                          data-confirm="Bạn có chắc muốn xóa chuyên đề này? Thao tác sẽ bị chặn nếu đã có học viên làm bài.">
+                        <button type="submit" class="button text-button danger small">Xóa</button>
+                    </form>
+                </div>
+            </div>
+
+            @if (topic.Questions.Count > 0)
+            {
+                <ul class="admin-lesson-list">
+                    @foreach (var q in topic.Questions.OrderBy(q => q.Order))
+                    {
+                        <li class="admin-lesson-item">
+                            <span class="lesson-order-title">
+                                <strong>Câu @q.Order:</strong> @q.Prompt
+                                <span class="correct-answer-pill">Đáp án: @q.Answer</span>
+                            </span>
+                            <div class="lesson-item-actions">
+                                <a class="action-link" asp-action="EditQuestion" asp-route-id="@q.Id">Sửa</a>
+                                <form asp-action="DeleteQuestion"
+                                      asp-route-id="@q.Id"
+                                      method="post"
+                                      class="inline-action-form"
+                                      data-confirm="Bạn có chắc muốn xóa câu hỏi này không?">
+                                    <button type="submit" class="text-button danger small">Xóa</button>
+                                </form>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <div class="empty-inline-note">
+                    <em>Chưa có câu hỏi trắc nghiệm nào được thêm vào chuyên đề này.</em>
+                </div>
+            }
+        </div>
+    }
+</section>

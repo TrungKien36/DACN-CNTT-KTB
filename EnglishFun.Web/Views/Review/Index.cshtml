@@ -1,0 +1,179 @@
+@model ReviewSessionViewModel
+@{
+    ViewData["Title"] = "Ôn tập cách quãng (Spaced Repetition)";
+    var card = Model.CurrentCard;
+}
+
+<div class="portal-page-header">
+    <span class="eyebrow-tag">HỆ THỐNG GHI NHỚ DÀI HẠN</span>
+    <h1 class="portal-page-title">Ôn tập lặp lại cách quãng (SRS)</h1>
+    <p class="portal-page-desc">
+        Ôn lại những từ vựng đến hạn để ghi nhớ lâu hơn. Sau khi lật thẻ, hãy tự đánh giá mức độ ghi nhớ. Lượt ôn tập không cộng XP.
+    </p>
+</div>
+
+<!-- Session Status Counter Strip -->
+<div class="review-status-strip card">
+    <div class="review-count-pill amber">
+        <span class="pill-symbol">🔄</span>
+        <span>Thẻ đến hạn: <strong>@Model.DueCount thẻ</strong></span>
+    </div>
+    <div class="review-count-pill blue">
+        <span class="pill-symbol">📚</span>
+        <span>Tổng sổ từ đã lưu: <strong>@Model.TotalSavedCount từ</strong></span>
+    </div>
+</div>
+
+@if (card != null)
+{
+    <!-- Flashcard Container -->
+    <div class="flashcard-workspace">
+        <div class="flashcard-container" id="flashcard" role="region" aria-label="Thẻ ghi nhớ từ vựng">
+            <!-- Front of Card -->
+            <div class="flashcard-side flashcard-front" id="card-front">
+                <div class="card-side-tag">
+                    <span class="pill level-pill">@card.Cefr</span>
+                    <span class="pill track-pill">@card.Topic</span>
+                    <span class="pill type-pill">@card.PartOfSpeech</span>
+                </div>
+
+                <div class="card-prompt-center">
+                    <h2 class="card-term-display">@card.Word</h2>
+                    @if (!string.IsNullOrWhiteSpace(card.Ipa))
+                    {
+                        <div class="card-ipa-display">
+                            <span>@card.Ipa</span>
+                            <button type="button" class="mini-listen-btn" data-speak="@card.Word" title="Nghe phát âm" aria-label="Nghe phát âm">
+                                🔊
+                            </button>
+                        </div>
+                    }
+                    <p class="card-context-hint">
+                        "<em>@card.EnglishExample</em>"
+                    </p>
+                </div>
+
+                <div class="card-flip-prompt">
+                    <button type="button" class="button primary flip-card-btn" id="flip-btn">
+                        <span>Lật thẻ để xem nghĩa &amp; đánh giá ↓</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Back of Card (Revealed upon flip) -->
+            <div class="flashcard-side flashcard-back" id="card-back" style="display: none;">
+                <div class="card-side-tag">
+                    <span class="pill level-pill">@card.Cefr</span>
+                    <span class="pill track-pill">@card.Topic</span>
+                    <span class="pill type-pill">@card.PartOfSpeech</span>
+                </div>
+
+                <div class="card-meaning-center">
+                    <h3 class="card-back-term">@card.Word</h3>
+                    <p class="card-back-definition">@card.VietnameseDefinition</p>
+
+                    <div class="card-back-example-box">
+                        <p class="back-en-sentence">"@card.EnglishExample"</p>
+                        <p class="back-vi-sentence">→ @card.VietnameseTranslation</p>
+                    </div>
+
+                    <div class="card-stats-preview">
+                        <span>Đã ôn: @card.ReviewCount lần</span> ·
+                        <span>Khoảng cách trước: @(card.CurrentInterval < 1.0 ? $"{Math.Round(card.CurrentInterval * 1440)} phút" : $"{Math.Round(card.CurrentInterval, 1)} ngày")</span>
+                    </div>
+                </div>
+
+                <!-- Self-Assessment Rating Buttons (Submits Protected Token) -->
+                <div class="card-rating-action-area">
+                    <p class="rating-instructions-label">Bạn nhớ từ này ở mức độ nào?</p>
+                    <div class="rating-buttons-grid">
+                        <form asp-action="Submit" method="post" class="rating-form">
+                            <input type="hidden" name="Token" value="@card.Token" />
+                            <input type="hidden" name="Rating" value="1" />
+                            <button type="submit" class="button rating-btn again-btn" title="Chưa nhớ hoặc quên hoàn toàn, ôn lại sau 10 phút">
+                                <span class="rating-title">Again (Quên)</span>
+                                <span class="rating-schedule-hint">10 phút</span>
+                            </button>
+                        </form>
+
+                        <form asp-action="Submit" method="post" class="rating-form">
+                            <input type="hidden" name="Token" value="@card.Token" />
+                            <input type="hidden" name="Rating" value="2" />
+                            <button type="submit" class="button rating-btn hard-btn" title="Nhớ được nhưng khá vất vả, ôn lại sau 1 ngày">
+                                <span class="rating-title">Hard (Khó)</span>
+                                <span class="rating-schedule-hint">≥ 1 ngày</span>
+                            </button>
+                        </form>
+
+                        <form asp-action="Submit" method="post" class="rating-form">
+                            <input type="hidden" name="Token" value="@card.Token" />
+                            <input type="hidden" name="Rating" value="3" />
+                            <button type="submit" class="button rating-btn good-btn" title="Nhớ tốt sau một chút suy nghĩ, tăng khoảng cách vừa phải">
+                                <span class="rating-title">Good (Tốt)</span>
+                                <span class="rating-schedule-hint">1 - 3 ngày</span>
+                            </button>
+                        </form>
+
+                        <form asp-action="Submit" method="post" class="rating-form">
+                            <input type="hidden" name="Token" value="@card.Token" />
+                            <input type="hidden" name="Rating" value="4" />
+                            <button type="submit" class="button rating-btn easy-btn" title="Nhớ lập tức và rất rõ, tăng khoảng cách nhanh">
+                                <span class="rating-title">Easy (Dễ)</span>
+                                <span class="rating-schedule-hint">≥ 4 ngày</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else if (Model.TotalSavedCount == 0)
+{
+    <div class="empty-state card">
+        <div class="empty-state-icon" aria-hidden="true">📚</div>
+        <h2>Bạn chưa lưu từ nào vào sổ từ</h2>
+        <p class="empty-state-desc">Hãy chọn từ trong kho từ vựng và lưu lại để bắt đầu ôn tập.</p>
+        <div class="empty-state-actions">
+            <a class="button primary small" asp-controller="Vocabulary" asp-action="Index">Khám phá kho từ vựng →</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="empty-state card">
+        <div class="empty-state-icon" aria-hidden="true">🎉</div>
+        <h2>Tuyệt vời! Bạn đã hoàn thành tất cả thẻ đến hạn</h2>
+        <p class="empty-state-desc">
+            Không còn thẻ nào cần ôn tập tại thời điểm này. Những từ đã lưu sẽ xuất hiện lại theo lịch ôn của từng thẻ khi đến hạn.
+        </p>
+        <div class="empty-state-actions">
+            <a class="button primary small" asp-controller="Vocabulary" asp-action="Index">
+                Khám phá &amp; Thêm từ mới vào sổ từ →
+            </a>
+            <a class="button secondary small" asp-controller="Dashboard" asp-action="Index">
+                Quay lại lộ trình học tập
+            </a>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        (function initCardFlip() {
+            var flipBtn = document.getElementById('flip-btn');
+            var cardFront = document.getElementById('card-front');
+            var cardBack = document.getElementById('card-back');
+
+            if (flipBtn && cardFront && cardBack) {
+                flipBtn.addEventListener('click', function () {
+                    cardFront.style.display = 'none';
+                    cardBack.style.display = 'flex';
+                    // Focus first rating button for accessibility
+                    var firstRating = cardBack.querySelector('button[type="submit"]');
+                    if (firstRating) firstRating.focus();
+                });
+            }
+        })();
+    </script>
+}

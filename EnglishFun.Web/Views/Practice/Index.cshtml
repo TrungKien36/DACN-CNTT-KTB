@@ -1,0 +1,80 @@
+@model PracticeSetListViewModel
+@{
+    ViewData["Title"] = "Luyện đề thi";
+}
+
+<div class="page-container" style="max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem;">
+    <div class="page-header" style="margin-bottom: 2rem;">
+        <span class="eyebrow-tag">PHÒNG LUYỆN ĐỀ</span>
+        <h1 style="font-size: 1.75rem; font-weight: 700; margin-top: 0.25rem;">Luyện đề thi tiếng Anh</h1>
+        <p class="text-secondary" style="margin-top: 0.25rem;">
+            Thực hành các đề thi theo từng trình độ CEFR (A1, B1, B2, C1), bao gồm bộ đề mô phỏng chuẩn TOEIC / IELTS. Làm bài có bấm giờ thời gian thực và chấm điểm chi tiết.
+        </p>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert-danger" style="padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca;">
+            @TempData["Error"]
+        </div>
+    }
+
+    <div class="callout-box" style="margin-bottom: 2rem; padding: 1rem 1.25rem; background: #f8fafc; border-left: 4px solid #0284c7; border-radius: 6px;">
+        <p style="margin: 0; font-size: 0.9rem; color: #334155; line-height: 1.5;">
+            <strong>Lưu ý học thuật:</strong> Các bộ đề được tự biên soạn (một số bộ mô phỏng cấu trúc &amp; độ khó TOEIC / IELTS, không sao chép đề thi có bản quyền) nhằm mục đích ôn luyện ngữ pháp, từ vựng và đọc hiểu.
+            Điểm số chỉ dùng để đánh giá năng lực nội bộ, không tương đương hoặc thay thế chứng chỉ TOEIC / IELTS chính thức.
+        </p>
+    </div>
+
+    @if (!Model.Sets.Any())
+    {
+        <div class="card" style="padding: 3rem 1.5rem; text-align: center;">
+            <p class="text-secondary" style="font-size: 1.1rem; margin-bottom: 1rem;">Hiện chưa có đề thi nào sẵn sàng. Vui lòng quay lại sau!</p>
+            <a asp-controller="Dashboard" asp-action="Index" class="button secondary">Về trang học tập</a>
+        </div>
+    }
+    else
+    {
+        <div class="practice-sets-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem;">
+            @foreach (var set in Model.Sets)
+            {
+                <div class="card practice-card" style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                            <span class="badge" style="padding: 0.25rem 0.6rem; border-radius: 6px; font-weight: 700; font-size: 0.8rem; background: #e0f2fe; color: #0369a1;">
+                                CEFR @set.Cefr
+                            </span>
+                            <span style="font-size: 0.85rem; color: #64748b; font-weight: 500;">
+                                ⏱️ @set.DurationMinutes phút
+                            </span>
+                        </div>
+
+                        <h2 style="font-size: 1.2rem; font-weight: 600; margin-bottom: 0.5rem; line-height: 1.4;">
+                            @set.Title
+                        </h2>
+
+                        <p class="text-secondary" style="font-size: 0.9rem; line-height: 1.5; margin-bottom: 1rem;">
+                            @set.Description
+                        </p>
+
+                        <div style="font-size: 0.85rem; color: #475569; margin-bottom: 1.25rem;">
+                            <span>📝 @set.QuestionCount câu hỏi trắc nghiệm</span>
+                            @if (set.HasAttempt)
+                            {
+                                <div style="margin-top: 0.35rem; color: #059669; font-weight: 600;">
+                                    ✓ Điểm cao nhất: @set.BestScore / @set.TotalQuestions
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <form asp-action="Start" asp-route-id="@set.Id" method="post" style="margin-top: auto;">
+                        <button type="submit" class="button primary full" style="font-weight: 600;">
+                            @(set.HasAttempt ? "Làm lại bài thi" : "Bắt đầu làm bài")
+                        </button>
+                    </form>
+                </div>
+            }
+        </div>
+    }
+</div>

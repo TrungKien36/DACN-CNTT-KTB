@@ -1,0 +1,58 @@
+@model Lesson
+@{
+    ViewData["Title"] = "Chỉnh sửa bài học";
+    var courses = ViewBag.Courses as List<Course> ?? [];
+}
+
+<div class="portal-page-header">
+    <a class="nav-back-link" asp-action="Index">
+        <span aria-hidden="true">←</span> Quay lại trang Quản trị
+    </a>
+    <h1 class="portal-page-title">@(Model.Id == Guid.Empty ? "Thêm bài học mới" : "Chỉnh sửa bài học")</h1>
+</div>
+
+<section class="card narrow-card form-card">
+    <form asp-action="Lesson" asp-route-id="@Model.Id" method="post" class="admin-entity-form">
+        <div asp-validation-summary="All" class="validation" role="alert"></div>
+
+        <div class="form-field-group">
+            <label asp-for="Title" class="input-field-label">Tên bài học</label>
+            <input asp-for="Title"
+                   class="text-input-field"
+                   required
+                   maxlength="150"
+                   placeholder="Ví dụ: Chào hỏi và giới thiệu bản thân" />
+        </div>
+
+        <div class="form-grid-two-cols">
+            <div class="form-field-group">
+                <label asp-for="CourseId" class="input-field-label">Thuộc khóa học</label>
+                <select asp-for="CourseId" class="select-field">
+                    @foreach (var course in courses)
+                    {
+                        <option value="@course.Id">@course.Title (CEFR @course.Cefr)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="form-field-group">
+                <label asp-for="Order" class="input-field-label">Thứ tự bài học trong khóa</label>
+                <input asp-for="Order"
+                       type="number"
+                       min="1"
+                       max="1000"
+                       required
+                       class="text-input-field" />
+            </div>
+        </div>
+
+        <p class="notice-muted">
+            Gợi ý: Sau khi tạo bài học, hãy tạo các câu hỏi tương ứng và gán vào bài học này để hoàn thiện nội dung.
+        </p>
+
+        <div class="form-actions-group">
+            <button type="submit" class="button primary small">Lưu thông tin bài học</button>
+            <a class="button secondary small" asp-action="Index">Hủy bỏ</a>
+        </div>
+    </form>
+</section>

@@ -1,0 +1,92 @@
+@model GrammarResultViewModel
+@{
+    ViewData["Title"] = $"Kết quả thực hành: {Model.TopicTitle}";
+    var isPassed = Model.Percentage >= 70;
+}
+
+<div class="portal-breadcrumb-bar">
+    <a asp-action="Index">← Quay lại danh sách chuyên đề</a>
+</div>
+
+<!-- Score Banner -->
+<section class="card grammar-score-hero @(isPassed ? "hero-passed" : "hero-review")">
+    <div class="score-hero-content">
+        <div class="score-badge-circle" aria-hidden="true">
+            <span class="score-num">@Model.Score</span>
+            <span class="score-denom">/@Model.Total</span>
+        </div>
+        <div class="score-text-col">
+            <span class="eyebrow-tag">KẾT QUẢ THỰC HÀNH · CEFR @Model.Cefr</span>
+            <h1 class="score-heading">
+                @(isPassed ? "Làm rất tốt! Bạn đã nắm vững chủ điểm này" : "Hãy xem lại các câu chưa chính xác để ôn tập thêm")
+            </h1>
+            <p class="score-sub">
+                Chủ điểm: <strong>@Model.TopicTitle</strong> · Đạt <strong>@Model.Percentage%</strong> · Thời gian hoàn thành: @Model.CreatedAt.ToLocalTime().ToString("HH:mm - dd/MM/yyyy")
+            </p>
+        </div>
+    </div>
+
+    <div class="score-actions-row">
+        <a class="button primary small" asp-action="Practice" asp-route-id="@Model.TopicId">
+            Làm lại bài thực hành ↻
+        </a>
+        <a class="button secondary small" asp-action="Topic" asp-route-id="@Model.TopicId">
+            Đọc lại phần lý thuyết
+        </a>
+        <a class="button secondary small" asp-action="History">
+            Lịch sử các lần làm bài
+        </a>
+    </div>
+</section>
+
+<!-- Detailed Answers Review -->
+<section class="card grammar-review-section">
+    <div class="section-action-header">
+        <div>
+            <h2 class="sub-title">Chi tiết các câu hỏi &amp; Giải thích ngữ pháp</h2>
+            <p class="section-caption">Xem lại phương án bạn đã chọn và phân tích quy tắc ngữ pháp tương ứng</p>
+        </div>
+    </div>
+
+    <div class="review-questions-list">
+        @for (var i = 0; i < Model.Details.Count; i++)
+        {
+            var item = Model.Details[i];
+            <article class="review-question-card @(item.IsCorrect ? "is-correct" : "is-incorrect")">
+                <header class="review-card-header">
+                    <span class="status-icon" aria-hidden="true">@(item.IsCorrect ? "✅" : "❌")</span>
+                    <span class="question-idx-label">Câu @(i + 1):</span>
+                    <h3 class="review-prompt-heading">@item.Prompt</h3>
+                </header>
+
+                <div class="review-answers-comparison">
+                    <div class="answer-row user-choice-row">
+                        <span class="answer-label">Lựa chọn của bạn:</span>
+                        <span class="answer-value @(item.IsCorrect ? "correct-text" : "incorrect-text")">
+                            @(string.IsNullOrWhiteSpace(item.UserAnswer) ? "(Chưa chọn)" : item.UserAnswer)
+                        </span>
+                    </div>
+
+                    @if (!item.IsCorrect)
+                    {
+                        <div class="answer-row correct-choice-row">
+                            <span class="answer-label">Đáp án đúng:</span>
+                            <span class="answer-value correct-text">@item.CorrectAnswer</span>
+                        </div>
+                    }
+                </div>
+
+                <div class="review-explanation-box">
+                    <strong class="explanation-title">💡 Giải thích chi tiết:</strong>
+                    <p class="explanation-text">@item.Explanation</p>
+                </div>
+            </article>
+        }
+    </div>
+</section>
+
+<div class="card learning-disclaimer-strip">
+    <p class="disclaimer-text">
+        <strong>Lưu ý:</strong> Kết quả bài thực hành ngữ pháp phản ánh mức độ hiểu bài trong phiên làm bài hiện tại, phục vụ tự học và không có giá trị quy đổi thành văn bằng hoặc chứng chỉ khảo thí chính thức.
+    </p>
+</div>

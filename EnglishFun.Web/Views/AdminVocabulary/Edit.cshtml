@@ -1,0 +1,106 @@
+@model VocabularyWordInputModel
+@{
+    var isNew = !Model.Id.HasValue || Model.Id.Value == Guid.Empty;
+    ViewData["Title"] = isNew ? "Thêm từ vựng mới" : $"Chỉnh sửa: {Model.Word}";
+}
+
+<div class="portal-breadcrumb-bar">
+    <a asp-action="Index">← Quay lại danh sách quản lý từ vựng</a>
+</div>
+
+<div class="portal-page-header">
+    <span class="eyebrow-tag">BIÊN SOẠN TỪ VỰNG</span>
+    <h1 class="portal-page-title">@(isNew ? "Thêm từ vựng mới" : $"Chỉnh sửa từ vựng: {Model.Word}")</h1>
+    <p class="portal-page-desc">
+        Nhập đầy đủ thông tin từ vựng tiếng Anh, phiên âm quốc tế IPA, giải nghĩa tiếng Việt và câu ví dụ trong ngữ cảnh tự nhiên.
+    </p>
+</div>
+
+<article class="card form-container-card">
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="admin-edit-form">
+        <div asp-validation-summary="ModelOnly" class="notice error form-notice" role="alert"></div>
+
+        <div class="form-grid-two-cols">
+            <div class="form-field-group">
+                <label asp-for="Word" class="field-label">Từ vựng tiếng Anh *</label>
+                <input asp-for="Word" class="form-text-input" placeholder="Ví dụ: assignment" required />
+                <span asp-validation-for="Word" class="field-validation-error"></span>
+            </div>
+
+            <div class="form-field-group">
+                <label asp-for="Ipa" class="field-label">Phiên âm IPA</label>
+                <input asp-for="Ipa" class="form-text-input" placeholder="Ví dụ: /əˈsaɪn.mənt/" />
+                <span asp-validation-for="Ipa" class="field-validation-error"></span>
+            </div>
+        </div>
+
+        <div class="form-grid-two-cols">
+            <div class="form-field-group">
+                <label asp-for="Topic" class="field-label">Chủ đề bài học *</label>
+                <input asp-for="Topic" class="form-text-input" placeholder="Ví dụ: Education & Learning" required />
+                <span asp-validation-for="Topic" class="field-validation-error"></span>
+            </div>
+
+            <div class="form-field-group">
+                <label asp-for="PartOfSpeech" class="field-label">Từ loại *</label>
+                <select asp-for="PartOfSpeech" class="filter-select" required>
+                    <option value="">-- Chọn từ loại --</option>
+                    <option value="noun">noun (danh từ)</option>
+                    <option value="verb">verb (động từ)</option>
+                    <option value="adjective">adjective (tính từ)</option>
+                    <option value="adverb">adverb (trạng từ)</option>
+                    <option value="phrase">phrase (cụm từ)</option>
+                </select>
+                <span asp-validation-for="PartOfSpeech" class="field-validation-error"></span>
+            </div>
+        </div>
+
+        <div class="form-grid-two-cols">
+            <div class="form-field-group">
+                <label asp-for="Cefr" class="field-label">Khung cấp độ CEFR *</label>
+                <select asp-for="Cefr" class="filter-select" required>
+                    <option value="A1">A1 — Mới bắt đầu</option>
+                    <option value="A2">A2 — Sơ cấp</option>
+                    <option value="B1">B1 — Trung cấp</option>
+                    <option value="B2">B2 — Trung cao cấp</option>
+                    <option value="C1">C1 — Cao cấp</option>
+                    <option value="C2">C2 — Thành thạo</option>
+                </select>
+                <span asp-validation-for="Cefr" class="field-validation-error"></span>
+            </div>
+
+            <div class="form-field-group checkbox-field-group">
+                <label class="checkbox-label" for="IsArchived">
+                    <input asp-for="IsArchived" type="checkbox" id="IsArchived" class="form-checkbox" />
+                    <span>Lưu trữ (Ẩn khỏi học viên nhưng bảo toàn tiến độ đã học)</span>
+                </label>
+                <span asp-validation-for="IsArchived" class="field-validation-error"></span>
+            </div>
+        </div>
+
+        <div class="form-field-group">
+            <label asp-for="VietnameseDefinition" class="field-label">Định nghĩa tiếng Việt *</label>
+            <textarea asp-for="VietnameseDefinition" rows="2" class="form-textarea" placeholder="Nghĩa ngắn gọn, rõ ràng và chính xác..." required></textarea>
+            <span asp-validation-for="VietnameseDefinition" class="field-validation-error"></span>
+        </div>
+
+        <div class="form-field-group">
+            <label asp-for="EnglishExample" class="field-label">Câu ví dụ tiếng Anh *</label>
+            <textarea asp-for="EnglishExample" rows="2" class="form-textarea" placeholder="Câu hoàn chỉnh tự nhiên chứa từ vựng trên..." required></textarea>
+            <span asp-validation-for="EnglishExample" class="field-validation-error"></span>
+        </div>
+
+        <div class="form-field-group">
+            <label asp-for="VietnameseTranslation" class="field-label">Dịch nghĩa câu ví dụ sang tiếng Việt *</label>
+            <textarea asp-for="VietnameseTranslation" rows="2" class="form-textarea" placeholder="Bản dịch nghĩa chuẩn tiếng Việt..." required></textarea>
+            <span asp-validation-for="VietnameseTranslation" class="field-validation-error"></span>
+        </div>
+
+        <div class="form-action-footer">
+            <button type="submit" class="button primary">
+                @(isNew ? "Thêm từ vựng" : "Cập nhật từ vựng")
+            </button>
+            <a asp-action="Index" class="button secondary">Hủy bỏ</a>
+        </div>
+    </form>
+</article>

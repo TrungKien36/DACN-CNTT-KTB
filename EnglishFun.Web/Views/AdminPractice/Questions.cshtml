@@ -1,0 +1,60 @@
+@model AdminPracticeSetDetailViewModel
+@{
+    ViewData["Title"] = "Câu hỏi đề thi: " + Model.Set.Title;
+}
+
+<div class="page-container" style="max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+        <div>
+            <div style="margin-bottom: 0.25rem;">
+                <a asp-action="Index" style="color: #64748b; font-size: 0.9rem;">← Quay lại danh sách đề thi</a>
+            </div>
+            <h1 style="font-size: 1.75rem; font-weight: 700; margin: 0.25rem 0;">Câu hỏi đề: @Model.Set.Title</h1>
+            <p class="text-secondary" style="margin: 0;">
+                CEFR: @Model.Set.Cefr · Thời lượng: @Model.Set.DurationMinutes phút · Tổng số câu hỏi: @Model.Questions.Count · Lượt học viên đã làm: @Model.AttemptCount
+            </p>
+        </div>
+        <a asp-action="CreateQuestion" asp-route-practiceSetId="@Model.Set.Id" class="button primary">
+            + Thêm câu hỏi
+        </a>
+    </div>
+
+    <div class="questions-list">
+        @if (!Model.Questions.Any())
+        {
+            <div class="card" style="padding: 3rem 1.5rem; text-align: center; border-radius: 12px;">
+                <p class="text-secondary" style="margin-bottom: 1rem;">Đề thi này chưa có câu hỏi nào.</p>
+                <a asp-action="CreateQuestion" asp-route-practiceSetId="@Model.Set.Id" class="button primary">+ Thêm câu hỏi đầu tiên</a>
+            </div>
+        }
+        @foreach (var q in Model.Questions)
+        {
+            <div class="card" style="padding: 1.5rem; margin-bottom: 1.25rem; border-radius: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
+                    <div>
+                        <strong style="color: #0f172a; font-size: 1.05rem;">Câu @q.Order:</strong>
+                        <span style="margin-left: 0.5rem; color: #334155;">@q.Prompt</span>
+                    </div>
+                    <div style="display: inline-flex; gap: 0.5rem; margin-left: 1rem; flex-shrink: 0;">
+                        <a asp-action="EditQuestion" asp-route-id="@q.Id" class="button secondary small" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;">
+                            Sửa
+                        </a>
+                        <form asp-action="DeleteQuestion" asp-route-id="@q.Id" method="post" onsubmit="return confirm('Bạn có chắc chắn muốn xóa câu hỏi này?');">
+                            <button type="submit" class="button small" style="padding: 0.25rem 0.5rem; font-size: 0.8rem; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca;">
+                                Xóa
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div style="font-size: 0.9rem; color: #475569; margin-bottom: 0.5rem;">
+                    <strong>Đáp án đúng: </strong><span style="color: #059669; font-weight: 600;">@q.CorrectAnswer</span>
+                </div>
+
+                <div style="font-size: 0.85rem; color: #64748b; background: #f8fafc; padding: 0.5rem 0.75rem; border-radius: 6px;">
+                    <strong>Giải thích: </strong>@q.Explanation
+                </div>
+            </div>
+        }
+    </div>
+</div>

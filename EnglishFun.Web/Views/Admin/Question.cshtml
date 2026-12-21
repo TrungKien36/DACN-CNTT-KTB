@@ -1,0 +1,119 @@
+@model Question
+@{
+    ViewData["Title"] = "Chỉnh sửa câu hỏi";
+    var lessons = ViewBag.Lessons as List<Lesson> ?? [];
+}
+
+<div class="portal-page-header">
+    <a class="nav-back-link" asp-action="Index">
+        <span aria-hidden="true">←</span> Quay lại trang Quản trị
+    </a>
+    <h1 class="portal-page-title">@(Model.Id == Guid.Empty ? "Thêm câu hỏi mới" : "Chỉnh sửa câu hỏi")</h1>
+</div>
+
+<section class="card narrow-card form-card">
+    <form asp-action="Question" asp-route-id="@Model.Id" method="post" class="admin-entity-form">
+        <div asp-validation-summary="All" class="validation" role="alert"></div>
+
+        <div class="form-field-group">
+            <label asp-for="Prompt" class="input-field-label">Nội dung câu hỏi / Đề bài</label>
+            <textarea asp-for="Prompt"
+                      rows="3"
+                      required
+                      maxlength="2000"
+                      class="textarea-field"
+                      placeholder="Nhập đề bài câu hỏi tiếng Anh..."></textarea>
+        </div>
+
+        <div class="form-grid-two-cols">
+            <div class="form-field-group">
+                <label asp-for="Level" class="input-field-label">Độ khó câu hỏi</label>
+                <select asp-for="Level" class="select-field">
+                    @for (var i = 1; i <= 6; i++)
+                    {
+                        <option value="@i">Mức @i · CEFR @LearningRules.Levels[i - 1]</option>
+                    }
+                </select>
+            </div>
+
+            <div class="form-field-group">
+                <label asp-for="Type" class="input-field-label">Dạng câu hỏi</label>
+                <select asp-for="Type" class="select-field">
+                    <option value="mcq">Trắc nghiệm (MCQ)</option>
+                    <option value="matching">Ghép từ (Matching)</option>
+                    <option value="order">Sắp xếp từ (Order)</option>
+                    <option value="fill">Điền từ (Fill)</option>
+                    <option value="listening">Nghe & điền từ (Listening)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-field-group">
+            <label class="checkbox-field-label">
+                <input asp-for="Placement" type="checkbox" class="checkbox-input" />
+                <span>Sử dụng trong bài kiểm tra đầu vào thích ứng (Yêu cầu dạng trắc nghiệm)</span>
+            </label>
+        </div>
+
+        <div class="form-field-group">
+            <label asp-for="LessonId" class="input-field-label">Gán vào bài học</label>
+            <select asp-for="LessonId" class="select-field">
+                <option value="">Không gán bài học (Dành cho câu hỏi kiểm tra đầu vào)</option>
+                @foreach (var lesson in lessons)
+                {
+                    <option value="@lesson.Id">@lesson.Course.Title · Bài @lesson.Order: @lesson.Title</option>
+                }
+            </select>
+        </div>
+
+        <div class="form-field-group">
+            <label asp-for="OptionsJson" class="input-field-label">Các lựa chọn / Ngân hàng từ (JSON)</label>
+            <textarea asp-for="OptionsJson"
+                      rows="3"
+                      class="textarea-field"
+                      placeholder='Ví dụ: ["is", "are", "am"]'></textarea>
+            <small class="notice-muted">Định dạng JSON mảng chuỗi. Với dạng sắp xếp từ, nhập danh sách các từ.</small>
+        </div>
+
+        <div class="form-field-group">
+            <label asp-for="PairsJson" class="input-field-label">Các cặp ghép từ (JSON)</label>
+            <textarea asp-for="PairsJson"
+                      rows="3"
+                      class="textarea-field"
+                      placeholder='Ví dụ: {"learn":"học","practice":"luyện tập"}'></textarea>
+            <small class="notice-muted">Chỉ áp dụng cho dạng ghép từ: định dạng JSON map khóa - giá trị.</small>
+        </div>
+
+        <div class="form-field-group">
+            <label asp-for="Answer" class="input-field-label">Đáp án chính xác</label>
+            <textarea asp-for="Answer"
+                      rows="3"
+                      required
+                      class="textarea-field"
+                      placeholder="Đáp án chính xác cho câu hỏi..."></textarea>
+            <small class="notice-muted">Dạng ghép từ dùng JSON map khớp các cặp; dạng sắp xếp dùng câu hoàn chỉnh.</small>
+        </div>
+
+        <div class="form-field-group">
+            <label asp-for="AudioText" class="input-field-label">Văn bản phát âm (Dành riêng cho bài nghe)</label>
+            <textarea asp-for="AudioText"
+                      rows="2"
+                      class="textarea-field"
+                      placeholder="Câu tiếng Anh mà trình duyệt sẽ đọc trong bài nghe..."></textarea>
+        </div>
+
+        <div class="form-field-group">
+            <label asp-for="Explanation" class="input-field-label">Giải thích chi tiết</label>
+            <textarea asp-for="Explanation"
+                      rows="3"
+                      required
+                      class="textarea-field"
+                      placeholder="Giải thích ngữ pháp hoặc từ vựng hiển thị sau khi nộp đáp án..."></textarea>
+        </div>
+
+        <div class="form-actions-group">
+            <button type="submit" class="button primary small">Lưu thông tin câu hỏi</button>
+            <a class="button secondary small" asp-action="Index">Hủy bỏ</a>
+        </div>
+    </form>
+</section>

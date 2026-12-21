@@ -1,0 +1,62 @@
+@model Course
+@{
+    ViewData["Title"] = "Chỉnh sửa khóa học";
+}
+
+<div class="portal-page-header">
+    <a class="nav-back-link" asp-action="Index">
+        <span aria-hidden="true">←</span> Quay lại trang Quản trị
+    </a>
+    <h1 class="portal-page-title">@(Model.Id == Guid.Empty ? "Thêm khóa học mới" : "Chỉnh sửa khóa học")</h1>
+</div>
+
+<section class="card narrow-card form-card">
+    <form asp-action="Course" asp-route-id="@Model.Id" method="post" class="admin-entity-form">
+        <div asp-validation-summary="All" class="validation" role="alert"></div>
+
+        <div class="form-field-group">
+            <label asp-for="Title" class="input-field-label">Tên khóa học</label>
+            <input asp-for="Title"
+                   class="text-input-field"
+                   required
+                   maxlength="150"
+                   placeholder="Ví dụ: Tiếng Anh giao tiếp công sở" />
+        </div>
+
+        <div class="form-grid-two-cols">
+            <div class="form-field-group">
+                <label asp-for="Track" class="input-field-label">Hành trình học tập</label>
+                <select asp-for="Track" class="select-field">
+                    <option value="general">Tổng quát (General)</option>
+                    <option value="toeic">TOEIC</option>
+                    <option value="ielts">IELTS</option>
+                </select>
+            </div>
+
+            <div class="form-field-group">
+                <label asp-for="Cefr" class="input-field-label">Cấp độ CEFR yêu cầu</label>
+                <select asp-for="Cefr" class="select-field">
+                    @foreach (var level in LearningRules.Levels)
+                    {
+                        <option value="@level">@level</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div class="form-field-group">
+            <label asp-for="Description" class="input-field-label">Mô tả khóa học</label>
+            <textarea asp-for="Description"
+                      rows="4"
+                      required
+                      maxlength="2000"
+                      class="textarea-field"
+                      placeholder="Mô tả mục tiêu, đối tượng và kết quả đạt được của khóa học..."></textarea>
+        </div>
+
+        <div class="form-actions-group">
+            <button type="submit" class="button primary small">Lưu thông tin khóa học</button>
+            <a class="button secondary small" asp-action="Index">Hủy bỏ</a>
+        </div>
+    </form>
+</section>

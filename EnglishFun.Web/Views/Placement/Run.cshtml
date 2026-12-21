@@ -1,0 +1,167 @@
+@model PlacementPageModel
+@{
+    var s = Model.Session;
+    var isAdvanced = string.Equals(s.Mode, "advanced", StringComparison.OrdinalIgnoreCase);
+    ViewData["Title"] = isAdvanced ? "Thử thách vượt cấp nâng cao (B2–C2)" : "Kiểm tra thích ứng CAT12";
+    var progressPercent = Math.Clamp(s.Index * 100 / 12, 0, 100);
+    var correctCount = s.Answers.Count(a => a.Correct);
+}
+
+<div class="exercise-header">
+    <a class="nav-back-link" asp-controller="Dashboard" asp-action="Index">
+        <span aria-hidden="true">←</span> Về lộ trình
+    </a>
+    @if (isAdvanced)
+    {
+        <span class="pill advanced-mode-pill">⚡ Thử thách vượt cấp B2–C2</span>
+    }
+    else
+    {
+        <span class="pill primary-pill">Kiểm tra đầu vào thích ứng</span>
+    }
+    <span class="step-count">Tiến trình: <strong>@s.Index/12 câu</strong></span>
+</div>
+
+<div class="progress-bar-wrap" role="progressbar" aria-valuenow="@s.Index" aria-valuemin="0" aria-valuemax="12">
+    <span class="progress-bar-fill" style="width: @(progressPercent)%"></span>
+</div>
+
+@if (s.ResultLevel is int level)
+{
+    var passedAdvanced = isAdvanced && level >= 4;
+    <section class="card narrow-card completion-card">
+        <div class="completion-icon" aria-hidden="true">@(isAdvanced && !passedAdvanced ? "🛡️" : "🏆")</div>
+        <span class="eyebrow-tag">
+            @(isAdvanced ? "KẾT QUẢ THỬ THÁCH VƯỢT CẤP NÂNG CAO" : "KẾT QUẢ ĐÁNH GIÁ ƯỚC LƯỢNG")
+        </span>
+        <h1 class="result-level-title">Cấp độ CEFR @LearningRules.Levels[level - 1]</h1>
+        <h2 class="result-estimate-sub">@LearningRules.Estimate(level) · Đúng @correctCount/12 câu</h2>
+        @if (isAdvanced)
+        {
+            if (passedAdvanced)
+            {
+                <p class="completion-desc">
+                    Xuất sắc! Bạn đã vượt qua ngưỡng thử thách nâng cao (B2–C2) và mở khóa toàn bộ các khóa học đến cấp độ <strong>@LearningRules.Levels[level - 1]</strong>.
+                </p>
+            }
+            else
+            {
+                <p class="completion-desc">
+                    Bạn đạt <strong>@correctCount/12 câu</strong> (chưa đạt ngưỡng ≥ 8/12 câu B2–C2 để vượt cấp). Để đảm bảo nền tảng vững và tránh xếp sai trình độ, hệ thống xếp hồ sơ về mức <strong>@LearningRules.Levels[level - 1]</strong>.
+                </p>
+            }
+        }
+        else
+        {
+            <p class="completion-desc">
+                Bạn đã hoàn tất 12 câu hỏi thích ứng. Lộ trình học tương ứng với cấp độ đã được cập nhật vào hồ sơ của bạn.
+            </p>
+        }
+
+        <div class="trajectory-block" aria-label="Lịch sử độ khó và kết quả từng câu">
+            <span class="trajectory-title">Độ khó từng câu:</span>
+            <div class="trajectory-chips">
+                @foreach (var answer in s.Answers.OrderBy(a => a.Index))
+                {
+                    <span class="trajectory-chip @(answer.Correct ? "good" : "bad")"
+                          title="Câu @(answer.Index + 1): cấp độ @answer.Level, @(answer.Correct ? "đúng" : "sai")">
+                        @(answer.Correct ? "✓" : "✗") L@(answer.Level)
+                    </span>
+                }
+            </div>
+        </div>
+
+        <p class="notice-muted">
+            Kết quả được tính theo thuật toán đánh giá thích ứng, phục vụ định hướng học tập cá nhân và không phải chứng nhận khảo thí chuẩn hóa.
+        </p>
+
+        <div class="card-action-center">
+            <a class="button primary large" asp-controller="Dashboard" asp-action="Index">
+                <span>Vào lộ trình học tập</span>
+                <span aria-hidden="true">→</span>
+            </a>
+        </div>
+    </section>
+}
+else if (Model.Question is Question q)
+{
+    var choices = JsonSerializer.Deserialize<string[]>(q.OptionsJson) ?? [];
+
+    <section class="card exercise-card">
+        <div class="exercise-card-header">
+            <span class="eyebrow-tag">CÂU HỎI @(s.Index + 1) TRÊN 12</span>
+            <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                @if (isAdvanced)
+                {
+                    <span id="advanced-timer-badge"
+                          class="pill timer-pill"
+                          data-seconds="@LearningRules.AdvancedPlacementTimeLimitSeconds"
+                          aria-live="polite">
+                        ⏱️ Còn <strong>@LearningRules.AdvancedPlacementTimeLimitSeconds</strong>s
+                    </span>
+                }
+                <span class="pill level-indicator-pill">Cấp độ câu hỏi: L@(s.Level) (@LearningRules.Levels[Math.Clamp(s.Level - 1, 0, 5)])</span>
+            </div>
+        </div>
+
+        <h1 class="exercise-prompt">@q.Prompt</h1>
+
+        <form id="placement-answer-form" asp-action="Answer" asp-route-id="@s.Id" method="post" class="exercise-form">
+            <input type="hidden" name="QuestionId" value="@q.Id" />
+
+            <div class="options-group" role="radiogroup" aria-label="Các phương án trả lời">
+                @foreach (var choice in choices)
+                {
+                    <label class="option-card">
+                        <input type="radio" name="Answer" value="@choice" required />
+                        <span class="option-label">@choice</span>
+                    </label>
+                }
+            </div>
+
+            <div class="exercise-actions">
+                <button type="submit" class="button primary large full">
+                    <span>Xác nhận &amp; tiếp tục</span>
+                    <span aria-hidden="true">→</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    @if (isAdvanced)
+    {
+        <script>
+            (function initAdvancedTimer() {
+                const badge = document.getElementById('advanced-timer-badge');
+                const form = document.getElementById('placement-answer-form');
+                if (!badge || !form) return;
+
+                let left = parseInt(badge.dataset.seconds || '20', 10);
+                const tick = setInterval(() => {
+                    left--;
+                    if (left <= 0) {
+                        clearInterval(tick);
+                        badge.innerHTML = '⏱️ <strong>Hết giờ!</strong>';
+                        badge.classList.add('timer-danger');
+                        // Nếu chưa chọn đáp án, gửi tín hiệu hết giờ về server (server tính sai)
+                        const checked = form.querySelector('input[name="Answer"]:checked');
+                        if (!checked) {
+                            form.querySelectorAll('input[name="Answer"]').forEach(el => el.removeAttribute('required'));
+                            const hidden = document.createElement('input');
+                            hidden.type = 'hidden';
+                            hidden.name = 'Answer';
+                            hidden.value = '__timeout__';
+                            form.appendChild(hidden);
+                        }
+                        form.submit();
+                        return;
+                    }
+                    badge.innerHTML = `⏱️ Còn <strong>${left}</strong>s`;
+                    if (left <= 5) {
+                        badge.classList.add('timer-danger');
+                    }
+                }, 1000);
+            })();
+        </script>
+    }
+}

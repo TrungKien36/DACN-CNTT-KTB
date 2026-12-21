@@ -1,0 +1,85 @@
+@model GrammarTopicInputModel
+@{
+    var isNew = !Model.Id.HasValue || Model.Id.Value == Guid.Empty;
+    ViewData["Title"] = isNew ? "Thêm chuyên đề ngữ pháp" : $"Chỉnh sửa: {Model.Title}";
+}
+
+<div class="portal-breadcrumb-bar">
+    <a asp-action="Index">← Quay lại danh sách quản lý ngữ pháp</a>
+</div>
+
+<div class="portal-page-header">
+    <span class="eyebrow-tag">BIÊN SOẠN CHUYÊN ĐỀ NGỮ PHÁP</span>
+    <h1 class="portal-page-title">@(isNew ? "Thêm chuyên đề ngữ pháp mới" : $"Chỉnh sửa: {Model.Title}")</h1>
+    <p class="portal-page-desc">
+        Cấu hình tiêu đề, cấp độ CEFR, thứ tự hiển thị, giải thích lý thuyết chi tiết bằng tiếng Việt và câu ví dụ minh họa.
+    </p>
+</div>
+
+<article class="card form-container-card">
+    <form asp-action="EditTopic" asp-route-id="@Model.Id" method="post" class="admin-edit-form">
+        <div asp-validation-summary="ModelOnly" class="notice error form-notice" role="alert"></div>
+
+        <div class="form-grid-two-cols">
+            <div class="form-field-group">
+                <label asp-for="Title" class="field-label">Tên chuyên đề ngữ pháp *</label>
+                <input asp-for="Title" class="form-text-input" placeholder="Ví dụ: Hiện tại đơn (Present Simple)" required />
+                <span asp-validation-for="Title" class="field-validation-error"></span>
+            </div>
+
+            <div class="form-field-group">
+                <label asp-for="Cefr" class="field-label">Khung cấp độ CEFR *</label>
+                <select asp-for="Cefr" class="filter-select" required>
+                    <option value="A1">A1 — Mới bắt đầu</option>
+                    <option value="A2">A2 — Sơ cấp</option>
+                    <option value="B1">B1 — Trung cấp</option>
+                    <option value="B2">B2 — Trung cao cấp</option>
+                    <option value="C1">C1 — Cao cấp</option>
+                    <option value="C2">C2 — Thành thạo</option>
+                </select>
+                <span asp-validation-for="Cefr" class="field-validation-error"></span>
+            </div>
+        </div>
+
+        <div class="form-grid-two-cols">
+            <div class="form-field-group">
+                <label asp-for="Order" class="field-label">Thứ tự hiển thị (1 - 1000) *</label>
+                <input asp-for="Order" type="number" min="1" max="1000" class="form-text-input" required />
+                <span asp-validation-for="Order" class="field-validation-error"></span>
+            </div>
+
+            <div class="form-field-group checkbox-field-group">
+                <label class="checkbox-label" for="IsArchived">
+                    <input asp-for="IsArchived" type="checkbox" id="IsArchived" class="form-checkbox" />
+                    <span>Lưu trữ (Ẩn chuyên đề khỏi học viên nhưng giữ lịch sử làm bài)</span>
+                </label>
+                <span asp-validation-for="IsArchived" class="field-validation-error"></span>
+            </div>
+        </div>
+
+        <div class="form-field-group">
+            <label asp-for="Summary" class="field-label">Tóm tắt ngắn gọn *</label>
+            <textarea asp-for="Summary" rows="2" class="form-textarea" placeholder="Tóm lược 1-2 câu về mục đích sử dụng ngữ pháp..." required></textarea>
+            <span asp-validation-for="Summary" class="field-validation-error"></span>
+        </div>
+
+        <div class="form-field-group">
+            <label asp-for="Explanation" class="field-label">Giải thích lý thuyết ngữ pháp chi tiết (Tiếng Việt) *</label>
+            <textarea asp-for="Explanation" rows="6" class="form-textarea" placeholder="Cấu trúc khẳng định, phủ định, nghi vấn, dấu hiệu nhận biết và lưu ý quan trọng..." required></textarea>
+            <span asp-validation-for="Explanation" class="field-validation-error"></span>
+        </div>
+
+        <div class="form-field-group">
+            <label asp-for="Examples" class="field-label">Ví dụ ứng dụng minh họa (Mỗi dòng một ví dụ kèm dịch nghĩa) *</label>
+            <textarea asp-for="Examples" rows="4" class="form-textarea" placeholder="- She works in Hanoi. (Cô ấy làm việc tại Hà Nội.)" required></textarea>
+            <span asp-validation-for="Examples" class="field-validation-error"></span>
+        </div>
+
+        <div class="form-action-footer">
+            <button type="submit" class="button primary">
+                @(isNew ? "Tạo chuyên đề" : "Cập nhật chuyên đề")
+            </button>
+            <a asp-action="Index" class="button secondary">Hủy bỏ</a>
+        </div>
+    </form>
+</article>

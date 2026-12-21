@@ -1,0 +1,535 @@
+@model EnglishFun.Web.Services.WordSprintPageViewModel
+@{
+    var isAdvanced = Model.SelectedMode == "advanced";
+    ViewData["Title"] = "Đua từ 60 giây (Word Sprint)";
+}
+
+<div class="portal-page-header">
+    <span class="eyebrow-tag">MINI-GAME PHẢN XẠ TỪ VỰNG · TÁCH BIỆT ĐIỂM XP</span>
+    <h1 class="portal-page-title">🎮 Đua Từ 60 Giây (Word Sprint)</h1>
+    <p class="portal-page-desc">
+        Đoán đúng càng nhiều nghĩa từ vựng trong <strong>60 giây</strong> càng leo top cao! Chuỗi đúng liên tiếp nhân điểm <strong>Combo x2 / x3</strong>; bấm sai bị ngắt chuỗi và trừ 2 giây (chống bấm bừa). Điểm thi đua và bảng xếp hạng hoàn toàn <strong>tách biệt với điểm XP</strong>.
+    </p>
+</div>
+
+<div class="sprint-mode-tabs" role="tablist" aria-label="Chọn chế độ chơi Đua từ 60 giây">
+    <a class="sprint-mode-tab @(!isAdvanced ? "active" : "")" asp-action="Index" asp-route-mode="all">
+        🌟 Tổng hợp (A1–C2 · 10đ/từ)
+    </a>
+    <a class="sprint-mode-tab @(isAdvanced ? "active" : "")" asp-action="Index" asp-route-mode="advanced">
+        ⚡ Cao thủ (B2–C2 · 15đ/từ)
+    </a>
+    <a class="button secondary small" asp-controller="Dashboard" asp-action="Leaderboard" style="margin-left: auto;">
+        🏆 Xem BXH XP tuần →
+    </a>
+</div>
+
+<div class="sprint-layout-grid">
+    <!-- Left Column: Interactive 60s Game Arena -->
+    <section class="card sprint-arena-card">
+        <form id="sprint-csrf-form" method="post" style="display: none;">
+            @Html.AntiForgeryToken()
+        </form>
+
+        <!-- Live HUD -->
+        <div class="sprint-hud">
+            <div class="sprint-hud-tile timer-tile" id="sprint-timer-tile">
+                <span class="hud-label">⏱️ Thời gian</span>
+                <strong class="hud-value" id="sprint-timer-val">60s</strong>
+            </div>
+            <div class="sprint-hud-tile score-tile">
+                <span class="hud-label">🎯 Điểm tốc độ</span>
+                <strong class="hud-value" id="sprint-score-val">0</strong>
+            </div>
+            <div class="sprint-hud-tile correct-tile">
+                <span class="hud-label">✓ Số từ đúng</span>
+                <strong class="hud-value" id="sprint-correct-val">0</strong>
+            </div>
+            <div class="sprint-hud-tile combo-tile" id="sprint-combo-tile">
+                <span class="hud-label">🔥 Combo</span>
+                <strong class="hud-value" id="sprint-combo-val">0 (x1)</strong>
+            </div>
+        </div>
+
+        <div class="sprint-time-bar">
+            <span class="sprint-time-fill" id="sprint-time-fill" style="width: 100%;"></span>
+        </div>
+
+        <!-- Stage 1: Lobby -->
+        <div id="sprint-lobby" class="sprint-stage sprint-lobby">
+            <div class="sprint-hero-icon" aria-hidden="true">@(isAdvanced ? "⚡" : "🎮")</div>
+            <h2 class="sprint-lobby-title">
+                @(isAdvanced ? "Sẵn sàng thử thách Cao thủ B2–C2?" : "Sẵn sàng bứt phá trong 60 giây?")
+            </h2>
+            <ul class="sprint-rules-list">
+                <li><strong>+@(isAdvanced ? "15" : "10") điểm</strong> mỗi từ đúng · Chuỗi <strong>5 câu</strong> nhân <strong>x2</strong> · Chuỗi <strong>10 câu</strong> nhân <strong>x3</strong>.</li>
+                <li>Chọn sai sẽ <strong>mất Combo</strong> và bị <strong>trừ 2 giây</strong> để đảm bảo công bằng.</li>
+                <li>Hỗ trợ bấm nhanh bằng phím số <strong>1, 2, 3, 4</strong> trên bàn phím.</li>
+                <li>Chấm điểm &amp; kiểm soát đồng hồ trực tiếp trên máy chủ SQL Server.</li>
+            </ul>
+            <button type="button" id="sprint-start-btn" class="button primary large">
+                🚀 Bắt đầu Đua 60 giây ngay!
+            </button>
+        </div>
+
+        <!-- Stage 2: Active Play -->
+        <div id="sprint-play" class="sprint-stage" style="display: none;">
+            <div class="sprint-feedback-banner" id="sprint-feedback" aria-live="polite"></div>
+
+            <div class="sprint-word-box">
+                <div class="sprint-word-tags">
+                    <span class="pill level-pill" id="sprint-word-cefr">B1</span>
+                    <span class="pill type-pill" id="sprint-word-pos">noun</span>
+                </div>
+                <div class="sprint-word-row">
+                    <h2 class="sprint-word-text" id="sprint-word-text">Loading...</h2>
+                    <button type="button" class="mini-listen-btn" id="sprint-speak-btn" title="Nghe phát âm" aria-label="Nghe phát âm">🔊</button>
+                </div>
+                <div class="sprint-word-ipa" id="sprint-word-ipa"></div>
+            </div>
+
+            <div class="sprint-choices-grid" id="sprint-choices"></div>
+
+            <div class="sprint-play-footer">
+                <span class="sprint-key-hint">Mẹo: Nhấn phím <strong>1 – 4</strong> để chọn siêu tốc</span>
+                <button type="button" id="sprint-finish-early-btn" class="button text-button small">Kết thúc sớm</button>
+            </div>
+        </div>
+
+        <!-- Stage 3: Final Result -->
+        <div id="sprint-result" class="sprint-stage sprint-result" style="display: none;">
+            <div class="sprint-hero-icon" id="sprint-result-icon" aria-hidden="true">🏁</div>
+            <span class="pill advanced-mode-pill" id="sprint-new-best-badge" style="display: none; margin-bottom: 0.5rem;">
+                🏆 KỶ LỤC CÁ NHÂN MỚI!
+            </span>
+            <h2 class="sprint-lobby-title">Hết giờ! Kết quả lượt đua của bạn</h2>
+
+            <div class="sprint-result-stats">
+                <div class="result-stat-box">
+                    <span>Điểm tốc độ</span>
+                    <strong id="res-score">0</strong>
+                </div>
+                <div class="result-stat-box">
+                    <span>Từ đoán đúng</span>
+                    <strong id="res-correct">0</strong>
+                </div>
+                <div class="result-stat-box">
+                    <span>Best Combo</span>
+                    <strong id="res-combo">0</strong>
+                </div>
+                <div class="result-stat-box">
+                    <span>Độ chính xác</span>
+                    <strong id="res-accuracy">0%</strong>
+                </div>
+            </div>
+            <p id="res-coins-earned" style="font-weight: 700; color: #047857; margin: -0.5rem 0 1rem; display: none;"></p>
+
+            <div class="sprint-result-actions">
+                <button type="button" id="sprint-replay-btn" class="button primary large">
+                    🔄 Chơi lại lượt mới
+                </button>
+                <a class="button secondary large" asp-controller="Dashboard" asp-action="Index">
+                    🗺️ Về Dashboard nhận Nhiệm vụ ngày
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Right Column: Separate High-Score Leaderboard -->
+    <aside class="card sprint-leaderboard-card">
+        <div class="sprint-lb-header">
+            <span class="eyebrow-tag">BẢNG XẾP HẠNG RIÊNG · KHÔNG GỘP XP</span>
+            <h2 class="sub-title">🏆 Top Vua Tốc Độ (@(isAdvanced ? "Cao thủ B2–C2" : "Tổng hợp A1–C2"))</h2>
+        </div>
+
+        <div class="sprint-personal-best" id="sprint-personal-best">
+            @if (Model.PersonalBest is WordSprintScore pb)
+            {
+                <span>🎖️ Kỷ lục của bạn: <strong>@pb.Score điểm</strong> · @pb.CorrectCount từ đúng · Combo @pb.BestCombo</span>
+            }
+            else
+            {
+                <span>🎖️ Bạn chưa có kỷ lục ở chế độ này. Hãy chơi lượt đầu tiên để ghi tên lên bảng!</span>
+            }
+        </div>
+
+        <div class="table-wrap">
+            <table class="portal-table sprint-lb-table">
+                <thead>
+                    <tr>
+                        <th>Hạng</th>
+                        <th>Người chơi</th>
+                        <th>Từ đúng</th>
+                        <th>Điểm</th>
+                    </tr>
+                </thead>
+                <tbody id="sprint-lb-body">
+                    @if (Model.Leaderboard.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="4" style="text-align: center; color: #64748b; padding: 1.5rem;">
+                                Chưa có kỷ lục nào. Hãy là người đầu tiên lập Top 1!
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var row in Model.Leaderboard)
+                        {
+                            <tr class="@(row.IsMe ? "highlight-user-row" : "")">
+                                <td>
+                                    <span class="rank-badge @(row.Rank == 1 ? "rank-gold" : row.Rank == 2 ? "rank-silver" : row.Rank == 3 ? "rank-bronze" : "")">
+                                        #@row.Rank
+                                    </span>
+                                </td>
+                                <td>
+                                    <strong>@row.Name</strong>
+                                    @if (row.IsMe)
+                                    {
+                                        <span class="pill user-self-pill">Bạn</span>
+                                    }
+                                    <div style="font-size: 0.78rem; color: #64748b;">CEFR @row.Cefr · Combo @row.BestCombo</div>
+                                </td>
+                                <td>@row.CorrectCount từ</td>
+                                <td><strong class="sprint-lb-score">@row.BestScore</strong></td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </aside>
+</div>
+
+@section Scripts {
+    <script>
+        (function initWordSprint() {
+            const mode = '@Model.SelectedMode';
+            const csrfInput = document.querySelector('#sprint-csrf-form input[name="__RequestVerificationToken"]');
+            const csrf = csrfInput ? csrfInput.value : '';
+
+            const lobbyEl = document.getElementById('sprint-lobby');
+            const playEl = document.getElementById('sprint-play');
+            const resultEl = document.getElementById('sprint-result');
+
+            const startBtn = document.getElementById('sprint-start-btn');
+            const replayBtn = document.getElementById('sprint-replay-btn');
+            const finishEarlyBtn = document.getElementById('sprint-finish-early-btn');
+
+            const timerTile = document.getElementById('sprint-timer-tile');
+            const timerVal = document.getElementById('sprint-timer-val');
+            const timeFill = document.getElementById('sprint-time-fill');
+            const scoreVal = document.getElementById('sprint-score-val');
+            const correctVal = document.getElementById('sprint-correct-val');
+            const comboTile = document.getElementById('sprint-combo-tile');
+            const comboVal = document.getElementById('sprint-combo-val');
+
+            const feedbackEl = document.getElementById('sprint-feedback');
+            const wordCefr = document.getElementById('sprint-word-cefr');
+            const wordPos = document.getElementById('sprint-word-pos');
+            const wordText = document.getElementById('sprint-word-text');
+            const wordIpa = document.getElementById('sprint-word-ipa');
+            const speakBtn = document.getElementById('sprint-speak-btn');
+            const choicesWrap = document.getElementById('sprint-choices');
+            const lbBody = document.getElementById('sprint-lb-body');
+            const personalBestEl = document.getElementById('sprint-personal-best');
+
+            let sessionId = null;
+            let currentToken = null;
+            let currentWord = '';
+            let remainingSeconds = 60;
+            let countdownTimer = null;
+            let submitting = false;
+            let active = false;
+
+            function speakWord(w) {
+                if (!w || !('speechSynthesis' in window)) return;
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(w);
+                u.lang = 'en-US';
+                window.speechSynthesis.speak(u);
+            }
+
+            if (speakBtn) {
+                speakBtn.addEventListener('click', () => speakWord(currentWord));
+            }
+
+            function updateHud(state) {
+                scoreVal.textContent = String(state.score ?? 0);
+                correctVal.textContent = String(state.correctCount ?? 0);
+                const c = state.combo ?? 0;
+                const mult = c >= 10 ? 3 : (c >= 5 ? 2 : 1);
+                comboVal.textContent = `${c} (x${mult})`;
+                comboTile.classList.toggle('combo-hot', mult >= 2);
+                comboTile.classList.toggle('combo-blazing', mult >= 3);
+                setTimerDisplay(state.remainingSeconds ?? 0);
+            }
+
+            function setTimerDisplay(sec) {
+                remainingSeconds = Math.max(0, sec);
+                timerVal.textContent = `${remainingSeconds}s`;
+                const pct = Math.max(0, Math.min(100, (remainingSeconds / 60) * 100));
+                timeFill.style.width = `${pct}%`;
+                timerTile.classList.toggle('timer-danger-tile', remainingSeconds <= 10);
+            }
+
+            function renderQuestion(q) {
+                if (!q) return;
+                currentToken = q.token;
+                currentWord = q.word;
+                wordCefr.textContent = q.cefr || 'B1';
+                wordPos.textContent = q.partOfSpeech || '';
+                wordText.textContent = q.word;
+                wordIpa.textContent = q.ipa || '';
+
+                choicesWrap.innerHTML = '';
+                (q.choices || []).forEach((choiceText, idx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'sprint-choice-btn';
+                    btn.dataset.choice = choiceText;
+                    btn.dataset.index = String(idx + 1);
+
+                    const keySpan = document.createElement('span');
+                    keySpan.className = 'sprint-choice-key';
+                    keySpan.textContent = String(idx + 1);
+
+                    const labelSpan = document.createElement('span');
+                    labelSpan.className = 'sprint-choice-label';
+                    labelSpan.textContent = choiceText;
+
+                    btn.appendChild(keySpan);
+                    btn.appendChild(labelSpan);
+                    btn.addEventListener('click', () => submitChoice(choiceText));
+                    choicesWrap.appendChild(btn);
+                });
+            }
+
+            function renderLeaderboard(rows) {
+                if (!lbBody || !Array.isArray(rows)) return;
+                lbBody.innerHTML = '';
+                if (rows.length === 0) {
+                    const tr = document.createElement('tr');
+                    const td = document.createElement('td');
+                    td.colSpan = 4;
+                    td.style.cssText = 'text-align: center; color: #64748b; padding: 1.5rem;';
+                    td.textContent = 'Chưa có kỷ lục nào. Hãy là người đầu tiên lập Top 1!';
+                    tr.appendChild(td);
+                    lbBody.appendChild(tr);
+                    return;
+                }
+
+                rows.forEach((row) => {
+                    const tr = document.createElement('tr');
+                    if (row.isMe) tr.className = 'highlight-user-row';
+
+                    const tdRank = document.createElement('td');
+                    const badge = document.createElement('span');
+                    badge.className = 'rank-badge ' + (row.rank === 1 ? 'rank-gold' : row.rank === 2 ? 'rank-silver' : row.rank === 3 ? 'rank-bronze' : '');
+                    badge.textContent = `#${row.rank}`;
+                    tdRank.appendChild(badge);
+
+                    const tdName = document.createElement('td');
+                    const strong = document.createElement('strong');
+                    strong.textContent = row.name;
+                    tdName.appendChild(strong);
+                    if (row.isMe) {
+                        const mePill = document.createElement('span');
+                        mePill.className = 'pill user-self-pill';
+                        mePill.style.marginLeft = '0.35rem';
+                        mePill.textContent = 'Bạn';
+                        tdName.appendChild(mePill);
+                    }
+                    const meta = document.createElement('div');
+                    meta.style.cssText = 'font-size: 0.78rem; color: #64748b;';
+                    meta.textContent = `CEFR ${row.cefr} · Combo ${row.bestCombo}`;
+                    tdName.appendChild(meta);
+
+                    const tdCorrect = document.createElement('td');
+                    tdCorrect.textContent = `${row.correctCount} từ`;
+
+                    const tdScore = document.createElement('td');
+                    const sc = document.createElement('strong');
+                    sc.className = 'sprint-lb-score';
+                    sc.textContent = String(row.bestScore);
+                    tdScore.appendChild(sc);
+
+                    tr.appendChild(tdRank);
+                    tr.appendChild(tdName);
+                    tr.appendChild(tdCorrect);
+                    tr.appendChild(tdScore);
+                    lbBody.appendChild(tr);
+                });
+            }
+
+            function showResult(state) {
+                active = false;
+                clearInterval(countdownTimer);
+                countdownTimer = null;
+
+                updateHud(state);
+                lobbyEl.style.display = 'none';
+                playEl.style.display = 'none';
+                resultEl.style.display = 'block';
+
+                const total = (state.correctCount || 0) + (state.wrongCount || 0);
+                const acc = total > 0 ? Math.round((state.correctCount * 100) / total) : 0;
+
+                document.getElementById('res-score').textContent = String(state.score || 0);
+                document.getElementById('res-correct').textContent = String(state.correctCount || 0);
+                document.getElementById('res-combo').textContent = String(state.bestCombo || 0);
+                document.getElementById('res-accuracy').textContent = `${acc}%`;
+                const coinsEl = document.getElementById('res-coins-earned');
+                if (coinsEl) {
+                    if (state.coinsEarned > 0) {
+                        coinsEl.textContent = `🪙 Thưởng tốc độ: +${state.coinsEarned} Xu vào Ví Cửa hàng!`;
+                        coinsEl.style.display = 'block';
+                    } else {
+                        coinsEl.style.display = 'none';
+                    }
+                }
+
+                const bestBadge = document.getElementById('sprint-new-best-badge');
+                const iconEl = document.getElementById('sprint-result-icon');
+                if (state.isNewPersonalBest) {
+                    bestBadge.style.display = 'inline-flex';
+                    iconEl.textContent = '🏆';
+                    if (personalBestEl) {
+                        personalBestEl.textContent = '';
+                        const s = document.createElement('span');
+                        s.textContent = `🎖️ Kỷ lục mới của bạn: ${state.score} điểm · ${state.correctCount} từ đúng · Combo ${state.bestCombo}`;
+                        personalBestEl.appendChild(s);
+                    }
+                } else {
+                    bestBadge.style.display = 'none';
+                    iconEl.textContent = '🏁';
+                }
+
+                if (state.leaderboard) {
+                    renderLeaderboard(state.leaderboard);
+                }
+            }
+
+            async function finishGame() {
+                if (!sessionId || !active) return;
+                active = false;
+                clearInterval(countdownTimer);
+                countdownTimer = null;
+                try {
+                    const body = new URLSearchParams({ __RequestVerificationToken: csrf, sessionId });
+                    const res = await fetch('/Game/Finish', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
+                        body: body.toString()
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        showResult(data);
+                    }
+                } catch {}
+            }
+
+            async function startGame() {
+                if (submitting) return;
+                submitting = true;
+                startBtn.disabled = true;
+                if (replayBtn) replayBtn.disabled = true;
+                feedbackEl.textContent = '';
+                feedbackEl.className = 'sprint-feedback-banner';
+
+                try {
+                    const body = new URLSearchParams({ __RequestVerificationToken: csrf, mode });
+                    const res = await fetch('/Game/Start', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
+                        body: body.toString()
+                    });
+                    const data = await res.json();
+                    if (!res.ok) {
+                        alert(data.error || 'Không thể bắt đầu lượt chơi.');
+                        return;
+                    }
+
+                    sessionId = data.sessionId;
+                    active = true;
+                    lobbyEl.style.display = 'none';
+                    resultEl.style.display = 'none';
+                    playEl.style.display = 'block';
+
+                    updateHud(data);
+                    renderQuestion(data.nextQuestion);
+
+                    clearInterval(countdownTimer);
+                    countdownTimer = setInterval(() => {
+                        if (!active) return;
+                        setTimerDisplay(remainingSeconds - 1);
+                        if (remainingSeconds <= 0) {
+                            finishGame();
+                        }
+                    }, 1000);
+                } finally {
+                    submitting = false;
+                    startBtn.disabled = false;
+                    if (replayBtn) replayBtn.disabled = false;
+                }
+            }
+
+            async function submitChoice(choiceText) {
+                if (!active || submitting || !sessionId || !currentToken) return;
+                submitting = true;
+                choicesWrap.querySelectorAll('button').forEach(b => b.disabled = true);
+
+                try {
+                    const body = new URLSearchParams({
+                        __RequestVerificationToken: csrf,
+                        sessionId,
+                        token: currentToken,
+                        choice: choiceText
+                    });
+                    const res = await fetch('/Game/Answer', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
+                        body: body.toString()
+                    });
+                    const data = await res.json();
+                    if (!res.ok) {
+                        feedbackEl.textContent = data.error || 'Có lỗi xảy ra.';
+                        feedbackEl.className = 'sprint-feedback-banner bad';
+                        return;
+                    }
+
+                    if (data.lastCorrect === true) {
+                        feedbackEl.textContent = `✓ Chính xác! +${data.lastPointsDelta} điểm` + (data.combo >= 5 ? ` · 🔥 Combo ${data.combo}!` : '');
+                        feedbackEl.className = 'sprint-feedback-banner good';
+                    } else if (data.lastCorrect === false) {
+                        feedbackEl.textContent = `✗ Sai rồi (-2 giây) · Đáp án đúng: "${data.lastCorrectAnswer || ''}"`;
+                        feedbackEl.className = 'sprint-feedback-banner bad';
+                    }
+
+                    if (data.finished) {
+                        showResult(data);
+                    } else {
+                        updateHud(data);
+                        renderQuestion(data.nextQuestion);
+                    }
+                } finally {
+                    submitting = false;
+                }
+            }
+
+            startBtn.addEventListener('click', startGame);
+            if (replayBtn) replayBtn.addEventListener('click', startGame);
+            if (finishEarlyBtn) finishEarlyBtn.addEventListener('click', finishGame);
+
+            document.addEventListener('keydown', (e) => {
+                if (!active || submitting) return;
+                if (e.key >= '1' && e.key <= '4') {
+                    const targetBtn = choicesWrap.querySelector(`button[data-index="${e.key}"]`);
+                    if (targetBtn && !targetBtn.disabled) {
+                        targetBtn.click();
+                    }
+                }
+            });
+        })();
+    </script>
+}

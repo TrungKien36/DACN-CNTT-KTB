@@ -1,0 +1,158 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="c5a8148e-c336-4a65-a3b9-5b61c0be6841" name="trant@DESKTOP-FFS6P5A 2026-11-07 20:32:22" runUser="DESKTOP-FFS6P5A\trant" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-07T20:32:22.7005325+07:00" queuing="2026-11-07T20:32:22.7005327+07:00" start="2026-11-07T20:32:20.5349965+07:00" finish="2026-11-07T20:32:26.8894561+07:00" />
+  <TestSettings name="default" id="916e75e0-0c0c-4572-97b5-89eaa1a740fb">
+    <Deployment runDeploymentRoot="trant_DESKTOP-FFS6P5A_2026-11-07_20_32_22" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="b3bce539-f826-4959-8987-ee2ee2df7943" testId="6e798f37-2fed-d06f-1220-1520997cbcd4" testName="PostDeliveryAuditTests.PasswordChangeMustInvalidatePreviouslyIssuedResetLink" computerName="DESKTOP-FFS6P5A" duration="00:00:03.6421423" startTime="2026-11-07T20:32:21.8301112+07:00" endTime="2026-11-07T20:32:25.4671855+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b3bce539-f826-4959-8987-ee2ee2df7943">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.NotEqual() Failure: Values are equal&#xD;
+Expected: Not Failed&#xD;
+Actual:       Failed</Message>
+          <StackTrace>   at PostDeliveryAuditTests.PasswordChangeMustInvalidatePreviouslyIssuedResetLink() in C:\Users\trant\Documents\Codex\2026-11-06\the\outputs\DACN-CNTT-KTB\docs\artifacts\AUDIT-2026-11-07\PostDeliveryAuditTests.cs:line 132&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="d3121424-9f24-4ed9-bb39-dcbbe0a8557f" testId="0bd544a3-d6d6-4507-89f7-0b6de0b5c72c" testName="PostDeliveryAuditTests.SpeakingTextMustRemainSpeakingInQueue" computerName="DESKTOP-FFS6P5A" duration="00:00:00.7478169" startTime="2026-11-07T20:32:25.4702225+07:00" endTime="2026-11-07T20:32:26.2177493+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d3121424-9f24-4ed9-bb39-dcbbe0a8557f">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Equal() Failure: Strings differ&#xD;
+           ↓ (pos 0)&#xD;
+Expected: "speaking"&#xD;
+Actual:   "writing"&#xD;
+           ↑ (pos 0)</Message>
+          <StackTrace>   at PostDeliveryAuditTests.SpeakingTextMustRemainSpeakingInQueue() in C:\Users\trant\Documents\Codex\2026-11-06\the\outputs\DACN-CNTT-KTB\docs\artifacts\AUDIT-2026-11-07\PostDeliveryAuditTests.cs:line 64&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="c16cf90d-2224-4698-a462-db2292f9a8ad" testId="dfee9161-33d7-0e93-c0cc-f9f8c7e9d433" testName="PostDeliveryAuditTests.SpeakingTextValidatorMustRejectOrClearAcousticScores" computerName="DESKTOP-FFS6P5A" duration="00:00:00.1158822" startTime="2026-11-07T20:32:21.6853355+07:00" endTime="2026-11-07T20:32:21.8175806+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c16cf90d-2224-4698-a462-db2292f9a8ad">
+      <Output>
+        <ErrorInfo>
+          <Message>Text-derived speaking results retained invented pronunciation/fluency scores.</Message>
+          <StackTrace>   at PostDeliveryAuditTests.SpeakingTextValidatorMustRejectOrClearAcousticScores() in C:\Users\trant\Documents\Codex\2026-11-06\the\outputs\DACN-CNTT-KTB\docs\artifacts\AUDIT-2026-11-07\PostDeliveryAuditTests.cs:line 145&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="547fac04-0551-4156-9602-356b7594b846" testId="c7a83957-6c02-c033-d125-45598243230c" testName="PostDeliveryAuditTests.NormalPollingMustNotExhaustSubmissionRateLimit" computerName="DESKTOP-FFS6P5A" duration="00:00:00.5665863" startTime="2026-11-07T20:32:26.2192026+07:00" endTime="2026-11-07T20:32:26.7850852+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="547fac04-0551-4156-9602-356b7594b846">
+      <Output>
+        <ErrorInfo>
+          <Message>Poll 9: expected 200, actual 429. UI polls every 2-2.5 seconds.</Message>
+          <StackTrace>   at PostDeliveryAuditTests.NormalPollingMustNotExhaustSubmissionRateLimit() in C:\Users\trant\Documents\Codex\2026-11-06\the\outputs\DACN-CNTT-KTB\docs\artifacts\AUDIT-2026-11-07\PostDeliveryAuditTests.cs:line 83&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="PostDeliveryAuditTests.PasswordChangeMustInvalidatePreviouslyIssuedResetLink" storage="c:\users\trant\documents\codex\2026-11-06\the\outputs\dacn-cntt-ktb\docs\artifacts\audit-2026-11-07\bin\release\net10.0\englishfun.audit.dll" id="6e798f37-2fed-d06f-1220-1520997cbcd4">
+      <Execution id="b3bce539-f826-4959-8987-ee2ee2df7943" />
+      <TestMethod codeBase="C:\Users\trant\Documents\Codex\2026-11-06\the\outputs\DACN-CNTT-KTB\docs\artifacts\AUDIT-2026-11-07\bin\Release\net10.0\EnglishFun.Audit.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="PostDeliveryAuditTests" name="PasswordChangeMustInvalidatePreviouslyIssuedResetLink" />
+    </UnitTest>
+    <UnitTest name="PostDeliveryAuditTests.SpeakingTextMustRemainSpeakingInQueue" storage="c:\users\trant\documents\codex\2026-11-06\the\outputs\dacn-cntt-ktb\docs\artifacts\audit-2026-11-07\bin\release\net10.0\englishfun.audit.dll" id="0bd544a3-d6d6-4507-89f7-0b6de0b5c72c">
+      <Execution id="d3121424-9f24-4ed9-bb39-dcbbe0a8557f" />
+      <TestMethod codeBase="C:\Users\trant\Documents\Codex\2026-11-06\the\outputs\DACN-CNTT-KTB\docs\artifacts\AUDIT-2026-11-07\bin\Release\net10.0\EnglishFun.Audit.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="PostDeliveryAuditTests" name="SpeakingTextMustRemainSpeakingInQueue" />
+    </UnitTest>
+    <UnitTest name="PostDeliveryAuditTests.SpeakingTextValidatorMustRejectOrClearAcousticScores" storage="c:\users\trant\documents\codex\2026-11-06\the\outputs\dacn-cntt-ktb\docs\artifacts\audit-2026-11-07\bin\release\net10.0\englishfun.audit.dll" id="dfee9161-33d7-0e93-c0cc-f9f8c7e9d433">
+      <Execution id="c16cf90d-2224-4698-a462-db2292f9a8ad" />
+      <TestMethod codeBase="C:\Users\trant\Documents\Codex\2026-11-06\the\outputs\DACN-CNTT-KTB\docs\artifacts\AUDIT-2026-11-07\bin\Release\net10.0\EnglishFun.Audit.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="PostDeliveryAuditTests" name="SpeakingTextValidatorMustRejectOrClearAcousticScores" />
+    </UnitTest>
+    <UnitTest name="PostDeliveryAuditTests.NormalPollingMustNotExhaustSubmissionRateLimit" storage="c:\users\trant\documents\codex\2026-11-06\the\outputs\dacn-cntt-ktb\docs\artifacts\audit-2026-11-07\bin\release\net10.0\englishfun.audit.dll" id="c7a83957-6c02-c033-d125-45598243230c">
+      <Execution id="547fac04-0551-4156-9602-356b7594b846" />
+      <TestMethod codeBase="C:\Users\trant\Documents\Codex\2026-11-06\the\outputs\DACN-CNTT-KTB\docs\artifacts\AUDIT-2026-11-07\bin\Release\net10.0\EnglishFun.Audit.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="PostDeliveryAuditTests" name="NormalPollingMustNotExhaustSubmissionRateLimit" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="6e798f37-2fed-d06f-1220-1520997cbcd4" executionId="b3bce539-f826-4959-8987-ee2ee2df7943" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0bd544a3-d6d6-4507-89f7-0b6de0b5c72c" executionId="d3121424-9f24-4ed9-bb39-dcbbe0a8557f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="dfee9161-33d7-0e93-c0cc-f9f8c7e9d433" executionId="c16cf90d-2224-4698-a462-db2292f9a8ad" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c7a83957-6c02-c033-d125-45598243230c" executionId="547fac04-0551-4156-9602-356b7594b846" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Failed">
+    <Counters total="4" executed="4" passed="0" failed="4" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.12)&#xD;
+[xUnit.net 00:00:00.38]   Discovering: EnglishFun.Audit&#xD;
+[xUnit.net 00:00:00.41]   Discovered:  EnglishFun.Audit&#xD;
+[xUnit.net 00:00:00.43]   Starting:    EnglishFun.Audit&#xD;
+[xUnit.net 00:00:00.59]       Text-derived speaking results retained invented pronunciation/fluency scores.&#xD;
+[xUnit.net 00:00:00.59]       Stack Trace:&#xD;
+[xUnit.net 00:00:00.59]         C:\Users\trant\Documents\Codex\2026-11-06\the\outputs\DACN-CNTT-KTB\docs\artifacts\AUDIT-2026-11-07\PostDeliveryAuditTests.cs(145,0): at PostDeliveryAuditTests.SpeakingTextValidatorMustRejectOrClearAcousticScores()&#xD;
+[xUnit.net 00:00:00.59]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:00.59]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+warn: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[35]&#xD;
+      No XML encryptor configured. Key {d8edc5c2-44cb-42fc-9c5f-a52a3111d475} may be persisted to storage in unencrypted form.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: C:\Users\trant\Documents\Codex\2026-11-06\the\outputs\DACN-CNTT-KTB\EnglishFun.Web&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+[xUnit.net 00:00:04.24]       Assert.NotEqual() Failure: Values are equal&#xD;
+[xUnit.net 00:00:04.24]       Expected: Not Failed&#xD;
+[xUnit.net 00:00:04.24]       Actual:       Failed&#xD;
+[xUnit.net 00:00:04.24]       Stack Trace:&#xD;
+[xUnit.net 00:00:04.24]         C:\Users\trant\Documents\Codex\2026-11-06\the\outputs\DACN-CNTT-KTB\docs\artifacts\AUDIT-2026-11-07\PostDeliveryAuditTests.cs(132,0): at PostDeliveryAuditTests.PasswordChangeMustInvalidatePreviouslyIssuedResetLink()&#xD;
+[xUnit.net 00:00:04.24]         --- End of stack trace from previous location ---&#xD;
+warn: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[35]&#xD;
+      No XML encryptor configured. Key {a62c8780-5340-4258-877a-9c5bbb54e5fd} may be persisted to storage in unencrypted form.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: C:\Users\trant\Documents\Codex\2026-11-06\the\outputs\DACN-CNTT-KTB\EnglishFun.Web&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+[xUnit.net 00:00:04.99]       Assert.Equal() Failure: Strings differ&#xD;
+[xUnit.net 00:00:04.99]                  ↓ (pos 0)&#xD;
+[xUnit.net 00:00:04.99]       Expected: "speaking"&#xD;
+[xUnit.net 00:00:04.99]       Actual:   "writing"&#xD;
+[xUnit.net 00:00:04.99]                  ↑ (pos 0)&#xD;
+[xUnit.net 00:00:04.99]       Stack Trace:&#xD;
+[xUnit.net 00:00:04.99]         C:\Users\trant\Documents\Codex\2026-11-06\the\outputs\DACN-CNTT-KTB\docs\artifacts\AUDIT-2026-11-07\PostDeliveryAuditTests.cs(64,0): at PostDeliveryAuditTests.SpeakingTextMustRemainSpeakingInQueue()&#xD;
+[xUnit.net 00:00:04.99]         --- End of stack trace from previous location ---&#xD;
+warn: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[35]&#xD;
+      No XML encryptor configured. Key {35339c74-49f7-4bbf-bff8-9f5a7c308531} may be persisted to storage in unencrypted form.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: C:\Users\trant\Documents\Codex\2026-11-06\the\outputs\DACN-CNTT-KTB\EnglishFun.Web&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+[xUnit.net 00:00:05.55]       Poll 9: expected 200, actual 429. UI polls every 2-2.5 seconds.&#xD;
+[xUnit.net 00:00:05.55]       Stack Trace:&#xD;
+[xUnit.net 00:00:05.55]         C:\Users\trant\Documents\Codex\2026-11-06\the\outputs\DACN-CNTT-KTB\docs\artifacts\AUDIT-2026-11-07\PostDeliveryAuditTests.cs(83,0): at PostDeliveryAuditTests.NormalPollingMustNotExhaustSubmissionRateLimit()&#xD;
+[xUnit.net 00:00:05.55]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:00:05.56]   Finished:    EnglishFun.Audit&#xD;
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="DESKTOP-FFS6P5A" outcome="Error" timestamp="2026-11-07T20:32:21.8201855+07:00">
+        <Text>[xUnit.net 00:00:00.59]     PostDeliveryAuditTests.SpeakingTextValidatorMustRejectOrClearAcousticScores [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="DESKTOP-FFS6P5A" outcome="Error" timestamp="2026-11-07T20:32:25.4678811+07:00">
+        <Text>[xUnit.net 00:00:04.24]     PostDeliveryAuditTests.PasswordChangeMustInvalidatePreviouslyIssuedResetLink [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="DESKTOP-FFS6P5A" outcome="Error" timestamp="2026-11-07T20:32:26.2182212+07:00">
+        <Text>[xUnit.net 00:00:04.99]     PostDeliveryAuditTests.SpeakingTextMustRemainSpeakingInQueue [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="DESKTOP-FFS6P5A" outcome="Error" timestamp="2026-11-07T20:32:26.7854646+07:00">
+        <Text>[xUnit.net 00:00:05.55]     PostDeliveryAuditTests.NormalPollingMustNotExhaustSubmissionRateLimit [FAIL]</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

@@ -1,0 +1,192 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "Hồ sơ cá nhân & Bảo mật";
+}
+
+<div class="page-container" style="max-width: 800px; margin: 0 auto; padding: 1.5rem 1rem;">
+    <div class="page-header" style="margin-bottom: 2rem;">
+        <span class="eyebrow-tag">TÀI KHOẢN NGƯỜI DÙNG</span>
+        <h1 style="font-size: 1.75rem; font-weight: 700; margin-top: 0.25rem;">Hồ sơ cá nhân & Cài đặt bảo mật</h1>
+        <p class="text-secondary" style="margin-top: 0.25rem;">Quản lý thông tin hiển thị, theo dõi tiến độ tích lũy và cập nhật mật khẩu an toàn.</p>
+    </div>
+
+    <!-- Stat overview cards -->
+    <div class="stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+        <div class="card" style="padding: 1rem; text-align: center;">
+            <div style="font-size: 0.85rem; color: #64748b; font-weight: 500;">Trình độ hiện tại</div>
+            <div style="font-size: 1.5rem; font-weight: 700; color: #0284c7; margin-top: 0.25rem;">@Model.Cefr</div>
+        </div>
+        <div class="card" style="padding: 1rem; text-align: center;">
+            <div style="font-size: 0.85rem; color: #64748b; font-weight: 500;">Điểm kinh nghiệm</div>
+            <div style="font-size: 1.5rem; font-weight: 700; color: #10b981; margin-top: 0.25rem;">@Model.Xp XP</div>
+        </div>
+        <div class="card" style="padding: 1rem; text-align: center;">
+            <div style="font-size: 0.85rem; color: #64748b; font-weight: 500;">Chuỗi liên tiếp</div>
+            <div style="font-size: 1.5rem; font-weight: 700; color: #f59e0b; margin-top: 0.25rem;">@Model.Streak ngày</div>
+        </div>
+        <div class="card" style="padding: 1rem; text-align: center;">
+            <div style="font-size: 0.85rem; color: #64748b; font-weight: 500;">Năng lượng tim</div>
+            <div style="font-size: 1.5rem; font-weight: 700; color: #ef4444; margin-top: 0.25rem;">@Model.Hearts / 5</div>
+        </div>
+    </div>
+
+    <!-- Milestone 3: Daily Study Goal & Course Certificate -->
+    @{
+        var goalPercent = Math.Clamp(Model.DailyXpEarned * 100 / Math.Max(1, Model.DailyXpGoal), 0, 100);
+        var gScore = Model.SkillScores.GetValueOrDefault("Grammar", 60);
+        var vScore = Model.SkillScores.GetValueOrDefault("Vocabulary", 60);
+        var rScore = Model.SkillScores.GetValueOrDefault("Reading", 60);
+        var wScore = Model.SkillScores.GetValueOrDefault("Writing", 60);
+        var sScore = Model.SkillScores.GetValueOrDefault("Speaking", 60);
+    }
+    <div class="card" style="padding: 1.5rem; margin-bottom: 2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+            <div>
+                <h2 style="font-size: 1.25rem; font-weight: 600; margin: 0;">🎯 Mục tiêu học tập hôm nay</h2>
+                <p style="font-size: 0.9rem; color: #64748b; margin: 0.25rem 0 0 0;">
+                    Đã tích lũy <strong>@Model.DailyXpEarned / @Model.DailyXpGoal XP</strong> hôm nay · Hoàn thành <strong>@Model.CompletedLessonsCount / @Model.TotalLessonsCount</strong> bài học · Sổ từ SRS: <strong>@Model.SavedWordsCount từ</strong>
+                </p>
+            </div>
+            <a asp-action="Certificate" class="button primary small">
+                🎓 Xem &amp; Tải Chứng nhận Năng lực (PDF)
+            </a>
+        </div>
+        <div class="progress-bar-wrap" role="progressbar" aria-valuenow="@goalPercent" aria-valuemin="0" aria-valuemax="100" style="height: 12px; background: #e2e8f0; border-radius: 999px; overflow: hidden;">
+            <span class="progress-bar-fill" style="display: block; height: 100%; width: @(goalPercent)%; background: linear-gradient(90deg, #2563eb, #10b981);"></span>
+        </div>
+    </div>
+
+    <!-- Milestone 3: 5-Skill Radar Chart & 14-Day Activity Heatmap -->
+    <div class="card" style="padding: 1.5rem; margin-bottom: 2rem;" data-skill-radar>
+        <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem;">📊 Phân tích Năng lực 5 Kỹ năng &amp; Biểu đồ Nhiệt học tập</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; align-items: center;">
+            <div>
+                @foreach (var (label, score, color) in new[] {
+                    ("Ngữ pháp (Grammar)", gScore, "#2563eb"),
+                    ("Từ vựng (Vocabulary)", vScore, "#0ea5e9"),
+                    ("Đọc hiểu (Reading)", rScore, "#10b981"),
+                    ("Viết học thuật (Writing)", wScore, "#8b5cf6"),
+                    ("Nói & Phản xạ (Speaking)", sScore, "#f59e0b")
+                })
+                {
+                    <div style="margin-bottom: 0.75rem;">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.88rem; font-weight: 600; margin-bottom: 0.25rem;">
+                            <span>@label</span>
+                            <span style="color: @color;">@score / 100</span>
+                        </div>
+                        <div style="height: 8px; background: #f1f5f9; border-radius: 999px; overflow: hidden;">
+                            <span style="display: block; height: 100%; width: @(score)%; background: @color;"></span>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div data-activity-heatmap style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem;">
+                <div style="font-size: 0.9rem; font-weight: 700; color: #1e293b; margin-bottom: 0.75rem;">
+                    🔥 Tần suất hoạt động 14 ngày gần nhất
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem;">
+                    @foreach (var day in Model.ActivityHeatmap)
+                    {
+                        var bg = day.Count == 0 ? "#e2e8f0" : (day.Count == 1 ? "#93c5fd" : (day.Count <= 3 ? "#3b82f6" : "#1d4ed8"));
+                        var fg = day.Count <= 1 ? "#1e293b" : "#ffffff";
+                        <div title="Ngày @day.DateLabel: @day.Count hoạt động"
+                             style="background: @bg; color: @fg; border-radius: 6px; padding: 0.45rem 0.25rem; text-align: center; font-size: 0.75rem; font-weight: 600;">
+                            <div>@day.DateLabel</div>
+                            <div style="font-size: 0.7rem; opacity: 0.9;">@(day.Count) lượt</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 1: User Profile Info -->
+    <div class="card" style="padding: 1.5rem; margin-bottom: 2rem;">
+        <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem;">Thông tin tài khoản</h2>
+        <form asp-action="UpdateName" method="post">
+            <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+
+            <div class="form-field-group" style="margin-bottom: 1.25rem;">
+                <label class="input-field-label">Địa chỉ Email (chỉ đọc)</label>
+                <input type="email"
+                       value="@Model.Email"
+                       disabled
+                       readonly
+                       class="text-input-field"
+                       style="background: #f1f5f9; cursor: not-allowed; color: #475569;" />
+                <span style="font-size: 0.8rem; color: #64748b; display: block; margin-top: 0.25rem;">
+                    Email là danh xưng định danh không đổi. Thay đổi email yêu cầu quy trình xác minh địa chỉ thư tín.
+                </span>
+            </div>
+
+            <div class="form-field-group" style="margin-bottom: 1.25rem;">
+                <label asp-for="UpdateName.Name" class="input-field-label">Họ và tên hiển thị</label>
+                <input asp-for="UpdateName.Name"
+                       class="text-input-field"
+                       required
+                       minlength="2"
+                       maxlength="100"
+                       placeholder="Nhập họ và tên..." />
+                <span asp-validation-for="UpdateName.Name" class="text-danger" style="font-size: 0.85rem; color: #dc2626;"></span>
+            </div>
+
+            <button type="submit" class="button primary">
+                Lưu thay đổi tên
+            </button>
+        </form>
+    </div>
+
+    <!-- Section 2: Change Password -->
+    <div class="card" style="padding: 1.5rem; margin-bottom: 2rem;">
+        <div style="margin-bottom: 1rem;">
+            <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.25rem;">Đổi mật khẩu</h2>
+            <p class="text-secondary" style="font-size: 0.9rem; margin: 0;">
+                Để bảo vệ an toàn tài khoản, sau khi đổi mật khẩu thành công, toàn bộ phiên đăng nhập cũ trên mọi thiết bị sẽ bị hủy tự động và bạn sẽ cần đăng nhập lại.
+            </p>
+        </div>
+
+        <form asp-action="ChangePassword" method="post">
+            <div asp-validation-summary="All" class="validation" role="alert"></div>
+
+            <div class="form-field-group" style="margin-bottom: 1.25rem;">
+                <label asp-for="ChangePassword.CurrentPassword" class="input-field-label">Mật khẩu hiện tại</label>
+                <input asp-for="ChangePassword.CurrentPassword"
+                       type="password"
+                       class="text-input-field"
+                       autocomplete="current-password"
+                       required
+                       placeholder="Nhập mật khẩu hiện tại..." />
+                <span asp-validation-for="ChangePassword.CurrentPassword" class="text-danger" style="font-size: 0.85rem; color: #dc2626;"></span>
+            </div>
+
+            <div class="form-field-group" style="margin-bottom: 1.25rem;">
+                <label asp-for="ChangePassword.NewPassword" class="input-field-label">Mật khẩu mới (tối thiểu 12 ký tự)</label>
+                <input asp-for="ChangePassword.NewPassword"
+                       type="password"
+                       class="text-input-field"
+                       autocomplete="new-password"
+                       required
+                       minlength="12"
+                       placeholder="Nhập mật khẩu mới ít nhất 12 ký tự..." />
+                <span asp-validation-for="ChangePassword.NewPassword" class="text-danger" style="font-size: 0.85rem; color: #dc2626;"></span>
+            </div>
+
+            <div class="form-field-group" style="margin-bottom: 1.5rem;">
+                <label asp-for="ChangePassword.ConfirmPassword" class="input-field-label">Xác nhận mật khẩu mới</label>
+                <input asp-for="ChangePassword.ConfirmPassword"
+                       type="password"
+                       class="text-input-field"
+                       autocomplete="new-password"
+                       required
+                       minlength="12"
+                       placeholder="Nhập lại mật khẩu mới..." />
+                <span asp-validation-for="ChangePassword.ConfirmPassword" class="text-danger" style="font-size: 0.85rem; color: #dc2626;"></span>
+            </div>
+
+            <button type="submit" class="button secondary">
+                Cập nhật mật khẩu và Đăng xuất phiên cũ
+            </button>
+        </form>
+    </div>
+</div>

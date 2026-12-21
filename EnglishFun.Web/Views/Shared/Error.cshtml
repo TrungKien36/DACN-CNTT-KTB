@@ -1,0 +1,24 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Có lỗi xảy ra";
+}
+
+<section class="card narrow-card empty-state">
+    <div class="empty-icon" aria-hidden="true">⚠️</div>
+    <span class="eyebrow-tag">THÔNG BÁO HỆ THỐNG</span>
+    <h1 class="portal-page-title">Chưa thể hoàn thành thao tác</h1>
+    <p class="empty-desc">
+        Hệ thống gặp sự cố tạm thời khi xử lý yêu cầu. Vui lòng thử lại sau giây lát.
+    </p>
+
+    @if (Model.ShowRequestId)
+    {
+        <p class="notice-muted">Mã yêu cầu: <code>@Model.RequestId</code></p>
+    }
+
+    <div class="card-action-center">
+        <a class="button primary small" asp-controller="Home" asp-action="Index">
+            Quay về trang chủ
+        </a>
+    </div>
+</section>

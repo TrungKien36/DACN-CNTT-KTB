@@ -1,0 +1,118 @@
+@model EnglishFun.Web.Services.ShopPageViewModel
+@{
+    ViewData["Title"] = "Cửa hàng Xu Game hóa";
+}
+
+<div class="portal-page-header">
+    <span class="eyebrow-tag">GAME HÓA · CỬA HÀNG VẬT PHẨM BẰNG XU HỌC TẬP</span>
+    <h1 class="portal-page-title">🛒 Cửa hàng Xu EnglishFun</h1>
+    <p class="portal-page-desc">
+        Tích lũy <strong>🪙 Xu</strong> miễn phí qua việc hoàn thành bài học (+20 Xu), Nhiệm vụ hằng ngày (+15 đến +25 Xu) và chơi Đua từ 60 giây (tối đa +30 Xu/lượt) để đổi vật phẩm hỗ trợ học tập.
+    </p>
+</div>
+
+<!-- Wallet & Inventory Summary -->
+<section class="shop-wallet-grid" aria-label="Ví Xu và vật phẩm đang sở hữu">
+    <div class="card wallet-stat-card wallet-coins">
+        <span class="wallet-icon" aria-hidden="true">🪙</span>
+        <div>
+            <span class="wallet-label">Số dư Xu hiện tại</span>
+            <strong class="wallet-value">@Model.Wallet.Coins Xu</strong>
+        </div>
+    </div>
+    <div class="card wallet-stat-card">
+        <span class="wallet-icon" aria-hidden="true">🧊</span>
+        <div>
+            <span class="wallet-label">Bùa Đóng Băng Streak</span>
+            <strong class="wallet-value">@Model.Wallet.StreakFreezes / @EnglishFun.Web.Services.ShopService.MaxStreakFreezes bùa</strong>
+        </div>
+    </div>
+    <div class="card wallet-stat-card">
+        <span class="wallet-icon" aria-hidden="true">❤️</span>
+        <div>
+            <span class="wallet-label">Năng lượng Tim</span>
+            <strong class="wallet-value">@Model.User.Hearts / 5 tim</strong>
+        </div>
+    </div>
+    <div class="card wallet-stat-card">
+        <span class="wallet-icon" aria-hidden="true">✍️</span>
+        <div>
+            <span class="wallet-label">Lượt AI Coach hôm nay</span>
+            <strong class="wallet-value">@Math.Max(0, Model.CoachQuotaLimit - Model.CoachQuotaUsedToday) / @Model.CoachQuotaLimit còn lại</strong>
+        </div>
+    </div>
+</section>
+
+<!-- Shop Catalog -->
+<section class="shop-items-grid" aria-label="Danh sách vật phẩm Cửa hàng">
+    @foreach (var item in Model.Items)
+    {
+        <article class="card shop-item-card @(item.CanPurchase ? "shop-item-available" : "shop-item-muted")">
+            <div class="shop-item-top">
+                <span class="shop-item-icon" aria-hidden="true">@item.Icon</span>
+                <span class="pill level-pill">@item.Tag</span>
+            </div>
+            <h2 class="shop-item-name">@item.Name</h2>
+            <p class="shop-item-desc">@item.Description</p>
+            <div class="shop-item-hint">@item.StatusHint</div>
+            <div class="shop-item-footer">
+                <span class="shop-price-tag">🪙 @item.Price Xu</span>
+                <form asp-action="Buy" method="post">
+                    <input type="hidden" name="itemKey" value="@item.Key" />
+                    <button type="submit"
+                            class="button @(item.CanPurchase ? "primary" : "secondary") small"
+                            @(item.CanPurchase ? "" : "disabled")>
+                        @(item.CanPurchase ? "Đổi vật phẩm" : "Chưa đủ điều kiện")
+                    </button>
+                </form>
+            </div>
+        </article>
+    }
+</section>
+
+<!-- How to Earn Coins -->
+<section class="card shop-earn-banner">
+    <h2 class="sub-title">💡 Cách kiếm thêm Xu nhanh nhất</h2>
+    <div class="shop-earn-links">
+        <a class="button secondary small" asp-controller="Dashboard" asp-action="Index">📖 Học bài (+20 Xu) &amp; Nhiệm vụ ngày (+60 Xu)</a>
+        <a class="button primary small" asp-controller="Game" asp-action="Index">🎮 Chơi Đua từ 60s (tối đa +30 Xu/lượt)</a>
+    </div>
+</section>
+
+<!-- Purchase History -->
+<section class="card" style="margin-top: 1.25rem;">
+    <span class="eyebrow-tag">NHẬT KÝ GIAO DỊCH TRÊN DATABASE</span>
+    <h2 class="sub-title">📜 Lịch sử đổi vật phẩm gần đây</h2>
+    @if (Model.RecentPurchases.Count == 0)
+    {
+        <p class="notice-muted" style="margin: 0.5rem 0 0;">
+            Bạn chưa đổi vật phẩm nào. Bạn đang có sẵn <strong>@Model.Wallet.Coins Xu</strong> — hãy thử đổi một vật phẩm phía trên nhé!
+        </p>
+    }
+    else
+    {
+        <div class="table-wrap" style="margin-top: 0.75rem;">
+            <table class="portal-table">
+                <thead>
+                    <tr>
+                        <th>Vật phẩm</th>
+                        <th>Chi phí</th>
+                        <th>Hiệu lực đã áp dụng</th>
+                        <th>Thời gian (UTC)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var log in Model.RecentPurchases)
+                    {
+                        <tr>
+                            <td><strong>@log.ItemName</strong></td>
+                            <td><span class="shop-spent-badge">-@log.CoinsSpent Xu</span></td>
+                            <td>@log.EffectSummary</td>
+                            <td>@log.PurchasedAtUtc.ToString("dd/MM/yyyy HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

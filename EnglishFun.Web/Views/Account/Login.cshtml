@@ -1,0 +1,50 @@
+@model LoginInput
+@{
+    ViewData["Title"] = "Đăng nhập";
+}
+
+<div class="auth-card-wrapper">
+    <div class="auth-card card">
+        <div class="auth-card-header">
+            <span class="eyebrow-tag">CHÀO MỪNG TRỞ LẠI</span>
+            <h1 class="auth-title">Đăng nhập tài khoản</h1>
+            <p class="auth-subtitle">Tiếp tục hành trình học tập, lưu giữ chuỗi ngày học và điểm tích lũy.</p>
+        </div>
+
+        <form asp-action="Login" method="post" class="auth-form">
+            <div asp-validation-summary="All" class="validation" role="alert"></div>
+            <input asp-for="ReturnUrl" type="hidden" />
+
+            <div class="form-field-group">
+                <label asp-for="Email" class="input-field-label">Địa chỉ Email</label>
+                <input asp-for="Email"
+                       class="text-input-field"
+                       autocomplete="username"
+                       type="email"
+                       required
+                       placeholder="name@example.com" />
+            </div>
+
+            <div class="form-field-group">
+                <label asp-for="Password" class="input-field-label">Mật khẩu</label>
+                <input asp-for="Password"
+                       class="text-input-field"
+                       autocomplete="current-password"
+                       type="password"
+                       required
+                       placeholder="Nhập mật khẩu..." />
+            </div>
+
+            <button type="submit" class="button primary large full">
+                Đăng nhập
+            </button>
+        </form>
+
+        <div class="auth-footer-prompt">
+            <a asp-action="ForgotPassword" class="auth-link">Quên mật khẩu?</a>
+            <span style="margin: 0 0.5rem;">•</span>
+            <span>Chưa có tài khoản? </span>
+            <a asp-action="Register" class="auth-link">Đăng ký tài khoản mới</a>
+        </div>
+    </div>
+</div>

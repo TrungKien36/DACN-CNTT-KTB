@@ -1,0 +1,82 @@
+@model PracticeQuestionInputModel
+@{
+    var isNew = !Model.Id.HasValue || Model.Id == Guid.Empty;
+    ViewData["Title"] = isNew ? "Thêm câu hỏi mới" : "Chỉnh sửa câu hỏi";
+}
+
+<div class="page-container" style="max-width: 720px; margin: 0 auto; padding: 1.5rem 1rem;">
+    <div style="margin-bottom: 2rem;">
+        <span class="eyebrow-tag">QUẢN TRỊ CÂU HỎI</span>
+        <h1 style="font-size: 1.75rem; font-weight: 700; margin: 0.25rem 0;">@(isNew ? "Thêm câu hỏi mới" : "Chỉnh sửa câu hỏi")</h1>
+        <p class="text-secondary" style="margin: 0;">Điền câu hỏi, 4 phương án lựa chọn, chỉ định đáp án đúng và lời giải thích.</p>
+    </div>
+
+    <div class="card" style="padding: 1.5rem; border-radius: 12px;">
+        <form asp-action="SaveQuestion" method="post">
+            <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+            <input asp-for="Id" type="hidden" />
+            <input asp-for="PracticeSetId" type="hidden" />
+
+            <div style="display: grid; grid-template-columns: 120px 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+                <div class="form-field-group">
+                    <label asp-for="Order" class="input-field-label">Thứ tự</label>
+                    <input asp-for="Order" type="number" min="1" max="200" class="text-input-field" required />
+                    <span asp-validation-for="Order" class="text-danger" style="font-size: 0.85rem; color: #dc2626;"></span>
+                </div>
+                <div class="form-field-group">
+                    <label asp-for="QuestionType" class="input-field-label">Loại câu hỏi</label>
+                    <input asp-for="QuestionType" class="text-input-field" readonly style="background: #f1f5f9; cursor: not-allowed;" value="mcq" />
+                </div>
+            </div>
+
+            <div class="form-field-group" style="margin-bottom: 1.25rem;">
+                <label asp-for="Prompt" class="input-field-label">Nội dung câu hỏi</label>
+                <textarea asp-for="Prompt" class="text-input-field" rows="3" required placeholder="Nhập câu hỏi trắc nghiệm..."></textarea>
+                <span asp-validation-for="Prompt" class="text-danger" style="font-size: 0.85rem; color: #dc2626;"></span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+                <div class="form-field-group">
+                    <label asp-for="OptionA" class="input-field-label">Phương án A</label>
+                    <input asp-for="OptionA" class="text-input-field" required placeholder="Nội dung đáp án A..." />
+                    <span asp-validation-for="OptionA" class="text-danger" style="font-size: 0.85rem; color: #dc2626;"></span>
+                </div>
+
+                <div class="form-field-group">
+                    <label asp-for="OptionB" class="input-field-label">Phương án B</label>
+                    <input asp-for="OptionB" class="text-input-field" required placeholder="Nội dung đáp án B..." />
+                    <span asp-validation-for="OptionB" class="text-danger" style="font-size: 0.85rem; color: #dc2626;"></span>
+                </div>
+
+                <div class="form-field-group">
+                    <label asp-for="OptionC" class="input-field-label">Phương án C</label>
+                    <input asp-for="OptionC" class="text-input-field" required placeholder="Nội dung đáp án C..." />
+                    <span asp-validation-for="OptionC" class="text-danger" style="font-size: 0.85rem; color: #dc2626;"></span>
+                </div>
+
+                <div class="form-field-group">
+                    <label asp-for="OptionD" class="input-field-label">Phương án D</label>
+                    <input asp-for="OptionD" class="text-input-field" required placeholder="Nội dung đáp án D..." />
+                    <span asp-validation-for="OptionD" class="text-danger" style="font-size: 0.85rem; color: #dc2626;"></span>
+                </div>
+            </div>
+
+            <div class="form-field-group" style="margin-bottom: 1.25rem;">
+                <label asp-for="CorrectAnswer" class="input-field-label">Đáp án đúng (nhập chính xác chuỗi trùng khớp với một trong 4 phương án trên)</label>
+                <input asp-for="CorrectAnswer" class="text-input-field" required placeholder="Nhập đáp án đúng..." />
+                <span asp-validation-for="CorrectAnswer" class="text-danger" style="font-size: 0.85rem; color: #dc2626;"></span>
+            </div>
+
+            <div class="form-field-group" style="margin-bottom: 1.5rem;">
+                <label asp-for="Explanation" class="input-field-label">Giải thích chi tiết đáp án</label>
+                <textarea asp-for="Explanation" class="text-input-field" rows="3" required placeholder="Giải thích lý do ngữ pháp, quy tắc áp dụng..."></textarea>
+                <span asp-validation-for="Explanation" class="text-danger" style="font-size: 0.85rem; color: #dc2626;"></span>
+            </div>
+
+            <div style="display: flex; gap: 1rem;">
+                <button type="submit" class="button primary">Lưu câu hỏi</button>
+                <a asp-action="Questions" asp-route-id="@Model.PracticeSetId" class="button secondary">Hủy bỏ</a>
+            </div>
+        </form>
+    </div>
+</div>

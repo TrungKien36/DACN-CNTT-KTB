@@ -1,0 +1,63 @@
+@model List<RankingRow>
+@{
+    ViewData["Title"] = "Bảng xếp hạng tuần";
+}
+
+<div class="portal-page-header">
+    <span class="eyebrow-tag">THÀNH TÍCH TUẦN NÀY</span>
+    <h1 class="portal-page-title">Bảng xếp hạng thi đua tuần</h1>
+    <p class="portal-page-desc">
+        Tổng kết điểm kinh nghiệm (XP) từ các bài học hoàn thành trong tuần hiện tại (bắt đầu từ 00:00 thứ Hai giờ UTC).
+    </p>
+    <div style="margin-top: 0.75rem;">
+        <a class="button secondary small" asp-controller="Game" asp-action="Index">🎮 Xem BXH Đua từ 60s →</a>
+    </div>
+</div>
+
+<section class="card leaderboard-card">
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true">🏆</div>
+            <h2 class="empty-title">Tuần này chưa có học viên nào tích lũy XP</h2>
+            <p class="empty-desc">Hãy là người đầu tiên hoàn thành một bài học để ghi tên lên bảng xếp hạng!</p>
+            <a class="button primary small" asp-action="Index">Vào lộ trình học bài</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Bảng xếp hạng điểm kinh nghiệm tuần">
+            <table class="portal-table leaderboard-table">
+                <thead>
+                    <tr>
+                        <th class="col-rank">Thứ hạng</th>
+                        <th class="col-name">Học viên</th>
+                        <th class="col-xp">XP tuần</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model)
+                    {
+                        <tr class="@(row.IsMe ? "highlight-user-row" : "")">
+                            <td class="col-rank">
+                                <span class="rank-badge @(row.Rank == 1 ? "rank-gold" : row.Rank == 2 ? "rank-silver" : row.Rank == 3 ? "rank-bronze" : "")">
+                                    #@row.Rank
+                                </span>
+                            </td>
+                            <td class="col-name">
+                                <span class="learner-name">@row.Name</span>
+                                @if (row.IsMe)
+                                {
+                                    <span class="pill user-self-pill">Bạn</span>
+                                }
+                            </td>
+                            <td class="col-xp">
+                                <strong class="xp-val">⚡ @row.Xp XP</strong>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

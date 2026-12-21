@@ -1,0 +1,198 @@
+@model AdminModel
+@{
+    ViewData["Title"] = "Quản trị nội dung";
+}
+
+<div class="portal-page-header">
+    <span class="eyebrow-tag">TRUNG TÂM QUẢN TRỊ HỆ THỐNG</span>
+    <h1 class="portal-page-title">Quản lý khóa học, bài học &amp; câu hỏi</h1>
+    <p class="portal-page-desc">
+        Xem tổng quan số liệu học tập và cấu hình nội dung giảng dạy trực tiếp trong hệ thống.
+    </p>
+</div>
+
+<!-- Summary Metric Cards -->
+<div class="summary-metric-grid">
+    <div class="card metric-card">
+        <span class="metric-label">Học viên &amp; tài khoản</span>
+        <strong class="metric-value">@Model.Users</strong>
+    </div>
+    <div class="card metric-card">
+        <span class="metric-label">Khóa học hiện có</span>
+        <strong class="metric-value">@Model.Courses.Count</strong>
+    </div>
+    <div class="card metric-card">
+        <span class="metric-label">Ngân hàng câu hỏi</span>
+        <strong class="metric-value">@Model.Questions.Count</strong>
+    </div>
+    <div class="card metric-card">
+        <span class="metric-label">Lượt bài hoàn thành</span>
+        <strong class="metric-value">@Model.Completions</strong>
+    </div>
+</div>
+
+<!-- Milestone 4: Admin Analytics & Bulk JSON Import/Export -->
+<section class="card admin-management-section">
+    <div class="section-action-header">
+        <div>
+            <span class="eyebrow-tag">PHÂN TÍCH HỆ THỐNG &amp; DỮ LIỆU LỚN</span>
+            <h2 class="sub-title">Nhập / Xuất dữ liệu hàng loạt &amp; Thống kê chuyên sâu</h2>
+            <p class="section-caption">
+                Kho từ vựng: <strong>@(ViewBag.TotalVocabCount ?? 54) từ</strong> ·
+                Lượt đánh giá AI Coach: <strong>@(ViewBag.TotalCoachJobs ?? 0) lượt</strong> ·
+                Lượt thi thử: <strong>@(ViewBag.TotalPracticeAttempts ?? 0) lượt</strong> ·
+                Kiểm tra đầu vào: <strong>@(ViewBag.TotalPlacements ?? 0) phiên</strong>
+            </p>
+        </div>
+        <div class="header-button-group">
+            <a class="button secondary small" asp-action="ExportVocabularyJson">⬇️ Xuất JSON Từ vựng</a>
+            <a class="button secondary small" asp-action="ExportQuestionsJson">⬇️ Xuất JSON Câu hỏi CAT12</a>
+        </div>
+    </div>
+
+    <details style="margin-top: 0.75rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.85rem 1rem;">
+        <summary style="cursor: pointer; font-weight: 700; color: #1d4ed8;">
+            ⬆️ Nhập hàng loạt Từ vựng hoặc Câu hỏi bằng JSON (Bulk Import)
+        </summary>
+        <form asp-action="ImportJson" method="post" style="margin-top: 0.85rem;">
+            <div class="form-field-group" style="margin-bottom: 0.75rem;">
+                <label class="input-field-label">Loại dữ liệu cần nhập</label>
+                <select name="kind" class="select-field">
+                    <option value="vocabulary">Từ vựng (VocabularyWords)</option>
+                    <option value="questions">Câu hỏi kiểm tra đầu vào (Placement Questions)</option>
+                </select>
+            </div>
+            <div class="form-field-group" style="margin-bottom: 0.75rem;">
+                <label class="input-field-label">Mảng JSON dữ liệu ([{...}])</label>
+                <textarea name="jsonPayload"
+                          rows="4"
+                          required
+                          class="textarea-field"
+                          placeholder='[{"word":"ubiquitous","topic":"Technology","partOfSpeech":"adjective","cefr":"C1","vietnameseDefinition":"Phổ biến khắp nơi","englishExample":"Smartphones are ubiquitous."}]'></textarea>
+            </div>
+            <button type="submit" class="button primary small">Nhập dữ liệu vào Database</button>
+        </form>
+    </details>
+</section>
+
+<!-- Quick Module Management Navigation -->
+<section class="card admin-management-section">
+    <div class="section-action-header">
+        <div>
+            <span class="eyebrow-tag">NỘI DUNG TỰ HỌC &amp; RÈN LUYỆN</span>
+            <h2 class="sub-title">Quản lý Từ vựng, Ngữ pháp &amp; Đề thi</h2>
+            <p class="section-caption">Quản trị danh mục từ vựng, cấp độ CEFR, các chủ điểm ngữ pháp và bộ đề luyện thi</p>
+        </div>
+        <div class="header-button-group">
+            <a class="button primary small" asp-controller="AdminVocabulary" asp-action="Index">📚 Quản lý Từ vựng</a>
+            <a class="button secondary small" asp-controller="AdminGrammar" asp-action="Index">📑 Quản lý Ngữ pháp</a>
+            <a class="button secondary small" asp-controller="AdminPractice" asp-action="Index">📋 Quản lý Đề thi</a>
+        </div>
+    </div>
+</section>
+
+<!-- Courses & Lessons Management -->
+<section class="card admin-management-section">
+    <div class="section-action-header">
+        <div>
+            <h2 class="sub-title">Danh sách khóa học &amp; bài học</h2>
+            <p class="section-caption">Cấu hình thứ tự bài và lộ trình theo cấp độ CEFR</p>
+        </div>
+        <a class="button primary small" asp-action="Course">+ Thêm khóa học mới</a>
+    </div>
+
+    @foreach (var course in Model.Courses)
+    {
+        <div class="admin-course-block">
+            <div class="course-header-row">
+                <div class="course-info-col">
+                    <div class="course-meta-tags">
+                        <span class="pill level-pill">CEFR @course.Cefr</span>
+                        <span class="pill track-pill">@course.Track</span>
+                    </div>
+                    <h3 class="course-block-title">@course.Title</h3>
+                    <p class="course-block-desc">@course.Description</p>
+                </div>
+                <div class="course-actions-col">
+                    <a class="button secondary small" asp-action="Course" asp-route-id="@course.Id">Chỉnh sửa</a>
+                    <a class="button primary small" asp-action="Lesson" asp-route-courseId="@course.Id">+ Thêm bài</a>
+                    <form asp-action="DeleteCourse"
+                          asp-route-id="@course.Id"
+                          method="post"
+                          data-confirm="Bạn có chắc chắn muốn xóa khóa học trống này không?">
+                        <button type="submit" class="button text-button danger small">Xóa khóa</button>
+                    </form>
+                </div>
+            </div>
+
+            <ul class="admin-lesson-list">
+                @foreach (var lesson in course.Lessons.OrderBy(l => l.Order))
+                {
+                    <li class="admin-lesson-item">
+                        <span class="lesson-order-title">
+                            <strong>Bài @lesson.Order:</strong> @lesson.Title
+                        </span>
+                        <div class="lesson-item-actions">
+                            <a class="action-link" asp-action="Lesson" asp-route-id="@lesson.Id">Sửa bài</a>
+                        </div>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+</section>
+
+<!-- Question Bank Management -->
+<section class="card admin-management-section">
+    <div class="section-action-header">
+        <div>
+            <h2 class="sub-title">Ngân hàng câu hỏi</h2>
+            <p class="section-caption">Quản lý câu hỏi bài học và câu hỏi kiểm tra đầu vào thích ứng</p>
+        </div>
+        <a class="button primary small" asp-action="Question">+ Thêm câu hỏi mới</a>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Bảng danh sách câu hỏi trong ngân hàng">
+        <table class="portal-table admin-questions-table">
+            <thead>
+                <tr>
+                    <th class="col-prompt">Nội dung câu hỏi</th>
+                    <th class="col-type">Loại</th>
+                    <th class="col-level">Cấp độ</th>
+                    <th class="col-scope">Phạm vi gán</th>
+                    <th class="col-actions">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var q in Model.Questions)
+                {
+                    <tr>
+                        <td class="col-prompt">
+                            <span class="prompt-text-cell">@q.Prompt</span>
+                        </td>
+                        <td class="col-type">
+                            <span class="pill type-pill">@q.Type</span>
+                        </td>
+                        <td class="col-level">
+                            <span class="level-indicator">L@(q.Level)</span>
+                        </td>
+                        <td class="col-scope">
+                            @(q.Placement ? "Kiểm tra đầu vào" : (q.Lesson != null ? q.Lesson.Title : "Chưa gán"))
+                        </td>
+                        <td class="col-actions">
+                            <div class="table-action-row">
+                                <a class="action-link" asp-action="Question" asp-route-id="@q.Id">Sửa</a>
+                                <form asp-action="DeleteQuestion"
+                                      asp-route-id="@q.Id"
+                                      method="post"
+                                      data-confirm="Bạn có chắc muốn xóa câu hỏi chưa qua sử dụng này?">
+                                    <button type="submit" class="text-button danger">Xóa</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

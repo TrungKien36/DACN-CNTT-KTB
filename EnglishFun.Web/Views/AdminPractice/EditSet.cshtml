@@ -1,0 +1,65 @@
+@model PracticeSetInputModel
+@{
+    var isNew = !Model.Id.HasValue || Model.Id == Guid.Empty;
+    ViewData["Title"] = isNew ? "Thêm đề thi mới" : "Chỉnh sửa đề thi";
+}
+
+<div class="page-container" style="max-width: 720px; margin: 0 auto; padding: 1.5rem 1rem;">
+    <div style="margin-bottom: 2rem;">
+        <span class="eyebrow-tag">QUẢN TRỊ ĐỀ THI</span>
+        <h1 style="font-size: 1.75rem; font-weight: 700; margin: 0.25rem 0;">@(isNew ? "Tạo đề thi mới" : "Chỉnh sửa thông tin đề thi")</h1>
+        <p class="text-secondary" style="margin: 0;">Điền các thông tin tổng quát cho bộ đề thi.</p>
+    </div>
+
+    <div class="card" style="padding: 1.5rem; border-radius: 12px;">
+        <form asp-action="SaveSet" method="post">
+            <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+            <input asp-for="Id" type="hidden" />
+
+            <div class="form-field-group" style="margin-bottom: 1.25rem;">
+                <label asp-for="Title" class="input-field-label">Tiêu đề đề thi</label>
+                <input asp-for="Title" class="text-input-field" required placeholder="Ví dụ: Luyện đề Thực chiến B1 - Đề số 02" />
+                <span asp-validation-for="Title" class="text-danger" style="font-size: 0.85rem; color: #dc2626;"></span>
+            </div>
+
+            <div class="form-field-group" style="margin-bottom: 1.25rem;">
+                <label asp-for="Description" class="input-field-label">Mô tả tóm tắt nội dung đề</label>
+                <textarea asp-for="Description" class="text-input-field" rows="3" required placeholder="Mô tả phạm vi kiến thức, các chủ điểm ngữ pháp trọng tâm..."></textarea>
+                <span asp-validation-for="Description" class="text-danger" style="font-size: 0.85rem; color: #dc2626;"></span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+                <div class="form-field-group">
+                    <label asp-for="Cefr" class="input-field-label">Trình độ CEFR</label>
+                    <select asp-for="Cefr" class="text-input-field" style="height: 42px;">
+                        <option value="A1">A1 - Sơ cấp</option>
+                        <option value="A2">A2 - Sơ trung cấp</option>
+                        <option value="B1">B1 - Trung cấp</option>
+                        <option value="B2">B2 - Trung cao cấp</option>
+                        <option value="C1">C1 - Cao cấp</option>
+                        <option value="C2">C2 - Thành thạo</option>
+                    </select>
+                    <span asp-validation-for="Cefr" class="text-danger" style="font-size: 0.85rem; color: #dc2626;"></span>
+                </div>
+
+                <div class="form-field-group">
+                    <label asp-for="DurationMinutes" class="input-field-label">Thời gian làm bài (phút)</label>
+                    <input asp-for="DurationMinutes" type="number" min="5" max="180" class="text-input-field" required />
+                    <span asp-validation-for="DurationMinutes" class="text-danger" style="font-size: 0.85rem; color: #dc2626;"></span>
+                </div>
+            </div>
+
+            <div class="form-field-group" style="margin-bottom: 1.5rem;">
+                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                    <input asp-for="IsArchived" type="checkbox" style="transform: scale(1.15);" />
+                    <span style="font-size: 0.95rem; color: #334155;">Lưu trữ đề thi (ẩn khỏi học viên)</span>
+                </label>
+            </div>
+
+            <div style="display: flex; gap: 1rem;">
+                <button type="submit" class="button primary">Lưu đề thi</button>
+                <a asp-action="Index" class="button secondary">Hủy bỏ</a>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,117 @@
+@model VocabularyDetailViewModel
+@{
+    ViewData["Title"] = $"{Model.Word.Word} · Chi tiết từ vựng";
+    var word = Model.Word;
+}
+
+<div class="portal-breadcrumb-bar">
+    <a asp-action="Index">← Quay lại danh sách từ vựng</a>
+</div>
+
+<article class="card vocab-detail-hero-card">
+    <div class="vocab-detail-header">
+        <div class="vocab-detail-title-col">
+            <div class="vocab-badges-row">
+                <span class="pill level-pill">CEFR @word.Cefr</span>
+                <span class="pill track-pill">@word.Topic</span>
+                <span class="pill type-pill">@word.PartOfSpeech</span>
+            </div>
+            <h1 class="vocab-detail-word">@word.Word</h1>
+            @if (!string.IsNullOrWhiteSpace(word.Ipa))
+            {
+                <div class="vocab-ipa-row">
+                    <span class="vocab-ipa-text large">@word.Ipa</span>
+                    <button type="button" class="mini-listen-btn large" data-speak="@word.Word" title="Phát âm từ này" aria-label="Phát âm từ này">
+                        🔊 Nghe phát âm
+                    </button>
+                </div>
+            }
+        </div>
+
+        <div class="vocab-detail-action-col">
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                if (Model.IsSaved)
+                {
+                    <form asp-action="Remove" method="post">
+                        <input type="hidden" name="wordId" value="@word.Id" />
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                        <button type="submit" class="button danger small">
+                            ✕ Bỏ khỏi sổ từ cá nhân
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <form asp-action="Save" method="post">
+                        <input type="hidden" name="wordId" value="@word.Id" />
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                        <button type="submit" class="button primary small">
+                            + Thêm vào sổ từ cá nhân
+                        </button>
+                    </form>
+                }
+            }
+            else
+            {
+                <a class="button primary small" asp-controller="Account" asp-action="Login">Đăng nhập để lưu từ</a>
+            }
+        </div>
+    </div>
+
+    <div class="vocab-detail-content">
+        <section class="detail-section">
+            <h2 class="detail-section-title">Nghĩa tiếng Việt</h2>
+            <p class="detail-definition-text">@word.VietnameseDefinition</p>
+        </section>
+
+        <section class="detail-section">
+            <h2 class="detail-section-title">Câu ví dụ thực tế trong ngữ cảnh</h2>
+            <div class="detail-example-box">
+                <div class="example-en-row">
+                    <p class="example-en-text">"@word.EnglishExample"</p>
+                    <button type="button" class="mini-listen-btn" data-speak="@word.EnglishExample" title="Nghe câu ví dụ" aria-label="Nghe câu ví dụ">
+                        🔊
+                    </button>
+                </div>
+                <p class="example-vi-text">Dịch nghĩa: @word.VietnameseTranslation</p>
+            </div>
+        </section>
+
+        @if (Model.IsSaved && Model.UserVocab != null)
+        {
+            var uv = Model.UserVocab;
+            <section class="detail-section srs-status-box">
+                <h2 class="detail-section-title">Trạng thái ôn tập cách quãng (SRS)</h2>
+                <div class="srs-stats-grid">
+                    <div class="srs-stat-cell">
+                        <span class="stat-lbl">Số lần đã ôn tập</span>
+                        <strong class="stat-val">@uv.ReviewCount lần</strong>
+                    </div>
+                    <div class="srs-stat-cell">
+                        <span class="stat-lbl">Khoảng cách ôn hiện tại</span>
+                        <strong class="stat-val">@(uv.Interval < 1.0 ? $"{Math.Round(uv.Interval * 1440)} phút" : $"{Math.Round(uv.Interval, 1)} ngày")</strong>
+                    </div>
+                    <div class="srs-stat-cell">
+                        <span class="stat-lbl">Hạn ôn tiếp theo</span>
+                        <strong class="stat-val @(uv.DueAt <= DateTime.UtcNow ? "highlight-amber" : "")">
+                            @(uv.DueAt <= DateTime.UtcNow ? "Đang đến hạn ôn!" : uv.DueAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))
+                        </strong>
+                    </div>
+                    <div class="srs-stat-cell">
+                        <span class="stat-lbl">Hệ số ghi nhớ (Ease)</span>
+                        <strong class="stat-val">@Math.Round(uv.Ease, 2)</strong>
+                    </div>
+                </div>
+                @if (uv.DueAt <= DateTime.UtcNow)
+                {
+                    <div class="srs-due-action-row">
+                        <a class="button primary small" asp-controller="Review" asp-action="Index">
+                            Bắt đầu ôn thẻ này ngay →
+                        </a>
+                    </div>
+                }
+            </section>
+        }
+    </div>
+</article>

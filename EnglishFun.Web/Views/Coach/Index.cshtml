@@ -1,0 +1,399 @@
+@model CoachPageModel
+@{
+    ViewData["Title"] = "AI Coach luyện tập";
+    var speaking = Model.Input.Kind == "speaking";
+    var quotaExhausted = Model.DailyQuotaUsed >= Model.DailyQuotaLimit;
+    var remainingQuota = Math.Max(0, Model.DailyQuotaLimit - Model.DailyQuotaUsed);
+}
+
+<div class="portal-page-header">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+        <div>
+            <span class="eyebrow-tag">TRỢ LÝ TỰ HỌC &amp; ĐÁNH GIÁ</span>
+            <h1 class="portal-page-title">@(speaking ? "Speaking Coach · Luyện diễn đạt bằng lời nói" : "Writing Coach · Luyện viết câu & đoạn văn")</h1>
+            <p class="portal-page-desc">
+                Thực hành diễn đạt ý tưởng tiếng Anh, xếp hàng đánh giá tự động và nhận phản hồi chi tiết theo khung CEFR.
+            </p>
+        </div>
+        <div class="quota-meter-badge" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 1rem; text-align: right;">
+            <div style="font-size: 0.85rem; color: #64748b;">Hạn mức hôm nay</div>
+            <strong style="font-size: 1.15rem; color: @(quotaExhausted ? "#dc2626" : "#2563eb");">
+                @Model.DailyQuotaUsed / @Model.DailyQuotaLimit lượt
+            </strong>
+            <div style="font-size: 0.8rem; color: #64748b;">(Còn lại: @remainingQuota lượt)</div>
+            @if (Model.DailyQuotaUsed > 0)
+            {
+                <form asp-action="ResetQuota" method="post" style="margin-top: 0.4rem;">
+                    <input type="hidden" name="kind" value="@Model.Input.Kind" />
+                    <button type="submit" class="button secondary small" style="padding: 0.15rem 0.5rem; font-size: 0.75rem;">
+                        🔄 Làm mới hạn mức
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+@if (quotaExhausted)
+{
+    <div role="alert" class="notice warning" style="margin-bottom: 1.5rem;">
+        <span class="notice-icon" aria-hidden="true">⚠️</span>
+        <div>
+            <strong>Đã sử dụng hết hạn mức trong ngày:</strong> Bạn đã thực hiện đủ @Model.DailyQuotaLimit lượt đánh giá hôm nay.
+            Hạn mức sẽ được làm mới vào ngày mai (UTC). Bạn vẫn có thể xem lại toàn bộ các bài đánh giá cũ trong phần
+            <a asp-action="History" style="text-decoration: underline; font-weight: bold;">Lịch sử đánh giá</a>.
+        </div>
+    </div>
+}
+
+<!-- Switcher Tabs -->
+<div class="coach-tabs-nav" role="tablist" aria-label="Lựa chọn kỹ năng luyện tập">
+    <a class="coach-tab-link @(speaking ? "" : "active")"
+       asp-action="Index"
+       asp-route-kind="writing"
+       role="tab"
+       aria-selected="@(speaking ? "false" : "true")">
+        <span aria-hidden="true">✍️</span> Writing Coach
+    </a>
+    <a class="coach-tab-link @(speaking ? "active" : "")"
+       asp-action="Index"
+       asp-route-kind="speaking"
+       role="tab"
+       aria-selected="@(speaking ? "true" : "false")">
+        <span aria-hidden="true">🎙️</span> Speaking Coach
+    </a>
+    <a class="coach-tab-link"
+       asp-action="History"
+       role="tab"
+       aria-selected="false">
+        <span aria-hidden="true">📜</span> Lịch sử đánh giá
+    </a>
+</div>
+
+<div class="two-columns-layout">
+    <!-- Left Column: Input Practice Box -->
+    <section class="card input-workspace-card">
+        @{
+            var topics = Model.Topics ?? [];
+            var defaultTopic = topics.FirstOrDefault(t => t.Id == Model.Input.TopicId) ?? topics.FirstOrDefault();
+            var defaultOutlines = defaultTopic != null
+                ? (System.Text.Json.JsonSerializer.Deserialize<string[]>(defaultTopic.SuggestedOutlineJson) ?? [])
+                : [];
+        }
+        <div class="workspace-header">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.75rem;">
+                <h2 class="sub-title" style="margin: 0;">@(speaking ? "Chủ đề luyện nói hôm nay" : "Chủ đề luyện viết hôm nay")</h2>
+                <div data-coach-timer style="display: inline-flex; align-items: center; gap: 0.5rem; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.85rem; color: #1d4ed8;">
+                    <span>⏱️ Thời gian:</span>
+                    <strong id="coach-timer-display">@((defaultTopic?.TimeLimitMinutes ?? 20).ToString("00")):00</strong>
+                    <button type="button" id="coach-timer-toggle" class="button secondary small" style="padding: 0.15rem 0.5rem; font-size: 0.75rem;">Bắt đầu</button>
+                    <button type="button" id="coach-timer-reset" class="button secondary small" style="padding: 0.15rem 0.5rem; font-size: 0.75rem;">Đặt lại</button>
+                </div>
+            </div>
+
+            <p class="prompt-suggestion-box" id="coach-active-prompt">
+                <strong>Đề bài:</strong> <span id="coach-prompt-text">@(defaultTopic?.Prompt ?? "Describe a memorable journey and explain why it was important to you.")</span>
+            </p>
+
+            <details id="coach-outline-drawer" style="margin-top: 0.5rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.65rem 0.9rem; font-size: 0.9rem;">
+                <summary style="cursor: pointer; font-weight: 600; color: #334155;">
+                    💡 Gợi ý dàn ý &amp; Yêu cầu độ dài (<span id="coach-word-target">@(defaultTopic?.MinWords ?? 120)–@(defaultTopic?.MaxWords ?? 250)</span> từ)
+                </summary>
+                <ul id="coach-outline-list" style="margin: 0.5rem 0 0 1.25rem; padding: 0; color: #475569; line-height: 1.5;">
+                    @foreach (var step in defaultOutlines)
+                    {
+                        <li>@step</li>
+                    }
+                </ul>
+            </details>
+        </div>
+
+        <form asp-action="Index" method="post" class="coach-text-form" id="coach-text-form">
+            <div asp-validation-summary="All" class="validation" role="alert"></div>
+            <input type="hidden" name="Kind" value="@Model.Input.Kind" />
+            <input type="hidden" name="Nonce" id="coach-text-nonce" value="@Model.Input.Nonce" />
+
+            <div class="form-field-group">
+                <label for="exam" class="input-field-label">Mục tiêu luyện tập</label>
+                <select id="exam" name="Exam" class="select-field">
+                    <option value="general" selected="@(Model.Input.Exam == "general")">Tiếng Anh tổng quát</option>
+                    <option value="ielts" selected="@(Model.Input.Exam == "ielts")">Luyện thi IELTS</option>
+                    <option value="toeic" selected="@(Model.Input.Exam == "toeic")">Luyện thi TOEIC</option>
+                </select>
+            </div>
+
+            @if (topics.Count > 0)
+            {
+                <div class="form-field-group">
+                    <label for="coach-topic-select" class="input-field-label">Ngân hàng đề bài chuẩn hóa</label>
+                    <select id="coach-topic-select" name="TopicId" class="select-field">
+                        <option value="">-- Tự chọn chủ đề tự do --</option>
+                        @foreach (var t in topics)
+                        {
+                            var isSelected = (Model.Input.TopicId.HasValue && Model.Input.TopicId.Value == t.Id)
+                                || (!Model.Input.TopicId.HasValue && defaultTopic?.Id == t.Id);
+                            <option value="@t.Id"
+                                    data-exam="@t.Exam"
+                                    data-prompt="@t.Prompt"
+                                    data-outline="@t.SuggestedOutlineJson"
+                                    data-minutes="@t.TimeLimitMinutes"
+                                    data-minwords="@t.MinWords"
+                                    data-maxwords="@t.MaxWords"
+                                    selected="@isSelected">
+                                [@t.Exam.ToUpperInvariant()] @t.Title (@t.TimeLimitMinutes phút · @t.MinWords–@t.MaxWords từ)
+                            </option>
+                        }
+                    </select>
+                </div>
+            }
+
+            <div class="form-field-group">
+                <div class="label-with-counter">
+                    <label for="text" class="input-field-label">
+                        @(speaking ? "Nội dung bài nói dạng văn bản" : "Bài viết của bạn (tiếng Anh)")
+                    </label>
+                    <small class="counter-display" data-word-count aria-live="polite"></small>
+                </div>
+                <textarea id="text"
+                          name="Text"
+                          rows="8"
+                          minlength="10"
+                          maxlength="10000"
+                          required
+                          class="textarea-field"
+                          placeholder="Write in English here (at least 10 characters)...">@Model.Input.Text</textarea>
+            </div>
+
+            <button type="submit" class="button primary large full" @(quotaExhausted ? "disabled" : "")>
+                <span>Nhận phản hồi &amp; góp ý</span>
+                <span aria-hidden="true">→</span>
+            </button>
+        </form>
+
+        @if (speaking)
+        {
+            <hr class="section-divider" />
+            <div class="audio-practice-section">
+                <h3 class="audio-section-title">🎙️ Hoặc thực hành ghi âm trực tiếp</h3>
+                <p class="notice-muted">
+                    Bấm <strong>Thu âm</strong>, nói rõ bằng tiếng Anh (ít nhất 3 từ) rồi bấm <strong>Dừng</strong> để nghe lại và gửi bài.
+                    Hệ thống tự động chuyển giọng nói sang văn bản (Web Speech / Windows Offline STT) và chấm điểm bằng Local AI.
+                </p>
+
+                <form asp-action="Audio" method="post" data-audio-form class="audio-recording-form">
+                    <input type="hidden" name="nonce" id="coach-audio-nonce" value="@Model.Input.Nonce" />
+                    <div class="waveform-box">
+                        <canvas width="600" height="90" aria-label="Sóng âm biểu thị âm thanh khi thu âm"></canvas>
+                    </div>
+
+                    <audio data-audio-preview controls style="display: none; width: 100%; margin: 0.65rem 0;"></audio>
+                    <p data-live-transcript style="display: none; margin: 0.45rem 0; padding: 0.6rem 0.85rem; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; color: #1e3a8a; font-size: 0.9rem;"></p>
+
+                    <div class="audio-control-buttons">
+                        <button type="button" class="button secondary small" data-record @(quotaExhausted ? "disabled" : "")>
+                            <span aria-hidden="true">●</span> Thu âm
+                        </button>
+                        <button type="button" class="button secondary small" data-stop disabled>
+                            Dừng
+                        </button>
+                        <button type="button" class="button secondary small" data-reset>
+                            Thu lại
+                        </button>
+                        <button type="submit" class="button primary small" data-upload disabled>
+                            Gửi bài nói
+                        </button>
+                    </div>
+
+                    <p data-audio-status role="status" class="audio-status-text"></p>
+                    <pre data-audio-result class="audio-result-box"></pre>
+                </form>
+            </div>
+        }
+    </section>
+
+    <!-- Right Column: Coach Evaluation & Feedback -->
+    <section class="card feedback-display-card">
+        @if (Model.Result is CoachResult result)
+        {
+            <div class="feedback-header-row">
+                <h2 class="sub-title">Kết quả đánh giá</h2>
+                <span class="pill @(result.Mode == "mock" ? "amber-pill" : "primary-pill")">
+                    @(result.Mode == "mock" ? "Minh họa theo quy tắc" : "Phản hồi AI trực tiếp")
+                </span>
+            </div>
+
+            <div class="level-display-box">
+                <span class="level-caption">Cấp độ ước lượng:</span>
+                <span class="level-highlight-text">
+                    @(string.IsNullOrWhiteSpace(result.Cefr) ? "Minh họa quy tắc (Không đo điểm / Không cấp CEFR)" : $"CEFR {result.Cefr}")
+                </span>
+            </div>
+
+            <div class="score-breakdown-grid">
+                @foreach (var (key, title) in new[] {
+                    ("grammar", "Ngữ pháp"),
+                    ("vocabulary", "Từ vựng"),
+                    ("coherence", "Mạch lạc"),
+                    ("fluency", "Độ trôi chảy"),
+                    ("pronunciation", "Phát âm")
+                })
+                {
+                    var score = result.Scores.GetValueOrDefault(key);
+                    <div class="score-tile">
+                        <span class="score-name">@title</span>
+                        <strong class="score-number">
+                            @(score.HasValue ? score.Value.ToString("0.0") + " / 9" : "Chưa đo (Minh họa)")
+                        </strong>
+                    </div>
+                }
+            </div>
+
+            <div class="notice info">
+                <span class="notice-icon" aria-hidden="true">ℹ️</span>
+                <span>@result.Disclaimer</span>
+            </div>
+
+            @if (result.Feedback.Count > 0)
+            {
+                <div class="corrections-section">
+                    <h3 class="corrections-title">Chi tiết các điểm cần lưu ý</h3>
+                    @foreach (var correction in result.Feedback)
+                    {
+                        <article class="correction-item">
+                            @if (!string.IsNullOrEmpty(correction.Original))
+                            {
+                                <div class="correction-orig">
+                                    <span class="correction-tag tag-del">Cần sửa:</span>
+                                    <del>@correction.Original</del>
+                                </div>
+                            }
+                            <div class="correction-sug">
+                                <span class="correction-tag tag-add">Gợi ý:</span>
+                                <strong>@correction.Suggestion</strong>
+                            </div>
+                            <p class="correction-reason">@correction.Reason</p>
+                        </article>
+                    }
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(result.Rewrite))
+            {
+                <div class="rewrite-section">
+                    <h3 class="rewrite-title">Gợi ý viết lại tự nhiên hơn</h3>
+                    <div class="rewrite-content-box">
+                        @result.Rewrite
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="empty-state">
+                <div class="empty-icon" aria-hidden="true">💡</div>
+                <h2 class="empty-title">Đang chờ nội dung của bạn</h2>
+                <p class="empty-desc">
+                    Hãy nhập bài viết hoặc đoạn văn (tối thiểu 10 ký tự) ở khung bên trái rồi bấm "Nhận phản hồi".
+                    Coach sẽ phân tích và hiển thị kết quả tại đây.
+                </p>
+            </div>
+        }
+    </section>
+</div>
+
+<script>
+    (function initCoachTopicAndTimer() {
+        const topicSelect = document.getElementById('coach-topic-select');
+        const examSelect = document.getElementById('exam');
+        const promptText = document.getElementById('coach-prompt-text');
+        const outlineList = document.getElementById('coach-outline-list');
+        const wordTarget = document.getElementById('coach-word-target');
+        const timerDisplay = document.getElementById('coach-timer-display');
+        const timerToggle = document.getElementById('coach-timer-toggle');
+        const timerReset = document.getElementById('coach-timer-reset');
+
+        let totalSeconds = 20 * 60;
+        let remainingSeconds = totalSeconds;
+        let intervalId = null;
+
+        function renderClock() {
+            if (!timerDisplay) return;
+            const mins = Math.floor(remainingSeconds / 60).toString().padStart(2, '0');
+            const secs = (remainingSeconds % 60).toString().padStart(2, '0');
+            timerDisplay.textContent = `${mins}:${secs}`;
+        }
+
+        function stopTimer() {
+            if (intervalId) {
+                clearInterval(intervalId);
+                intervalId = null;
+            }
+            if (timerToggle) timerToggle.textContent = 'Bắt đầu';
+        }
+
+        function applySelectedTopic() {
+            if (!topicSelect) return;
+            const opt = topicSelect.options[topicSelect.selectedIndex];
+            if (!opt || !opt.value) return;
+
+            const exam = opt.getAttribute('data-exam');
+            if (exam && examSelect) examSelect.value = exam;
+
+            const prompt = opt.getAttribute('data-prompt');
+            if (prompt && promptText) promptText.textContent = prompt;
+
+            const minW = opt.getAttribute('data-minwords') || '120';
+            const maxW = opt.getAttribute('data-maxwords') || '250';
+            if (wordTarget) wordTarget.textContent = `${minW}–${maxW}`;
+
+            const mins = parseInt(opt.getAttribute('data-minutes') || '20', 10);
+            totalSeconds = (isNaN(mins) ? 20 : mins) * 60;
+            remainingSeconds = totalSeconds;
+            stopTimer();
+            renderClock();
+
+            if (outlineList) {
+                outlineList.innerHTML = '';
+                try {
+                    const steps = JSON.parse(opt.getAttribute('data-outline') || '[]');
+                    steps.forEach(s => {
+                        const li = document.createElement('li');
+                        li.textContent = s;
+                        outlineList.appendChild(li);
+                    });
+                } catch { }
+            }
+        }
+
+        if (topicSelect) {
+            topicSelect.addEventListener('change', applySelectedTopic);
+            applySelectedTopic();
+        }
+
+        if (timerToggle) {
+            timerToggle.addEventListener('click', () => {
+                if (intervalId) {
+                    stopTimer();
+                } else {
+                    timerToggle.textContent = 'Tạm dừng';
+                    intervalId = setInterval(() => {
+                        if (remainingSeconds > 0) {
+                            remainingSeconds--;
+                            renderClock();
+                        } else {
+                            stopTimer();
+                        }
+                    }, 1000);
+                }
+            });
+        }
+
+        if (timerReset) {
+            timerReset.addEventListener('click', () => {
+                stopTimer();
+                remainingSeconds = totalSeconds;
+                renderClock();
+            });
+        }
+    })();
+</script>

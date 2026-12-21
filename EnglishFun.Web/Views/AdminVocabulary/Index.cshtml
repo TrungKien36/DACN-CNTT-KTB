@@ -1,0 +1,162 @@
+@model AdminVocabularyListModel
+@{
+    ViewData["Title"] = "Quản lý từ vựng";
+}
+
+<div class="portal-breadcrumb-bar">
+    <a asp-controller="Admin" asp-action="Index">← Quay lại trung tâm quản trị</a>
+</div>
+
+<div class="portal-page-header">
+    <div class="header-with-action">
+        <div>
+            <span class="eyebrow-tag">QUẢN TRỊ NỘI DUNG · HỌC THUẬT</span>
+            <h1 class="portal-page-title">Quản lý kho từ vựng tiếng Anh</h1>
+            <p class="portal-page-desc">
+                Cấu hình danh mục từ vựng, phiên âm IPA, giải nghĩa tiếng Việt, câu ví dụ và liên kết chủ đề cho hệ thống tự học.
+            </p>
+        </div>
+        <div class="header-action-col">
+            <a class="button primary small" asp-action="Create">+ Thêm từ vựng mới</a>
+        </div>
+    </div>
+</div>
+
+<!-- Filter & Search Card -->
+<section class="card filter-controls-card">
+    <form method="get" asp-action="Index" class="vocabulary-filter-form">
+        <div class="search-input-wrap">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input type="search"
+                   name="q"
+                   value="@Model.SearchQuery"
+                   placeholder="Tìm theo từ tiếng Anh hoặc nghĩa tiếng Việt..."
+                   class="filter-search-input" />
+        </div>
+
+        <div class="filter-dropdowns-row">
+            <div class="filter-field-group">
+                <label for="topic-select" class="filter-label">Chủ đề:</label>
+                <select id="topic-select" name="topic" class="filter-select">
+                    <option value="">Tất cả chủ đề</option>
+                    @foreach (var t in Model.Topics)
+                    {
+                        <option value="@t" selected="@(Model.CurrentTopic == t ? "selected" : null)">@t</option>
+                    }
+                </select>
+            </div>
+
+            <div class="filter-action-group">
+                <button type="submit" class="button primary small">Tìm kiếm</button>
+                @if (!string.IsNullOrEmpty(Model.SearchQuery) || !string.IsNullOrEmpty(Model.CurrentTopic))
+                {
+                    <a asp-action="Index" class="button secondary small">Xóa lọc</a>
+                }
+            </div>
+        </div>
+    </form>
+</section>
+
+<!-- Vocabulary Table -->
+<section class="card admin-management-section">
+    <div class="section-action-header">
+        <div>
+            <h2 class="sub-title">Danh sách từ vựng (@Model.TotalWords từ)</h2>
+            <p class="section-caption">Hiển thị trang @Model.Page / @Model.TotalPages</p>
+        </div>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Bảng quản lý từ vựng">
+        <table class="portal-table admin-vocab-table">
+            <thead>
+                <tr>
+                    <th>Từ vựng</th>
+                    <th>Phiên âm IPA</th>
+                    <th>Từ loại</th>
+                    <th>Cấp độ</th>
+                    <th>Chủ đề</th>
+                    <th>Nghĩa tiếng Việt</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var w in Model.Words)
+                {
+                    <tr class="@(w.IsArchived ? "row-archived" : "")">
+                        <td>
+                            <strong>@w.Word</strong>
+                        </td>
+                        <td>
+                            <span class="ipa-code">@(w.Ipa ?? "—")</span>
+                        </td>
+                        <td>
+                            <span class="pill type-pill">@w.PartOfSpeech</span>
+                        </td>
+                        <td>
+                            <span class="pill level-pill">@w.Cefr</span>
+                        </td>
+                        <td>@w.Topic</td>
+                        <td>
+                            <span class="truncate-text" title="@w.VietnameseDefinition">@w.VietnameseDefinition</span>
+                        </td>
+                        <td>
+                            @if (w.IsArchived)
+                            {
+                                <span class="pill demo-pill" title="Từ này bị ẩn khỏi học viên nhưng giữ nguyên trong lịch sử">Đã lưu trữ</span>
+                            }
+                            else
+                            {
+                                <span class="pill level-pill">Hoạt động</span>
+                            }
+                        </td>
+                        <td>
+                            <div class="table-action-row">
+                                <a class="action-link" asp-action="Edit" asp-route-id="@w.Id">Sửa</a>
+
+                                <form asp-action="ToggleArchive" asp-route-id="@w.Id" method="post" class="inline-action-form">
+                                    <button type="submit" class="text-button small">
+                                        @(w.IsArchived ? "Bỏ lưu trữ" : "Lưu trữ")
+                                    </button>
+                                </form>
+
+                                <form asp-action="Delete"
+                                      asp-route-id="@w.Id"
+                                      method="post"
+                                      class="inline-action-form"
+                                      data-confirm="Bạn có chắc chắn muốn xóa từ vựng này không? Thao tác sẽ bị chặn nếu từ đã có lịch sử học tập.">
+                                    <button type="submit" class="text-button danger small">Xóa</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav class="portal-pagination-bar" aria-label="Phân trang quản lý từ vựng">
+            @if (Model.Page > 1)
+            {
+                <a class="button secondary small"
+                   asp-action="Index"
+                   asp-route-page="@(Model.Page - 1)"
+                   asp-route-topic="@Model.CurrentTopic"
+                   asp-route-q="@Model.SearchQuery">← Trước</a>
+            }
+
+            <span class="pagination-indicator">Trang @Model.Page / @Model.TotalPages</span>
+
+            @if (Model.Page < Model.TotalPages)
+            {
+                <a class="button secondary small"
+                   asp-action="Index"
+                   asp-route-page="@(Model.Page + 1)"
+                   asp-route-topic="@Model.CurrentTopic"
+                   asp-route-q="@Model.SearchQuery">Sau →</a>
+            }
+        </nav>
+    }
+</section>
