@@ -1,0 +1,203 @@
+@{
+    ViewData["Title"] = "Hội thoại AI Roleplay 2 chiều";
+    var currentScenario = (ViewBag.Scenario as string) ?? "job_interview";
+}
+
+<div class="portal-page-header">
+    <span class="eyebrow-tag">TƯƠNG TÁC HỘI THOẠI THỰC TẾ · AI ROLEPLAY</span>
+    <h1 class="portal-page-title">Luyện phản xạ giao tiếp 2 chiều theo tình huống</h1>
+    <p class="portal-page-desc">
+        Đóng vai trực tiếp cùng AI theo các bối cảnh phỏng vấn, phòng thi IELTS Speaking, du lịch và họp dự án. Nhận phản hồi ngữ pháp tức thì sau mỗi lượt lời.
+    </p>
+</div>
+
+<div class="coach-tabs-nav" style="margin-bottom: 1.5rem;">
+    <a class="coach-tab-link" asp-controller="Coach" asp-action="Index" asp-route-kind="writing">
+        <span>✍️</span> Writing Coach
+    </a>
+    <a class="coach-tab-link" asp-controller="Coach" asp-action="Index" asp-route-kind="speaking">
+        <span>🎙️</span> Speaking Coach
+    </a>
+    <a class="coach-tab-link active" asp-controller="Roleplay" asp-action="Index">
+        <span>🎭</span> Hội thoại AI Roleplay
+    </a>
+    <a class="coach-tab-link" asp-controller="Coach" asp-action="History">
+        <span>📜</span> Lịch sử đánh giá
+    </a>
+</div>
+
+<div class="two-columns-layout">
+    <section class="card">
+        <h2 class="sub-title">1. Chọn kịch bản đóng vai</h2>
+        <div class="form-field-group">
+            <label for="roleplay-scenario" class="input-field-label">Tình huống giao tiếp</label>
+            <select id="roleplay-scenario" class="select-field">
+                <option value="job_interview" selected="@(currentScenario == "job_interview")">💼 Phỏng vấn xin việc Kỹ sư phần mềm / Kinh doanh</option>
+                <option value="ielts_examiner" selected="@(currentScenario == "ielts_examiner")">🎓 Phòng thi IELTS Speaking Part 2 &amp; 3 với Giám khảo</option>
+                <option value="hotel_travel" selected="@(currentScenario == "hotel_travel")">🏨 Lễ tân Khách sạn Quốc tế &amp; Xử lý sự cố chuyến đi</option>
+                <option value="daily_standup" selected="@(currentScenario == "daily_standup")">💻 Họp Daily Standup báo cáo tiến độ dự án</option>
+            </select>
+        </div>
+
+        <div id="roleplay-chat-log" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem; min-height: 280px; max-height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.85rem; margin-bottom: 1rem;">
+            <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 0.85rem 1rem; align-self: flex-start; max-width: 88%;">
+                <div style="font-size: 0.78rem; font-weight: 700; color: #1d4ed8; margin-bottom: 0.25rem;">🤖 AI Partner</div>
+                <div id="roleplay-opening-line" style="color: #1e293b; line-height: 1.5;">
+                    Welcome! Could you briefly introduce yourself and tell me what motivates you to apply for this position?
+                </div>
+            </div>
+        </div>
+
+        <form id="roleplay-form" asp-action="Turn" method="post" style="display: flex; gap: 0.65rem; align-items: flex-start;">
+            <input type="text"
+                   id="roleplay-input"
+                   name="message"
+                   required
+                   minlength="2"
+                   maxlength="2000"
+                   class="filter-search-input"
+                   style="flex: 1;"
+                   placeholder="Nhập câu trả lời tiếng Anh của bạn (ví dụ: I have worked on web applications for two years)..." />
+            <button type="submit" id="roleplay-send-btn" class="button primary small" style="white-space: nowrap; padding: 0.7rem 1.2rem;">
+                Gửi lượt lời →
+            </button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2 class="sub-title">2. Gợi ý sửa câu &amp; Phản xạ</h2>
+        <div id="roleplay-feedback-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem;">
+            <p style="margin: 0; color: #64748b;">
+                Sau mỗi tin nhắn bạn gửi, AI sẽ đóng vai trả lời tự nhiên bằng tiếng Anh, đồng thời hiển thị gợi ý sửa ngữ pháp hoặc cách diễn đạt chuẩn xác hơn tại đây.
+            </p>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        (function initRoleplay() {
+            const form = document.getElementById('roleplay-form');
+            const input = document.getElementById('roleplay-input');
+            const scenarioSelect = document.getElementById('roleplay-scenario');
+            const chatLog = document.getElementById('roleplay-chat-log');
+            const feedbackBox = document.getElementById('roleplay-feedback-box');
+            const sendBtn = document.getElementById('roleplay-send-btn');
+            const openingLine = document.getElementById('roleplay-opening-line');
+
+            const openings = {
+                job_interview: "Welcome! Could you briefly introduce yourself and tell me what motivates you to apply for this position?",
+                ielts_examiner: "Good day. Let's talk about technology and learning. How has technology changed the way students study in your country?",
+                hotel_travel: "Good evening and welcome to Grand Horizon Hotel! How may I assist you with your reservation today?",
+                daily_standup: "Morning team! Let's start our standup. What did you complete yesterday and what is your main focus today?"
+            };
+
+            let chatHistory = [
+                { role: 'assistant', content: openingLine ? openingLine.textContent.trim() : openings.job_interview }
+            ];
+
+            if (scenarioSelect && openingLine) {
+                scenarioSelect.addEventListener('change', () => {
+                    const nextOpening = openings[scenarioSelect.value] || openings.job_interview;
+                    openingLine.textContent = nextOpening;
+                    chatHistory = [{ role: 'assistant', content: nextOpening }];
+                    while (chatLog.children.length > 1) {
+                        chatLog.removeChild(chatLog.lastChild);
+                    }
+                });
+            }
+
+            if (!form) return;
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const text = (input.value || '').trim();
+                if (text.length < 2) return;
+
+                const tokenEl = form.querySelector('input[name="__RequestVerificationToken"]');
+                const csrf = tokenEl ? tokenEl.value : '';
+                const scenario = scenarioSelect ? scenarioSelect.value : 'job_interview';
+
+                const userBubble = document.createElement('div');
+                userBubble.style.cssText = 'background: #1d4ed8; color: #fff; border-radius: 10px; padding: 0.75rem 1rem; align-self: flex-end; max-width: 85%;';
+                userBubble.textContent = text;
+                chatLog.appendChild(userBubble);
+
+                const thinkingBubble = document.createElement('div');
+                thinkingBubble.style.cssText = 'background: #f1f5f9; border: 1px dashed #cbd5e1; color: #475569; border-radius: 10px; padding: 0.75rem 1rem; align-self: flex-start; max-width: 88%; font-style: italic;';
+                thinkingBubble.textContent = '🤖 AI Partner đang suy nghĩ...';
+                chatLog.appendChild(thinkingBubble);
+
+                chatLog.scrollTop = chatLog.scrollHeight;
+                input.value = '';
+                sendBtn.disabled = true;
+
+                try {
+                    const body = new URLSearchParams({
+                        __RequestVerificationToken: csrf,
+                        scenario,
+                        message: text,
+                        history: JSON.stringify(chatHistory.slice(-6))
+                    });
+                    const res = await fetch('/Roleplay/Turn', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
+                        body: body.toString()
+                    });
+                    const data = await res.json();
+                    thinkingBubble.remove();
+
+                    if (!res.ok) {
+                        const errBubble = document.createElement('div');
+                        errBubble.style.cssText = 'background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 10px; padding: 0.75rem 1rem; align-self: flex-start; max-width: 88%;';
+                        errBubble.textContent = data.error || 'Không thể xử lý câu hội thoại. Vui lòng thử lại.';
+                        chatLog.appendChild(errBubble);
+                        chatLog.scrollTop = chatLog.scrollHeight;
+                        return;
+                    }
+
+                    const aiBubble = document.createElement('div');
+                    aiBubble.style.cssText = 'background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 0.85rem 1rem; align-self: flex-start; max-width: 88%;';
+                    aiBubble.innerHTML = `<div style="font-size: 0.78rem; font-weight: 700; color: #1d4ed8; margin-bottom: 0.25rem;">🤖 AI Partner (${data.mode === 'live' ? 'Local AI Live' : 'Demo'})</div>` +
+                        `<div style="color: #1e293b; line-height: 1.5;"></div>` +
+                        `<div style="color: #1e40af; font-weight: 600; margin-top: 0.45rem;"></div>`;
+                    aiBubble.children[1].textContent = data.reply || '';
+                    aiBubble.children[2].textContent = data.followUpQuestion || '';
+                    chatLog.appendChild(aiBubble);
+                    chatLog.scrollTop = chatLog.scrollHeight;
+
+                    chatHistory.push({ role: 'user', content: text });
+                    chatHistory.push({ role: 'assistant', content: `${data.reply || ''} ${data.followUpQuestion || ''}`.trim() });
+
+                    if (feedbackBox) {
+                        feedbackBox.innerHTML = '';
+                        const tipTitle = document.createElement('div');
+                        tipTitle.style.cssText = 'font-weight: 700; color: #0f172a; margin-bottom: 0.5rem;';
+                        tipTitle.textContent = data.correction ? '✍️ Gợi ý sửa câu vừa nhập:' : '✅ Câu diễn đạt tốt!';
+                        feedbackBox.appendChild(tipTitle);
+
+                        if (data.correction) {
+                            const corr = document.createElement('div');
+                            corr.style.cssText = 'background: #dcfce7; color: #166534; padding: 0.6rem 0.8rem; border-radius: 6px; font-weight: 600; margin-bottom: 0.5rem;';
+                            corr.textContent = data.correction;
+                            feedbackBox.appendChild(corr);
+                        }
+
+                        const sug = document.createElement('div');
+                        sug.style.cssText = 'color: #334155; font-size: 0.92rem;';
+                        sug.textContent = data.suggestion || '';
+                        feedbackBox.appendChild(sug);
+                    }
+                } catch {
+                    thinkingBubble.remove();
+                    const errBubble = document.createElement('div');
+                    errBubble.style.cssText = 'background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 10px; padding: 0.75rem 1rem; align-self: flex-start; max-width: 88%;';
+                    errBubble.textContent = 'Mất kết nối tới máy chủ. Vui lòng thử lại.';
+                    chatLog.appendChild(errBubble);
+                } finally {
+                    sendBtn.disabled = false;
+                    input.focus();
+                }
+            });
+        })();
+    </script>
+}

@@ -1,0 +1,88 @@
+@{
+    ViewData["Title"] = "Kiểm tra đầu vào thích ứng";
+    var highlightAdvanced = string.Equals(ViewBag.HighlightMode as string, "advanced", StringComparison.OrdinalIgnoreCase);
+}
+
+<div class="portal-page-header text-center">
+    <span class="eyebrow-tag">BÀI ĐÁNH GIÁ NĂNG LỰC THÍCH ỨNG · CAT12</span>
+    <h1 class="portal-page-title">Chọn chế độ kiểm tra phù hợp với bạn</h1>
+    <p class="portal-page-desc">
+        Dù bạn mới bắt đầu hay đã có nền tảng vững (B2–C2 / IELTS – TOEIC), EnglishFun đều có bài đánh giá riêng để mở khóa đúng lộ trình mà không phải học lại từ cơ bản.
+    </p>
+</div>
+
+<div class="placement-mode-grid">
+    <!-- Mode 1: Standard CAT12 -->
+    <section class="card placement-mode-card @(highlightAdvanced ? "" : "mode-recommended")">
+        <div class="mode-card-top">
+            <span class="pill level-pill">A1 – C2 · TIÊU CHUẨN</span>
+            <div class="card-icon-header" aria-hidden="true">🎯</div>
+            <h2 class="card-title">Đánh giá thích ứng tiêu chuẩn</h2>
+            <p class="mode-subtitle">Phù hợp người mới bắt đầu hoặc chưa chắc chắn trình độ hiện tại.</p>
+        </div>
+
+        <ul class="guideline-list">
+            <li>
+                <strong class="guide-title">Độ khó thích ứng:</strong>
+                <span>Bắt đầu từ mức B1. Đúng tự nâng bậc lên B2–C2, sai tự hạ xuống A1–A2.</span>
+            </li>
+            <li>
+                <strong class="guide-title">Không áp lực thời gian:</strong>
+                <span>12 câu trắc nghiệm ngữ pháp và từ vựng cốt lõi, làm thoải mái theo nhịp của bạn.</span>
+            </li>
+            <li>
+                <strong class="guide-title">Mở khóa lộ trình:</strong>
+                <span>Cập nhật cấp độ CEFR vào hồ sơ ngay sau khi hoàn tất câu 12.</span>
+            </li>
+        </ul>
+
+        <div class="mode-card-footer">
+            <form asp-action="Start" method="post">
+                <input type="hidden" name="mode" value="standard" />
+                <button type="submit" class="button @(highlightAdvanced ? "secondary" : "primary") large full">
+                    <span>Bắt đầu bài kiểm tra tiêu chuẩn</span>
+                    <span aria-hidden="true">→</span>
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Mode 2: Advanced Fast-Track B2-C2 -->
+    <section class="card placement-mode-card placement-mode-advanced @(highlightAdvanced ? "mode-recommended" : "")">
+        <div class="mode-card-top">
+            <span class="pill advanced-mode-pill">⚡ B2 – C2 · VƯỢT CẤP NÂNG CAO</span>
+            <div class="card-icon-header" aria-hidden="true">🚀</div>
+            <h2 class="card-title">Thử thách vượt cấp nâng cao</h2>
+            <p class="mode-subtitle">Dành cho học viên đã có nền tảng tốt muốn mở khóa nhanh khóa B2 / C1.</p>
+        </div>
+
+        <ul class="guideline-list">
+            <li>
+                <strong class="guide-title">100% câu hỏi học thuật B2–C2:</strong>
+                <span>Bắt đầu thẳng ở mức C1 (đảo ngữ, giả định thức, từ vựng học thuật) — bỏ qua hoàn toàn câu cơ bản A1–B1.</span>
+            </li>
+            <li>
+                <strong class="guide-title">Giới hạn 20 giây / câu:</strong>
+                <span>Đồng hồ đếm ngược có kiểm tra thời gian ở máy chủ, chống tra cứu và đánh giá phản xạ thật.</span>
+            </li>
+            <li>
+                <strong class="guide-title">Chống ăn gian / đoán mò:</strong>
+                <span>Cần đúng <strong>≥ 8/12 câu (B2)</strong>, <strong>≥ 9/12 (C1)</strong>, <strong>≥ 11/12 (C2)</strong>. Nếu đoán bừa sai nhiều sẽ bị xếp ngược về <strong>A1–A2</strong>.</span>
+            </li>
+        </ul>
+
+        <div class="mode-card-footer">
+            <form asp-action="Start" method="post">
+                <input type="hidden" name="mode" value="advanced" />
+                <button type="submit" class="button primary large full">
+                    <span>⚡ Bắt đầu thử thách vượt cấp</span>
+                    <span aria-hidden="true">→</span>
+                </button>
+            </form>
+        </div>
+    </section>
+</div>
+
+<p class="notice-muted text-center" style="margin-top: 1.25rem;">
+    Lưu ý: Kết quả là ước lượng hỗ trợ học tập cá nhân, không thay thế chứng chỉ khảo thí chính thức CEFR, TOEIC hay IELTS.
+</p>

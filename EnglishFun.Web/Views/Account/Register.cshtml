@@ -1,0 +1,68 @@
+@model RegisterInput
+@{
+    ViewData["Title"] = "Đăng ký tài khoản";
+}
+
+<div class="auth-card-wrapper">
+    <div class="auth-card card">
+        <div class="auth-card-header">
+            <span class="eyebrow-tag">BẮT ĐẦU NGAY HÔM NAY</span>
+            <h1 class="auth-title">Tạo tài khoản học viên</h1>
+            <p class="auth-subtitle">Tham gia lộ trình tự học tiếng Anh theo cấp độ cùng EnglishFun.</p>
+        </div>
+
+        <form asp-action="Register" method="post" class="auth-form">
+            <div asp-validation-summary="All" class="validation" role="alert"></div>
+
+            <div class="form-field-group">
+                <label asp-for="Name" class="input-field-label">Họ và tên</label>
+                <input asp-for="Name"
+                       class="text-input-field"
+                       autocomplete="name"
+                       required
+                       maxlength="100"
+                       placeholder="Ví dụ: Nguyễn Văn An" />
+            </div>
+
+            <div class="form-field-group">
+                <label asp-for="Email" class="input-field-label">Địa chỉ Email</label>
+                <input asp-for="Email"
+                       class="text-input-field"
+                       autocomplete="username"
+                       type="email"
+                       required
+                       placeholder="name@example.com" />
+            </div>
+
+            <div class="form-field-group">
+                <label asp-for="Password" class="input-field-label">Mật khẩu (ít nhất 10 ký tự)</label>
+                <input asp-for="Password"
+                       class="text-input-field"
+                       autocomplete="new-password"
+                       type="password"
+                       minlength="10"
+                       required
+                       placeholder="Nhập mật khẩu an toàn..." />
+            </div>
+
+            <div class="form-field-group">
+                <label asp-for="ConfirmPassword" class="input-field-label">Xác nhận lại mật khẩu</label>
+                <input asp-for="ConfirmPassword"
+                       class="text-input-field"
+                       autocomplete="new-password"
+                       type="password"
+                       required
+                       placeholder="Nhập lại mật khẩu..." />
+            </div>
+
+            <button type="submit" class="button primary large full">
+                Tạo tài khoản học viên
+            </button>
+        </form>
+
+        <div class="auth-footer-prompt">
+            <span>Đã có tài khoản? </span>
+            <a asp-action="Login" class="auth-link">Đăng nhập ngay</a>
+        </div>
+    </div>
+</div>

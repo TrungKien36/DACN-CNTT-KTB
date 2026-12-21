@@ -1,0 +1,65 @@
+@model GrammarStudyViewModel
+@{
+    ViewData["Title"] = $"{Model.Topic.Title} · Lý thuyết & Ví dụ";
+    var topic = Model.Topic;
+}
+
+<div class="portal-breadcrumb-bar">
+    <a asp-action="Index">← Quay lại danh sách chuyên đề ngữ pháp</a>
+</div>
+
+<article class="card grammar-study-card">
+    <header class="grammar-study-header">
+        <div class="grammar-meta-strip">
+            <span class="pill level-pill">CEFR @topic.Cefr</span>
+            <span class="pill track-pill">Chủ điểm @topic.Order</span>
+        </div>
+        <h1 class="grammar-study-title">@topic.Title</h1>
+        <p class="grammar-study-lead">@topic.Summary</p>
+
+        @if (Model.PreviousAttempt != null)
+        {
+            <div class="topic-best-score-strip">
+                <span>Điểm thực hành cao nhất của bạn: <strong>@Model.PreviousAttempt.BestScore/@Model.PreviousAttempt.Total câu (@Model.PreviousAttempt.Percentage%)</strong></span>
+            </div>
+        }
+    </header>
+
+    <div class="grammar-study-body">
+        <section class="grammar-study-section">
+            <h2 class="study-section-heading">1. Giải thích lý thuyết ngữ pháp chi tiết</h2>
+            <div class="explanation-content-box">
+                @foreach (var paragraph in topic.Explanation.Split(new[] { "\n\n", "\r\n\r\n" }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    <p class="explanation-paragraph">@paragraph.Trim()</p>
+                }
+            </div>
+        </section>
+
+        <section class="grammar-study-section">
+            <h2 class="study-section-heading">2. Ví dụ ứng dụng trong câu hoàn chỉnh</h2>
+            <div class="examples-content-box">
+                @foreach (var line in topic.Examples.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (string.IsNullOrWhiteSpace(line)) continue;
+                    <div class="example-item-row">
+                        <span class="example-bullet" aria-hidden="true">🔹</span>
+                        <span class="example-line-text">@line.TrimStart('-', ' ')</span>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+
+    <footer class="grammar-study-footer">
+        <div class="footer-prompt-col">
+            <h3 class="footer-prompt-title">Sẵn sàng kiểm tra khả năng áp dụng?</h3>
+            <p class="footer-prompt-desc">Bài thực hành gồm 3 câu hỏi trắc nghiệm kiểm tra khả năng sử dụng @topic.Title.</p>
+        </div>
+        <div class="footer-action-col">
+            <a class="button primary" asp-action="Practice" asp-route-id="@topic.Id">
+                Bắt đầu làm bài thực hành (3 câu) →
+            </a>
+        </div>
+    </footer>
+</article>

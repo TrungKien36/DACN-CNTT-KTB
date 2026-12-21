@@ -1,0 +1,245 @@
+@model VocabularyListViewModel
+@{
+    ViewData["Title"] = "Kho từ vựng tiếng Anh";
+}
+
+<div class="portal-page-header">
+    <span class="eyebrow-tag">KHO TỪ VỰNG &amp; SỔ TỪ CÁ NHÂN</span>
+    <h1 class="portal-page-title">Học từ vựng theo chủ đề &amp; ngữ cảnh</h1>
+    <p class="portal-page-desc">
+        Khám phá hơn 50 từ vựng cốt lõi phân loại theo 6 chủ đề đời sống và công việc. Lưu từ vào sổ từ cá nhân hoặc tự tạo flashcard riêng để bắt đầu lộ trình ôn tập lặp lại cách quãng (SRS).
+    </p>
+</div>
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <details class="card" style="margin-bottom: 1.25rem; padding: 1rem 1.25rem;">
+        <summary style="cursor: pointer; font-weight: 700; color: #1d4ed8;">
+            ➕ Tự thêm Flashcard từ vựng cá nhân (Tự động lưu vào lịch ôn tập SRS)
+        </summary>
+        <form asp-action="CreatePersonal" method="post" style="margin-top: 1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem;">
+            <div>
+                <label class="filter-label">Từ tiếng Anh *</label>
+                <input type="text" name="Word" required maxlength="100" class="filter-search-input" placeholder="Ví dụ: resilient" />
+            </div>
+            <div>
+                <label class="filter-label">Từ loại</label>
+                <select name="PartOfSpeech" class="filter-select" style="width: 100%;">
+                    <option value="noun">noun (Danh từ)</option>
+                    <option value="verb">verb (Động từ)</option>
+                    <option value="adjective">adjective (Tính từ)</option>
+                    <option value="adverb">adverb (Trạng từ)</option>
+                </select>
+            </div>
+            <div>
+                <label class="filter-label">Phiên âm IPA</label>
+                <input type="text" name="Ipa" maxlength="100" class="filter-search-input" placeholder="Ví dụ: /rɪˈzɪliənt/" />
+            </div>
+            <div>
+                <label class="filter-label">Cấp độ CEFR</label>
+                <select name="Cefr" class="filter-select" style="width: 100%;">
+                    <option value="A1">A1</option>
+                    <option value="A2">A2</option>
+                    <option value="B1" selected>B1</option>
+                    <option value="B2">B2</option>
+                </select>
+            </div>
+            <div style="grid-column: 1 / -1;">
+                <label class="filter-label">Nghĩa tiếng Việt *</label>
+                <input type="text" name="VietnameseDefinition" required maxlength="500" class="filter-search-input" placeholder="Nhập giải nghĩa tiếng Việt..." />
+            </div>
+            <div style="grid-column: 1 / -1;">
+                <label class="filter-label">Câu ví dụ tiếng Anh</label>
+                <input type="text" name="EnglishExample" maxlength="500" class="filter-search-input" placeholder="Nhập câu ví dụ ngữ cảnh..." />
+            </div>
+            <div style="grid-column: 1 / -1;">
+                <input type="hidden" name="Topic" value="Sổ từ cá nhân" />
+                <button type="submit" class="button primary small">Lưu Flashcard &amp; Đưa vào sổ ôn tập SRS</button>
+            </div>
+        </form>
+    </details>
+}
+
+<!-- Search & Filter Controls -->
+<section class="card filter-controls-card">
+    <form method="get" asp-action="Index" class="vocabulary-filter-form">
+        <div class="search-input-wrap">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input type="search"
+                   name="q"
+                   value="@Model.SearchQuery"
+                   placeholder="Tìm theo từ tiếng Anh, nghĩa tiếng Việt hoặc câu ví dụ..."
+                   class="filter-search-input"
+                   aria-label="Tìm kiếm từ vựng" />
+        </div>
+
+        <div class="filter-dropdowns-row">
+            <div class="filter-field-group">
+                <label for="topic-select" class="filter-label">Chủ đề:</label>
+                <select id="topic-select" name="topic" class="filter-select">
+                    <option value="">Tất cả chủ đề (@Model.Topics.Count)</option>
+                    @foreach (var t in Model.Topics)
+                    {
+                        <option value="@t" selected="@(Model.CurrentTopic == t ? "selected" : null)">@t</option>
+                    }
+                </select>
+            </div>
+
+            <div class="filter-field-group">
+                <label for="cefr-select" class="filter-label">Cấp độ CEFR:</label>
+                <select id="cefr-select" name="cefr" class="filter-select">
+                    <option value="">Tất cả cấp độ</option>
+                    @foreach (var lvl in Model.CefrLevels)
+                    {
+                        <option value="@lvl" selected="@(Model.CurrentCefr == lvl ? "selected" : null)">@lvl</option>
+                    }
+                </select>
+            </div>
+
+            <div class="filter-action-group">
+                <button type="submit" class="button primary small">Áp dụng lọc</button>
+                @if (!string.IsNullOrEmpty(Model.SearchQuery) || !string.IsNullOrEmpty(Model.CurrentTopic) || !string.IsNullOrEmpty(Model.CurrentCefr))
+                {
+                    <a asp-action="Index" class="button secondary small">Xóa bộ lọc</a>
+                }
+            </div>
+        </div>
+    </form>
+</section>
+
+<!-- Vocabulary Grid -->
+@if (Model.Words.Count > 0)
+{
+    <div class="vocabulary-results-meta">
+        <span>Hiển thị <strong>@Model.Words.Count</strong> trên tổng số <strong>@Model.TotalWords từ vựng</strong> (Trang @Model.Page/@Model.TotalPages)</span>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <span class="saved-count-chip">Đã lưu vào sổ từ: <strong>@Model.SavedWordIds.Count từ</strong></span>
+        }
+    </div>
+
+    <div class="vocabulary-cards-grid">
+        @foreach (var word in Model.Words)
+        {
+            var isSaved = Model.SavedWordIds.Contains(word.Id);
+            <article class="card vocab-card-item @(isSaved ? "saved-active" : "")" id="vocab-@word.Id">
+                <div class="vocab-card-header">
+                    <div class="vocab-term-row">
+                        <h3 class="vocab-term-heading">@word.Word</h3>
+                        <div class="vocab-badges-row">
+                            <span class="pill level-pill">@word.Cefr</span>
+                            <span class="pill type-pill">@word.PartOfSpeech</span>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(word.Ipa))
+                    {
+                        <div class="vocab-ipa-row">
+                            <span class="vocab-ipa-text">@word.Ipa</span>
+                            <button type="button" class="mini-listen-btn" data-speak="@word.Word" title="Nghe phát âm: @word.Word" aria-label="Nghe phát âm: @word.Word">
+                                🔊
+                            </button>
+                        </div>
+                    }
+                </div>
+
+                <div class="vocab-card-body">
+                    <p class="vocab-vietnamese-definition">@word.VietnameseDefinition</p>
+
+                    <div class="vocab-example-block">
+                        <p class="vocab-example-en">
+                            <strong>Ví dụ:</strong> "@word.EnglishExample"
+                        </p>
+                        <p class="vocab-example-vi">
+                            <em>Dịch:</em> @word.VietnameseTranslation
+                        </p>
+                    </div>
+
+                    <div class="vocab-topic-tag">
+                        <span class="topic-dot" aria-hidden="true">🏷️</span>
+                        <span>@word.Topic</span>
+                    </div>
+                </div>
+
+                <div class="vocab-card-footer">
+                    <a class="action-link-detail" asp-action="Detail" asp-route-id="@word.Id">Chi tiết từ →</a>
+
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        if (isSaved)
+                        {
+                            <form asp-action="Remove" method="post" class="inline-vocab-form">
+                                <input type="hidden" name="wordId" value="@word.Id" />
+                                <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                <button type="submit" class="button text-button danger small" title="Bỏ từ này khỏi sổ từ ôn tập cá nhân">
+                                    ✓ Đã lưu (Bỏ lưu)
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form asp-action="Save" method="post" class="inline-vocab-form">
+                                <input type="hidden" name="wordId" value="@word.Id" />
+                                <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                <button type="submit" class="button secondary small" title="Lưu vào sổ từ để ôn tập lặp lại cách quãng">
+                                    + Lưu vào sổ từ
+                                </button>
+                            </form>
+                        }
+                    }
+                    else
+                    {
+                        <a class="button secondary small" asp-controller="Account" asp-action="Login">Đăng nhập để lưu</a>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+
+    <!-- Pagination -->
+    @if (Model.TotalPages > 1)
+    {
+        <nav class="portal-pagination-bar" aria-label="Phân trang danh sách từ vựng">
+            @if (Model.Page > 1)
+            {
+                <a class="button secondary small pagination-nav-btn"
+                   asp-action="Index"
+                   asp-route-page="@(Model.Page - 1)"
+                   asp-route-topic="@Model.CurrentTopic"
+                   asp-route-q="@Model.SearchQuery"
+                   asp-route-cefr="@Model.CurrentCefr">← Trang trước</a>
+            }
+
+            <div class="pagination-page-numbers">
+                @for (var p = 1; p <= Model.TotalPages; p++)
+                {
+                    <a class="page-num-link @(p == Model.Page ? "active" : "")"
+                       asp-action="Index"
+                       asp-route-page="@p"
+                       asp-route-topic="@Model.CurrentTopic"
+                       asp-route-q="@Model.SearchQuery"
+                       asp-route-cefr="@Model.CurrentCefr"
+                       aria-current="@(p == Model.Page ? "page" : null)">@p</a>
+                }
+            </div>
+
+            @if (Model.Page < Model.TotalPages)
+            {
+                <a class="button secondary small pagination-nav-btn"
+                   asp-action="Index"
+                   asp-route-page="@(Model.Page + 1)"
+                   asp-route-topic="@Model.CurrentTopic"
+                   asp-route-q="@Model.SearchQuery"
+                   asp-route-cefr="@Model.CurrentCefr">Trang sau →</a>
+            }
+        </nav>
+    }
+}
+else
+{
+    <div class="empty-state card">
+        <div class="empty-state-icon" aria-hidden="true">🔍</div>
+        <h3>Không tìm thấy từ vựng phù hợp</h3>
+        <p>Không có từ vựng nào khớp với bộ lọc hoặc từ khóa tìm kiếm của bạn. Hãy thử tìm từ khóa khác hoặc xóa bộ lọc.</p>
+        <a class="button secondary small" asp-action="Index">Xem toàn bộ từ vựng</a>
+    </div>
+}

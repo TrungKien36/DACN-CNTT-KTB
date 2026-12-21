@@ -1,0 +1,64 @@
+@model GrammarQuestionInputModel
+@{
+    var isNew = !Model.Id.HasValue || Model.Id.Value == Guid.Empty;
+    ViewData["Title"] = isNew ? "Thêm câu hỏi thực hành" : "Sửa câu hỏi thực hành";
+}
+
+<div class="portal-breadcrumb-bar">
+    <a asp-action="Index">← Quay lại danh sách quản lý ngữ pháp</a>
+</div>
+
+<div class="portal-page-header">
+    <span class="eyebrow-tag">BIÊN SOẠN CÂU HỎI TRẮC NGHIỆM</span>
+    <h1 class="portal-page-title">@(isNew ? "Thêm câu hỏi thực hành mới" : "Chỉnh sửa câu hỏi thực hành")</h1>
+    <p class="portal-page-desc">
+        Chuyên đề: <strong>@(ViewBag.TopicTitle ?? "Chuyên đề ngữ pháp")</strong>. Câu hỏi trắc nghiệm gồm 4 lựa chọn, đáp án chính xác và lời giải thích chi tiết.
+    </p>
+</div>
+
+<article class="card form-container-card">
+    <form asp-action="EditQuestion" asp-route-id="@Model.Id" method="post" class="admin-edit-form">
+        <input type="hidden" asp-for="TopicId" />
+        <div asp-validation-summary="ModelOnly" class="notice error form-notice" role="alert"></div>
+
+        <div class="form-grid-two-cols">
+            <div class="form-field-group">
+                <label asp-for="Order" class="field-label">Thứ tự câu hỏi (1 - 1000) *</label>
+                <input asp-for="Order" type="number" min="1" max="1000" class="form-text-input" required />
+                <span asp-validation-for="Order" class="field-validation-error"></span>
+            </div>
+
+            <div class="form-field-group">
+                <label asp-for="Answer" class="field-label">Đáp án đúng * (phải khớp chính xác một phương án bên dưới)</label>
+                <input asp-for="Answer" class="form-text-input" placeholder="Ví dụ: goes" required />
+                <span asp-validation-for="Answer" class="field-validation-error"></span>
+            </div>
+        </div>
+
+        <div class="form-field-group">
+            <label asp-for="Prompt" class="field-label">Nội dung câu hỏi / Chỗ trống cần điền *</label>
+            <textarea asp-for="Prompt" rows="3" class="form-textarea" placeholder="Ví dụ: She ___ to school every morning." required></textarea>
+            <span asp-validation-for="Prompt" class="field-validation-error"></span>
+        </div>
+
+        <div class="form-field-group">
+            <label asp-for="OptionsJson" class="field-label">Các phương án lựa chọn (JSON Array) *</label>
+            <textarea asp-for="OptionsJson" rows="2" class="form-textarea" placeholder='["goes", "go", "going", "gone"]' required></textarea>
+            <span class="field-hint">Định dạng mẫu: ["Phương án A", "Phương án B", "Phương án C", "Phương án D"]</span>
+            <span asp-validation-for="OptionsJson" class="field-validation-error"></span>
+        </div>
+
+        <div class="form-field-group">
+            <label asp-for="Explanation" class="field-label">Giải thích chi tiết quy tắc ngữ pháp cho câu này *</label>
+            <textarea asp-for="Explanation" rows="3" class="form-textarea" placeholder="Giải thích vì sao chọn đáp án này, phân tích quy tắc tương ứng..." required></textarea>
+            <span asp-validation-for="Explanation" class="field-validation-error"></span>
+        </div>
+
+        <div class="form-action-footer">
+            <button type="submit" class="button primary">
+                @(isNew ? "Thêm câu hỏi" : "Cập nhật câu hỏi")
+            </button>
+            <a asp-action="Index" class="button secondary">Hủy bỏ</a>
+        </div>
+    </form>
+</article>

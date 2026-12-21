@@ -1,0 +1,347 @@
+@model CoachJobViewModel
+@{
+    ViewData["Title"] = $"Bài đánh giá #{Model.Id.ToString("N")[..8]} · Coach";
+    var isWriting = Model.Kind == "writing";
+    var isPendingOrProcessing = Model.Status == "Pending" || Model.Status == "Processing";
+}
+
+<div class="portal-page-header">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+        <div>
+            <span class="eyebrow-tag">KẾT QUẢ ĐÁNH GIÁ CHI TIẾT</span>
+            <h1 class="portal-page-title">
+                @(isWriting ? "Bài viết" : "Bài nói") · Mục tiêu @Model.Exam.ToUpperInvariant()
+            </h1>
+            <p class="portal-page-desc">
+                Mã công việc: <code>@Model.Id</code> · Gửi lúc @Model.CreatedAtUtc.ToString("dd/MM/yyyy HH:mm:ss") UTC
+            </p>
+        </div>
+        <div class="quota-meter-badge" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 1rem; text-align: right;">
+            <div style="font-size: 0.85rem; color: #64748b;">Hạn mức hôm nay</div>
+            <strong style="font-size: 1.15rem; color: #2563eb;">
+                @Model.DailyQuotaUsed / @Model.DailyQuotaLimit lượt
+            </strong>
+        </div>
+    </div>
+</div>
+
+<div class="coach-tabs-nav" style="margin-bottom: 1.5rem;">
+    <a class="coach-tab-link" asp-action="Index" asp-route-kind="@Model.Kind">
+        <span>✍️</span> Làm bài mới
+    </a>
+    <a class="coach-tab-link" asp-action="History">
+        <span>📜</span> Danh sách lịch sử
+    </a>
+</div>
+
+<!-- Status Banner -->
+<div style="margin-bottom: 1.5rem;">
+    @if (Model.Status == "Pending")
+    {
+        <div role="status" class="notice info" id="job-status-banner">
+            <span class="notice-icon" aria-hidden="true">⏳</span>
+            <div>
+                <strong>Trạng thái: Đang chờ trong hàng đợi.</strong>
+                <p style="margin: 0.25rem 0 0 0; font-size: 0.9rem;">
+                    Công việc của bạn đã được xếp vào hàng đợi xử lý. Máy chủ đang tự động tiếp nhận. Trang này sẽ tự cập nhật khi có kết quả.
+                </p>
+            </div>
+        </div>
+    }
+    else if (Model.Status == "Processing")
+    {
+        <div role="status" class="notice info" id="job-status-banner">
+            <span class="notice-icon" aria-hidden="true">🔄</span>
+            <div>
+                <strong>Trạng thái: Đang phân tích và đánh giá...</strong>
+                <p style="margin: 0.25rem 0 0 0; font-size: 0.9rem;">
+                    Dịch vụ đang kiểm tra cấu trúc câu, từ vựng và gợi ý cải thiện. Vui lòng chờ trong giây lát.
+                </p>
+            </div>
+        </div>
+    }
+    else if (Model.Status == "Failed")
+    {
+        <div role="alert" class="notice error">
+            <span class="notice-icon" aria-hidden="true">⚠️</span>
+            <div>
+                <strong>Đánh giá không thành công:</strong> @(Model.ErrorMessage ?? "Không thể hoàn tất đánh giá lúc này.")
+                <p style="margin: 0.25rem 0 0 0; font-size: 0.9rem;">
+                    Hệ thống phản ánh trung thực trạng thái thất bại và không tạo kết quả giả định.
+                </p>
+            </div>
+        </div>
+    }
+    else if (Model.Status == "Succeeded")
+    {
+        <div role="status" class="notice success">
+            <span class="notice-icon" aria-hidden="true">✅</span>
+            <div>
+                <strong>Đánh giá hoàn tất:</strong> Kết quả đã được lưu trữ bền vững dạng snapshot.
+                Tải lại trang sẽ không tính thêm lượt sử dụng hoặc đánh giá lại.
+            </div>
+        </div>
+    }
+</div>
+
+<div class="two-columns-layout">
+    <!-- Left Column: Submitted Content -->
+    <section class="card input-workspace-card">
+        <h2 class="sub-title">Nội dung bài làm đã gửi</h2>
+
+        @if (!string.IsNullOrWhiteSpace(Model.TopicTitle))
+        {
+            <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem;">
+                <div style="font-size: 0.8rem; font-weight: 700; color: #1d4ed8; text-transform: uppercase;">Đề bài đã chọn</div>
+                <div style="font-weight: 600; color: #1e3a8a; margin-top: 0.15rem;">@Model.TopicTitle</div>
+                @if (!string.IsNullOrWhiteSpace(Model.TopicPrompt))
+                {
+                    <div style="font-size: 0.9rem; color: #334155; margin-top: 0.25rem;">@Model.TopicPrompt</div>
+                }
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Model.InputText))
+        {
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; font-family: inherit; line-height: 1.6; white-space: pre-wrap; word-break: break-word;">@Model.InputText</div>
+        }
+        else if (Model.AudioSizeBytes > 0)
+        {
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.5rem; text-align: center;">
+                <span style="font-size: 2rem;">🎙️</span>
+                <p style="margin-top: 0.5rem; font-weight: 500;">Bản ghi âm giọng nói (@(Model.AudioSizeBytes / 1024) KB)</p>
+                <p style="font-size: 0.85rem; color: #64748b; margin-top: 0.25rem;">
+                    Tệp âm thanh được xử lý qua hàng đợi cô lập và dọn dẹp an toàn theo chính sách lưu trữ.
+                </p>
+            </div>
+        }
+        else
+        {
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.5rem; text-align: center;">
+                <span style="font-size: 2rem;">🛡️</span>
+                <p style="margin-top: 0.5rem; font-weight: 500;">Nội dung đã được dọn dẹp an toàn</p>
+                <p style="font-size: 0.85rem; color: #64748b; margin-top: 0.25rem;">
+                    Nội dung bài làm đã được dọn dẹp theo thời hạn lưu trữ cục bộ bảo mật (mặc định 7 ngày). Bản ghi đánh giá vẫn được duy trì trong lịch sử học viên.
+                </p>
+            </div>
+        }
+    </section>
+
+    <!-- Right Column: Evaluation Result -->
+    <section class="card feedback-display-card">
+        @if (Model.Result is CoachResult result)
+        {
+            <div class="feedback-header-row">
+                <h2 class="sub-title">Kết quả đánh giá</h2>
+                <span class="pill @(result.Mode == "mock" ? "amber-pill" : "primary-pill")">
+                    @(result.Mode == "mock" ? "Minh họa theo quy tắc" : "Phản hồi AI trực tiếp")
+                </span>
+            </div>
+
+            <div class="level-display-box">
+                <span class="level-caption">Cấp độ ước lượng:</span>
+                <span class="level-highlight-text">
+                    @(string.IsNullOrWhiteSpace(result.Cefr) ? "Minh họa quy tắc (Không đo điểm / Không cấp CEFR)" : $"CEFR {result.Cefr}")
+                </span>
+            </div>
+
+            <div class="score-breakdown-grid">
+                @foreach (var (key, title) in new[] {
+                    ("grammar", "Ngữ pháp"),
+                    ("vocabulary", "Từ vựng"),
+                    ("coherence", "Mạch lạc"),
+                    ("fluency", "Độ trôi chảy"),
+                    ("pronunciation", "Phát âm")
+                })
+                {
+                    var score = result.Scores.GetValueOrDefault(key);
+                    <div class="score-tile">
+                        <span class="score-name">@title</span>
+                        <strong class="score-number">
+                            @(score.HasValue ? score.Value.ToString("0.0") + " / 9" : "Chưa đo (Minh họa)")
+                        </strong>
+                    </div>
+                }
+            </div>
+
+            <div class="notice info">
+                <span class="notice-icon" aria-hidden="true">ℹ️</span>
+                <span>@result.Disclaimer</span>
+            </div>
+
+            @if (result.Feedback.Count > 0)
+            {
+                <div class="corrections-section">
+                    <h3 class="corrections-title">Chi tiết các điểm cần lưu ý</h3>
+                    @foreach (var correction in result.Feedback)
+                    {
+                        <article class="correction-item">
+                            @if (!string.IsNullOrEmpty(correction.Original))
+                            {
+                                <div class="correction-orig">
+                                    <span class="correction-tag tag-del">Cần sửa:</span>
+                                    <del>@correction.Original</del>
+                                </div>
+                            }
+                            <div class="correction-sug">
+                                <span class="correction-tag tag-add">Gợi ý:</span>
+                                <strong>@correction.Suggestion</strong>
+                            </div>
+                            <p class="correction-reason">@correction.Reason</p>
+                        </article>
+                    }
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(result.Rewrite))
+            {
+                <div class="rewrite-section">
+                    <h3 class="rewrite-title">Gợi ý viết lại tự nhiên hơn</h3>
+                    <div class="rewrite-content-box">
+                        @result.Rewrite
+                    </div>
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(result.Transcript))
+            {
+                <div class="rewrite-section">
+                    <h3 class="rewrite-title">Bản chuyển giọng nói (Transcript)</h3>
+                    <div class="rewrite-content-box">
+                        @result.Transcript
+                    </div>
+                </div>
+            }
+        }
+        else if (Model.Status == "Succeeded")
+        {
+            <div class="empty-state">
+                <div class="empty-icon" aria-hidden="true">🛡️</div>
+                <h2 class="empty-title">Ảnh chụp kết quả đã được dọn dẹp</h2>
+                <p class="empty-desc">
+                    Nội dung bài làm và chi tiết kết quả đánh giá đã được dọn dẹp theo chính sách lưu trữ bảo mật cục bộ (7 ngày).
+                    Bản ghi đánh giá tối thiểu vẫn được lưu trữ bền vững trong hồ sơ của bạn.
+                </p>
+            </div>
+        }
+        else if (Model.Status == "Failed")
+        {
+            <div class="empty-state">
+                <div class="empty-icon" aria-hidden="true">❌</div>
+                <h2 class="empty-title">Không có kết quả</h2>
+                <p class="empty-desc">
+                    Quá trình xử lý bài làm bị gián đoạn. Bạn có thể kiểm tra kết nối và gửi lại bài mới.
+                </p>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <div class="empty-icon" aria-hidden="true">⏳</div>
+                <h2 class="empty-title">Đang chờ xử lý</h2>
+                <p class="empty-desc">
+                    Hệ thống đang thực hiện đánh giá theo lượt trong hàng đợi. Kết quả sẽ tự động hiển thị khi hoàn thành.
+                </p>
+            </div>
+        }
+    </section>
+</div>
+
+@if (isPendingOrProcessing)
+{
+    @section Scripts {
+        <script>
+            (function pollJobStatus() {
+                const jobId = '@Model.Id';
+                const baseInterval = 2500;
+                const maxInterval = 30000;
+                let currentInterval = baseInterval;
+                let isStopped = false;
+                let isPolling = false;
+                let pollTimeoutId = null;
+                const startTime = Date.now();
+                const maxDurationMs = 180000;
+
+                function updateBanner(text, isError = false) {
+                    const banner = document.getElementById('job-status-banner');
+                    if (!banner) return;
+                    if (isError) {
+                        banner.className = 'notice error';
+                        banner.setAttribute('role', 'alert');
+                    }
+                    const p = banner.querySelector('p');
+                    if (p) {
+                        p.textContent = text;
+                    }
+                }
+
+                function scheduleNext(delayMs) {
+                    if (isStopped) return;
+                    if (Date.now() - startTime > maxDurationMs) {
+                        isStopped = true;
+                        updateBanner('Quá thời gian chờ phản hồi trực tiếp. Bạn có thể tải lại trang hoặc xem kết quả trong Lịch sử đánh giá sau.');
+                        return;
+                    }
+                    if (pollTimeoutId) clearTimeout(pollTimeoutId);
+                    pollTimeoutId = setTimeout(poll, Math.max(500, delayMs));
+                }
+
+                async function poll() {
+                    if (isStopped || isPolling) return;
+                    isPolling = true;
+
+                    try {
+                        const response = await fetch(`/Coach/Status/${jobId}`, {
+                            headers: { 'Accept': 'application/json' }
+                        });
+
+                        if (response.status === 403 || response.redirected || (response.url && response.url.includes('/Account/Denied'))) {
+                            isStopped = true;
+                            updateBanner('Từ chối truy cập: Bạn không có quyền xem bài đánh giá này.', true);
+                            return;
+                        }
+
+                        if (response.status === 429) {
+                            let retrySec = 5;
+                            const retryAfterHeader = response.headers.get('Retry-After');
+                            if (retryAfterHeader) {
+                                const parsed = parseInt(retryAfterHeader, 10);
+                                if (!isNaN(parsed) && parsed > 0) {
+                                    retrySec = parsed;
+                                }
+                            }
+                            updateBanner(`Máy chủ đang bận (429 Too Many Requests). Đang chờ ${retrySec} giây trước khi kiểm tra lại...`);
+                            scheduleNext(retrySec * 1000);
+                            return;
+                        }
+
+                        if (!response.ok) {
+                            currentInterval = Math.min(currentInterval * 1.5, maxInterval);
+                            updateBanner(`Máy chủ phản hồi trạng thái ${response.status}. Sẽ thử lại sau ${Math.round(currentInterval / 1000)} giây...`);
+                            scheduleNext(currentInterval);
+                            return;
+                        }
+
+                        const data = await response.json();
+                        if (data.status === 'Succeeded' || data.status === 'Failed') {
+                            isStopped = true;
+                            window.location.reload();
+                            return;
+                        }
+
+                        currentInterval = baseInterval;
+                        scheduleNext(currentInterval);
+                    } catch (e) {
+                        currentInterval = Math.min(currentInterval * 1.5, maxInterval);
+                        updateBanner(`Kết nối mạng bị gián đoạn tạm thời. Đang thử lại sau ${Math.round(currentInterval / 1000)} giây...`);
+                        scheduleNext(currentInterval);
+                    } finally {
+                        isPolling = false;
+                    }
+                }
+
+                scheduleNext(baseInterval);
+            })();
+        </script>
+    }
+}

@@ -1,0 +1,61 @@
+@model GrammarPracticeViewModel
+@{
+    ViewData["Title"] = $"Thực hành: {Model.TopicTitle}";
+}
+
+<div class="portal-breadcrumb-bar">
+    <a asp-action="Topic" asp-route-id="@Model.TopicId">← Quay lại phần lý thuyết</a>
+</div>
+
+<div class="portal-page-header">
+    <div class="grammar-meta-strip">
+        <span class="pill level-pill">CEFR @Model.Cefr</span>
+        <span class="pill track-pill">Bài thực hành trắc nghiệm</span>
+    </div>
+    <h1 class="portal-page-title">@Model.TopicTitle</h1>
+    <p class="portal-page-desc">
+        Chọn đáp án đúng nhất cho từng câu hỏi bên dưới. Nhấn "Nộp bài thực hành" để hệ thống chấm điểm và cung cấp giải thích chi tiết.
+    </p>
+</div>
+
+<form asp-action="Submit" method="post" class="grammar-practice-form card" id="grammar-form">
+    <!-- Protected DataProtection Token with User/Topic/Nonce/Expiration -->
+    <input type="hidden" name="Token" value="@Model.Token" />
+
+    <div class="practice-questions-list">
+        @for (var i = 0; i < Model.Questions.Count; i++)
+        {
+            var q = Model.Questions[i];
+            <section class="question-item-block" id="question-@q.QuestionId">
+                <header class="question-item-header">
+                    <span class="question-number-pill">Câu @(i + 1) / @Model.Questions.Count</span>
+                    <h3 class="question-prompt-text">@q.Prompt</h3>
+                </header>
+
+                <div class="mcq-options-container" role="radiogroup" aria-labelledby="question-@q.QuestionId">
+                    @for (var j = 0; j < q.Options.Count; j++)
+                    {
+                        var opt = q.Options[j];
+                        var inputId = $"q_{q.QuestionId}_{j}";
+                        <label class="mcq-option-label" for="@inputId">
+                            <input type="radio"
+                                   id="@inputId"
+                                   name="Answers[@q.QuestionId]"
+                                   value="@opt"
+                                   class="mcq-radio-input"
+                                   required />
+                            <span class="mcq-custom-indicator" aria-hidden="true"></span>
+                            <span class="mcq-option-text">@opt</span>
+                        </label>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+
+    <div class="practice-submit-bar">
+        <button type="submit" class="button primary" id="submit-practice-btn">
+            Nộp bài &amp; Xem kết quả →
+        </button>
+    </div>
+</form>

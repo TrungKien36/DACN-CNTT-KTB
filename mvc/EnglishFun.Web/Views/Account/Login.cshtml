@@ -1,3 +1,0 @@
-@model LoginInput
-@{ViewData["Title"]="Đăng nhập";}
-<div class="auth-card card"><span class="eyebrow">CHÀO MỪNG TRỞ LẠI</span><h1>Tiếp tục hành trình</h1><p class="muted">Đăng nhập để lưu tiến độ và những thành tích của bạn.</p><form asp-action="Login" method="post"><div asp-validation-summary="All" class="validation" role="alert"></div><input asp-for="ReturnUrl" type="hidden"/><label asp-for="Email">Email</label><input asp-for="Email" autocomplete="username" type="email" required/><label asp-for="Password">Mật khẩu</label><input asp-for="Password" autocomplete="current-password" required/><button class="button full">Đăng nhập</button></form><p>Chưa có tài khoản? <a asp-action="Register">Đăng ký</a></p></div>

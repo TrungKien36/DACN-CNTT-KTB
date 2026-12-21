@@ -1,0 +1,216 @@
+@{
+    ViewData["Title"] = "Cổng tự học tiếng Anh";
+}
+
+<!-- Hero Section -->
+<section class="portal-hero">
+    <div class="hero-text-block">
+        <span class="eyebrow-tag">ENGLISHFUN · TỰ HỌC TIẾNG ANH MỖI NGÀY</span>
+        <h1 class="hero-headline">Học tiếng Anh nhẹ nhàng,<br />vững vàng từng bước tiến</h1>
+        <p class="hero-lead">
+            Một nền tảng tự học có cấu trúc rõ ràng: kiểm tra đầu vào thích ứng,
+            những bài tập tương tác 5 phút, cơ chế hồi tim khi ôn tập và phòng luyện AI Coach cá nhân hóa.
+        </p>
+        <div class="hero-cta-group">
+            <a class="button primary large" asp-controller="Dashboard" asp-action="Index">
+                <span>Khám phá lộ trình học</span>
+                <span aria-hidden="true">→</span>
+            </a>
+            <a class="button secondary large" asp-controller="Placement" asp-action="Index">
+                <span>Kiểm tra đầu vào (12 câu)</span>
+            </a>
+        </div>
+        <div class="hero-highlights">
+            <span class="highlight-item"><span class="highlight-check">✓</span> 3 hành trình: A1 · B1 · B2</span>
+            <span class="highlight-item"><span class="highlight-check">✓</span> 5 dạng bài thực hành</span>
+            <span class="highlight-item"><span class="highlight-check">✓</span> Không quảng cáo giả</span>
+        </div>
+    </div>
+
+    <div class="hero-visual-card">
+        <div class="visual-card-header">
+            <span class="eyebrow-tag">LỘ TRÌNH ĐỀ XUẤT</span>
+            <span class="level-pill a1-pill">Cấp độ A1</span>
+        </div>
+        <div class="hero-path-preview" aria-label="Minh họa lộ trình học">
+            <div class="path-node complete" title="Bài 1: Đã hoàn thành">
+                <span class="node-icon">✓</span>
+            </div>
+            <div class="path-connector active"></div>
+            <div class="path-node current" title="Bài 2: Đang học">
+                <span class="node-icon">2</span>
+            </div>
+            <div class="path-connector"></div>
+            <div class="path-node locked" title="Bài 3: Đang khóa">
+                <span class="node-icon">🔒</span>
+            </div>
+        </div>
+        <h3 class="visual-card-title">Mỗi ngày một bài học ngắn</h3>
+        <p class="visual-card-desc">
+            Vừa sức để duy trì đều đặn. Sai được hướng dẫn và làm lại, đúng nhận điểm kinh nghiệm để giữ nhịp học.
+        </p>
+        <div class="hero-stats-row">
+            <span class="stat-chip amber">🔥 Chuỗi học liên tục</span>
+            <span class="stat-chip blue">⚡ +30 XP mỗi bài mới</span>
+            <span class="stat-chip rose">♥ Hồi tim khi ôn bài</span>
+        </div>
+    </div>
+</section>
+
+<!-- Course Cards by Level Section (nhaitopik.com style) -->
+<section class="portal-section">
+    <div class="section-header-block">
+        <span class="eyebrow-tag">HÀNH TRÌNH TỰ HỌC</span>
+        <h2 class="section-title">Khóa học theo cấp độ &amp; mục tiêu</h2>
+        <p class="section-subtitle">
+            Lựa chọn cấp độ phù hợp với năng lực hiện tại hoặc làm bài kiểm tra để hệ thống gợi ý điểm xuất phát.
+        </p>
+    </div>
+
+    <div class="course-cards-grid">
+        <!-- Course 1: Tiếng Anh mỗi ngày (A1) -->
+        <article class="course-card">
+            <div class="course-card-cover cover-a1">
+                <div class="cover-graphics" aria-hidden="true">
+                    <svg class="cover-svg" viewBox="0 0 120 120" fill="none">
+                        <circle cx="60" cy="60" r="45" fill="rgba(255,255,255,0.18)" />
+                        <path d="M40 50h40M40 65h28M40 80h35" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+                        <circle cx="85" cy="40" r="14" fill="#f59e0b" />
+                    </svg>
+                </div>
+                <div class="cover-badges">
+                    <span class="badge-level">A1 · Cơ bản</span>
+                    <span class="badge-track">Tổng quát</span>
+                </div>
+            </div>
+            <div class="course-card-body">
+                <h3 class="course-title">Tiếng Anh mỗi ngày</h3>
+                <p class="course-description">
+                    Xây dựng nền tảng từ vựng thông dụng, các cấu trúc câu giao tiếp căn bản và ngữ pháp nền tảng cho người mới bắt đầu.
+                </p>
+                <div class="course-meta-row">
+                    <span class="meta-tag">📘 3 bài học</span>
+                    <span class="meta-tag">⚡ 5 câu/bài</span>
+                    <span class="meta-tag">🎯 Bắt đầu tự do</span>
+                </div>
+                <div class="course-card-footer">
+                    <a class="button primary small full" asp-controller="Dashboard" asp-action="Index">
+                        Xem chi tiết lộ trình →
+                    </a>
+                </div>
+            </div>
+        </article>
+
+        <!-- Course 2: TOEIC cho công việc (B1) -->
+        <article class="course-card">
+            <div class="course-card-cover cover-b1">
+                <div class="cover-graphics" aria-hidden="true">
+                    <svg class="cover-svg" viewBox="0 0 120 120" fill="none">
+                        <rect x="25" y="35" width="70" height="52" rx="8" fill="rgba(255,255,255,0.2)" stroke="currentColor" stroke-width="3" />
+                        <path d="M45 35V26a5 5 0 015-5h20a5 5 0 015 5v9" stroke="currentColor" stroke-width="3" />
+                        <path d="M38 60l14 14 30-30" stroke="#10b981" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </div>
+                <div class="cover-badges">
+                    <span class="badge-level">B1 · Trung cấp</span>
+                    <span class="badge-track">Công sở</span>
+                </div>
+            </div>
+            <div class="course-card-body">
+                <h3 class="course-title">TOEIC cho công việc</h3>
+                <p class="course-description">
+                    Tập trung vào từ vựng công sở, đọc hiểu email, thông báo nội bộ và giao tiếp chuyên nghiệp trong môi trường doanh nghiệp.
+                </p>
+                <div class="course-meta-row">
+                    <span class="meta-tag">💼 3 bài học</span>
+                    <span class="meta-tag">📈 TOEIC 405–600</span>
+                    <span class="meta-tag">🔒 Mở theo cấp độ</span>
+                </div>
+                <div class="course-card-footer">
+                    <a class="button secondary small full" asp-controller="Dashboard" asp-action="Index">
+                        Xem chi tiết lộ trình →
+                    </a>
+                </div>
+            </div>
+        </article>
+
+        <!-- Course 3: IELTS & Tư duy học thuật (B2) -->
+        <article class="course-card">
+            <div class="course-card-cover cover-b2">
+                <div class="cover-graphics" aria-hidden="true">
+                    <svg class="cover-svg" viewBox="0 0 120 120" fill="none">
+                        <path d="M60 25L25 45l35 20 35-20-35-20z" fill="rgba(255,255,255,0.22)" stroke="currentColor" stroke-width="3" />
+                        <path d="M38 53v24c0 12 22 18 22 18s22-6 22-18V53" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+                        <circle cx="60" cy="62" r="6" fill="#60a5fa" />
+                    </svg>
+                </div>
+                <div class="cover-badges">
+                    <span class="badge-level">B2 · Nâng cao</span>
+                    <span class="badge-track">Học thuật</span>
+                </div>
+            </div>
+            <div class="course-card-body">
+                <h3 class="course-title">IELTS &amp; Tư duy học thuật</h3>
+                <p class="course-description">
+                    Luyện tập diễn đạt học thuật chính xác, cấu trúc lập luận logic và mở rộng vốn từ vựng chuyên sâu cho các bài viết, bài nói.
+                </p>
+                <div class="course-meta-row">
+                    <span class="meta-tag">🎓 3 bài học</span>
+                    <span class="meta-tag">📊 IELTS 5.5–6.5</span>
+                    <span class="meta-tag">🔒 Mở theo cấp độ</span>
+                </div>
+                <div class="course-card-footer">
+                    <a class="button secondary small full" asp-controller="Dashboard" asp-action="Index">
+                        Xem chi tiết lộ trình →
+                    </a>
+                </div>
+            </div>
+        </article>
+    </div>
+</section>
+
+<!-- Method / Feature Pillars Section -->
+<section class="portal-section alternate-bg">
+    <div class="section-header-block">
+        <span class="eyebrow-tag">PHƯƠNG PHÁP HỌC</span>
+        <h2 class="section-title">Học chủ động bằng thực hành</h2>
+        <p class="section-subtitle">
+            Học qua làm bài tập thật, nhận phản hồi tức thì và rèn luyện kỹ năng viết/nói.
+        </p>
+    </div>
+
+    <div class="feature-pillars-grid">
+        <article class="pillar-card">
+            <div class="pillar-number" aria-hidden="true">01</div>
+            <h3 class="pillar-title">Kiểm tra đầu vào CAT12</h3>
+            <p class="pillar-desc">
+                12 câu hỏi thích ứng bắt đầu từ mức B1. Đúng tăng độ khó, sai giảm độ khó để xác định cấp độ khởi đầu gần với năng lực của bạn.
+            </p>
+            <a class="pillar-link" asp-controller="Placement" asp-action="Index">
+                Làm bài kiểm tra ngay <span aria-hidden="true">→</span>
+            </a>
+        </article>
+
+        <article class="pillar-card">
+            <div class="pillar-number" aria-hidden="true">02</div>
+            <h3 class="pillar-title">5 dạng câu hỏi tương tác</h3>
+            <p class="pillar-desc">
+                Thực hành toàn diện: trắc nghiệm, ghép từ, sắp xếp câu, điền từ vào chỗ trống và nghe điền từ với giọng đọc tự nhiên.
+            </p>
+            <a class="pillar-link" asp-controller="Dashboard" asp-action="Index">
+                Trải nghiệm bài học <span aria-hidden="true">→</span>
+            </a>
+        </article>
+
+        <article class="pillar-card">
+            <div class="pillar-number" aria-hidden="true">03</div>
+            <h3 class="pillar-title">Writing &amp; Speaking Coach</h3>
+            <p class="pillar-desc">
+                Gõ bài luận hoặc ghi âm bài nói ngắn để nhận góp ý lỗi ngữ pháp, gợi ý diễn đạt lại tự nhiên và khung điểm tham khảo.
+            </p>
+            <a class="pillar-link" asp-controller="Coach" asp-action="Index">
+                Vào phòng luyện Coach <span aria-hidden="true">→</span>
+            </a>
+        </article>
+    </div>
+</section>

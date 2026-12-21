@@ -1,0 +1,63 @@
+@model GrammarListViewModel
+@{
+    ViewData["Title"] = "Chuyên đề ngữ pháp tiếng Anh";
+}
+
+<div class="portal-page-header">
+    <div class="header-with-action">
+        <div>
+            <span class="eyebrow-tag">NGỮ PHÁP ỨNG DỤNG THEO KHUNG CEFR</span>
+            <h1 class="portal-page-title">Chuyên đề ngữ pháp A1 — B2</h1>
+            <p class="portal-page-desc">
+                Hệ thống 8 chủ điểm ngữ pháp trọng tâm từ cơ bản đến nâng cao. Mỗi chủ điểm có giải thích chi tiết bằng tiếng Việt, ví dụ ứng dụng tự biên soạn và 3 câu hỏi trắc nghiệm thực hành tức thì.
+            </p>
+        </div>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <div class="header-action-col">
+                <a class="button secondary small" asp-action="History">📋 Xem lịch sử làm bài</a>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="grammar-topics-grid">
+    @foreach (var topic in Model.Topics)
+    {
+        var hasAttempt = Model.UserAttempts.TryGetValue(topic.Id, out var attempt);
+        <article class="card grammar-topic-card" id="grammar-topic-@topic.Id">
+            <div class="grammar-card-top">
+                <div class="grammar-topic-meta">
+                    <span class="pill level-pill">CEFR @topic.Cefr</span>
+                    <span class="topic-order-badge">Chủ điểm @topic.Order</span>
+                </div>
+                @if (hasAttempt && attempt != null)
+                {
+                    <div class="attempt-badge @(attempt.Percentage >= 80 ? "passed" : "review")" title="Điểm cao nhất đã đạt">
+                        ✓ @attempt.BestScore/@attempt.Total câu (@attempt.Percentage%)
+                    </div>
+                }
+            </div>
+
+            <div class="grammar-card-main">
+                <h2 class="grammar-topic-title">@topic.Title</h2>
+                <p class="grammar-topic-summary">@topic.Summary</p>
+            </div>
+
+            <div class="grammar-card-footer">
+                <a class="button secondary small" asp-action="Topic" asp-route-id="@topic.Id">
+                    📖 Học lý thuyết &amp; ví dụ
+                </a>
+                <a class="button primary small" asp-action="Practice" asp-route-id="@topic.Id">
+                    ✍️ Thực hành (3 câu) →
+                </a>
+            </div>
+        </article>
+    }
+</div>
+
+<div class="card learning-disclaimer-strip">
+    <p class="disclaimer-text">
+        <strong>Lưu ý học thuật:</strong> Các bài thực hành và chỉ số đánh giá được biên soạn phục vụ mục đích tự học, tự ôn luyện tiến độ cá nhân; không tự quy đổi thành chứng chỉ ngoại ngữ chính thức hoặc điểm thi chuẩn hóa.
+    </p>
+</div>

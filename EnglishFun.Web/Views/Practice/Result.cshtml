@@ -1,0 +1,103 @@
+@model PracticeResultViewModel
+@{
+    ViewData["Title"] = "Kết quả luyện đề - " + Model.PracticeSetTitle;
+}
+
+<div class="page-container" style="max-width: 860px; margin: 0 auto; padding: 1.5rem 1rem;">
+    <!-- Score Summary Card -->
+    <div class="card" style="padding: 2rem 1.5rem; text-align: center; border-radius: 12px; margin-bottom: 2rem; background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);">
+        <span class="badge" style="padding: 0.25rem 0.75rem; border-radius: 6px; font-weight: 700; font-size: 0.85rem; background: #e0f2fe; color: #0369a1;">
+            CEFR @Model.Cefr
+        </span>
+
+        <h1 style="font-size: 1.75rem; font-weight: 700; margin: 0.75rem 0 0.5rem; color: #0f172a;">
+            @Model.PracticeSetTitle
+        </h1>
+
+        <div style="font-size: 3rem; font-weight: 800; color: @(Model.Percentage >= 70 ? "#059669" : (Model.Percentage >= 50 ? "#d97706" : "#dc2626")); margin: 0.5rem 0;">
+            @Model.Score / @Model.TotalQuestions
+        </div>
+
+        <p style="font-size: 1.1rem; font-weight: 600; color: #475569; margin: 0;">
+            Tỷ lệ chính xác: @Model.Percentage% · Trạng thái: @(Model.Status == "Expired" ? "Hết thời gian làm bài" : "Đã nộp bài")
+        </p>
+
+        <div class="callout-box" style="margin-top: 1.5rem; padding: 0.75rem 1rem; background: rgba(255,255,255,0.8); border-radius: 8px; font-size: 0.85rem; color: #64748b; display: inline-block;">
+            ⚠️ Điểm số tự đánh giá nội bộ tại EnglishFun. Không thay thế và không quy đổi chứng chỉ TOEIC / IELTS chính thức.
+        </div>
+
+        <div style="margin-top: 1.5rem; display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+            <a asp-action="Index" class="button primary">Danh sách đề thi</a>
+            <a asp-controller="History" asp-action="Index" class="button secondary">Xem lịch sử học tập</a>
+        </div>
+    </div>
+
+    <!-- Question by Question Review -->
+    <h2 style="font-size: 1.35rem; font-weight: 700; margin-bottom: 1.25rem; color: #1e293b;">
+        Chi tiết từng câu hỏi và giải thích đáp án
+    </h2>
+
+    <div class="questions-review-list">
+        @foreach (var q in Model.Questions)
+        {
+            var isCorrect = q.IsCorrect;
+            <div class="card" style="padding: 1.5rem; margin-bottom: 1.5rem; border-radius: 12px; border-left: 6px solid @(isCorrect ? "#10b981" : "#ef4444");">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <span style="font-weight: 700; font-size: 1rem; color: #0f172a;">
+                        Câu @q.Order
+                    </span>
+                    <span class="badge" style="padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 700; font-size: 0.8rem; background: @(isCorrect ? "#d1fae5" : "#fee2e2"); color: @(isCorrect ? "#065f46" : "#991b1b");">
+                        @(isCorrect ? "✓ Chính xác" : "✗ Chưa chính xác")
+                    </span>
+                </div>
+
+                <p style="font-size: 1.05rem; line-height: 1.6; color: #334155; margin-bottom: 1rem; white-space: pre-line;">
+                    @q.Prompt
+                </p>
+
+                <div class="review-options" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem;">
+                    @foreach (var opt in q.Options)
+                    {
+                        var isUserSelected = string.Equals(q.SelectedAnswer, opt, StringComparison.OrdinalIgnoreCase);
+                        var isAnswerKey = string.Equals(q.CorrectAnswer, opt, StringComparison.OrdinalIgnoreCase);
+
+                        var bgStyle = "#f8fafc";
+                        var borderStyle = "1px solid #e2e8f0";
+                        var textWeight = "normal";
+
+                        if (isAnswerKey)
+                        {
+                            bgStyle = "#ecfdf5";
+                            borderStyle = "2px solid #10b981";
+                            textWeight = "bold";
+                        }
+                        else if (isUserSelected && !isCorrect)
+                        {
+                            bgStyle = "#fef2f2";
+                            borderStyle = "2px solid #ef4444";
+                            textWeight = "bold";
+                        }
+
+                        <div style="padding: 0.65rem 1rem; border-radius: 6px; background: @bgStyle; border: @borderStyle; font-weight: @textWeight; display: flex; justify-content: space-between; align-items: center;">
+                            <span>@opt</span>
+                            <div>
+                                @if (isAnswerKey)
+                                {
+                                    <span style="color: #059669; font-size: 0.85rem; font-weight: 700;">[Đáp án đúng]</span>
+                                }
+                                @if (isUserSelected)
+                                {
+                                    <span style="color: @(isCorrect ? "#059669" : "#dc2626"); font-size: 0.85rem; margin-left: 0.5rem;">[Bạn đã chọn]</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="explanation-box" style="padding: 0.85rem 1rem; border-radius: 6px; background: #f1f5f9; border-left: 3px solid #64748b; font-size: 0.9rem; line-height: 1.5; color: #334155;">
+                    <strong>💡 Giải thích chi tiết: </strong>@q.Explanation
+                </div>
+            </div>
+        }
+    </div>
+</div>

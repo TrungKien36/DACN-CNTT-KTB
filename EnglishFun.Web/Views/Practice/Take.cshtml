@@ -1,0 +1,190 @@
+@model PracticeTakeViewModel
+@{
+    ViewData["Title"] = Model.PracticeSetTitle + " - Làm bài";
+}
+
+<div class="page-container" style="max-width: 860px; margin: 0 auto; padding: 1.5rem 1rem;">
+    <!-- Fixed Timer & Progress Header -->
+    <div class="exam-header card" style="position: sticky; top: 1rem; z-index: 50; padding: 1rem 1.25rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); background: rgba(255,255,255,0.98); backdrop-filter: blur(8px);">
+        <div>
+            <span class="badge" style="padding: 0.2rem 0.5rem; border-radius: 4px; font-weight: 700; font-size: 0.75rem; background: #e0f2fe; color: #0369a1;">
+                @Model.Cefr
+            </span>
+            <strong style="margin-left: 0.5rem; font-size: 1rem; color: #1e293b;">@Model.PracticeSetTitle</strong>
+        </div>
+        <div id="timer-box" style="display: flex; align-items: center; gap: 0.5rem;">
+            <span style="font-size: 0.85rem; color: #64748b;">Thời gian còn lại:</span>
+            <span id="countdown" style="font-size: 1.25rem; font-weight: 700; font-family: monospace; color: #dc2626; padding: 0.2rem 0.6rem; background: #fee2e2; border-radius: 6px;">
+                --:--
+            </span>
+        </div>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert-danger" style="padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca;">
+            @TempData["Error"]
+        </div>
+    }
+
+    <!-- Questions list -->
+    <div class="questions-list">
+        @for (var i = 0; i < Model.Questions.Count; i++)
+        {
+            var q = Model.Questions[i];
+            <div class="card question-card" id="q-card-@q.QuestionId" style="padding: 1.5rem; margin-bottom: 1.5rem; border-radius: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.75rem;">
+                    <span style="font-weight: 700; font-size: 1.05rem; color: #0f172a;">
+                        Câu @q.Order:
+                    </span>
+                    <span id="save-status-@q.QuestionId" style="font-size: 0.8rem; color: #10b981; font-weight: 500;">
+                        @(string.IsNullOrEmpty(q.SelectedAnswer) ? "" : "✓ Đã lưu")
+                    </span>
+                </div>
+
+                <p style="font-size: 1.05rem; color: #334155; line-height: 1.6; margin-bottom: 1.25rem; white-space: pre-line;">
+                    @q.Prompt
+                </p>
+
+                <div class="options-group" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    @for (var j = 0; j < q.Options.Count; j++)
+                    {
+                        var opt = q.Options[j];
+                        var optId = $"q_{q.QuestionId}_opt_{j}";
+                        var isChecked = string.Equals(q.SelectedAnswer, opt, StringComparison.OrdinalIgnoreCase);
+
+                        <label for="@optId" class="option-label" style="display: flex; align-items: center; padding: 0.75rem 1rem; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; transition: all 0.15s ease;">
+                            <input type="radio"
+                                   id="@optId"
+                                   name="answer_@q.QuestionId"
+                                   value="@opt"
+                                   checked="@isChecked"
+                                   onchange="onAnswerSelected('@q.QuestionId', this.value)"
+                                   style="margin-right: 0.75rem; transform: scale(1.1); cursor: pointer;" />
+                            <span style="font-size: 0.95rem; color: #1e293b;">@opt</span>
+                        </label>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Submit Section -->
+    <div class="card" style="padding: 1.5rem; margin-top: 2rem; text-align: center; border-radius: 12px; background: #f8fafc;">
+        <p style="margin-bottom: 1rem; color: #64748b; font-size: 0.9rem;">
+            Hãy kiểm tra kỹ các câu trả lời trước khi gửi bài. Sau khi nộp, bạn sẽ xem được bảng điểm và giải thích chi tiết.
+        </p>
+
+        <form asp-action="Submit" method="post" id="submit-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="AttemptId" value="@Model.AttemptId" />
+            <input type="hidden" name="Token" value="@Model.Token" />
+
+            <button type="submit" class="button primary large" style="min-width: 200px; font-weight: 700;" onclick="return confirm('Bạn có chắc chắn muốn nộp bài thi ngay bây giờ?');">
+                Nộp bài thi
+            </button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        var remainingSeconds = @Model.RemainingSeconds;
+        var attemptId = '@Model.AttemptId';
+        var token = '@Model.Token';
+        var countdownEl = document.getElementById('countdown');
+        var submitForm = document.getElementById('submit-form');
+        var isSubmitting = false;
+
+        function updateCountdown() {
+            if (remainingSeconds <= 0) {
+                countdownEl.textContent = '00:00';
+                countdownEl.style.color = '#991b1b';
+                if (!isSubmitting) {
+                    isSubmitting = true;
+                    alert('Hết giờ làm bài! Hệ thống đang tự động nộp bài thi của bạn.');
+                    submitForm.submit();
+                }
+                return;
+            }
+
+            var m = Math.floor(remainingSeconds / 60);
+            var s = remainingSeconds % 60;
+            countdownEl.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+
+            if (remainingSeconds <= 60) {
+                countdownEl.style.backgroundColor = '#fecaca';
+            }
+
+            remainingSeconds--;
+            setTimeout(updateCountdown, 1000);
+        }
+
+        updateCountdown();
+
+        window.onAnswerSelected = function (questionId, selectedAnswer) {
+            var statusEl = document.getElementById('save-status-' + questionId);
+            if (statusEl) {
+                statusEl.textContent = 'Đang lưu...';
+                statusEl.style.color = '#64748b';
+            }
+
+            var csrfToken = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+
+            fetch('/Practice/SaveAnswer', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': csrfToken
+                },
+                body: JSON.stringify({
+                    AttemptId: attemptId,
+                    QuestionId: questionId,
+                    SelectedAnswer: selectedAnswer,
+                    Token: token
+                })
+            })
+            .then(function (res) {
+                if (res.status === 409) {
+                    return res.json().then(function (errData) {
+                        if (errData && errData.expired) {
+                            alert('Phiên làm bài đã kết thúc hoặc hết giờ!');
+                            window.location.href = '/Practice/Result/' + attemptId;
+                        } else {
+                            alert(errData && errData.message ? errData.message : 'Xung đột phiên làm bài từ tab khác.');
+                            window.location.reload();
+                        }
+                        return null;
+                    });
+                }
+                return res.json();
+            })
+            .then(function (data) {
+                if (data && data.success) {
+                    if (data.token) {
+                        token = data.token;
+                        var tokenInput = document.querySelector('input[name="Token"]');
+                        if (tokenInput) tokenInput.value = token;
+                    }
+                    if (statusEl) {
+                        statusEl.textContent = '✓ Đã lưu';
+                        statusEl.style.color = '#10b981';
+                    }
+                } else if (data) {
+                    if (statusEl) {
+                        statusEl.textContent = 'Lỗi lưu';
+                        statusEl.style.color = '#dc2626';
+                    }
+                }
+            })
+            .catch(function () {
+                if (statusEl) {
+                    statusEl.textContent = 'Lỗi mạng';
+                    statusEl.style.color = '#dc2626';
+                }
+            });
+        };
+    })();
+</script>
+}

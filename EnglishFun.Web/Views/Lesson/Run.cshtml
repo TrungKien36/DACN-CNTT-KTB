@@ -1,0 +1,162 @@
+@model LessonPageModel
+@{
+    ViewData["Title"] = Model.Run.Lesson.Title;
+    var q = Model.Question;
+    var progressPercent = Model.Total == 0 ? 0 : Math.Clamp(Model.Run.Index * 100 / Model.Total, 0, 100);
+}
+
+<div class="exercise-header">
+    <a class="nav-back-link" asp-controller="Dashboard" asp-action="Index">
+        <span aria-hidden="true">←</span> Về lộ trình
+    </a>
+    <span class="pill @(Model.Run.IsReview ? "amber-pill" : "primary-pill")">
+        @(Model.Run.IsReview ? "Ôn tập hồi tim" : "Bài học chính thức")
+    </span>
+    <span class="stat-chip rose" title="Năng lượng hiện tại">
+        ♥ @Model.User.Hearts/5 tim
+    </span>
+</div>
+
+<div class="progress-bar-wrap" role="progressbar" aria-valuenow="@Model.Run.Index" aria-valuemin="0" aria-valuemax="@Model.Total">
+    <span class="progress-bar-fill" style="width: @(progressPercent)%"></span>
+</div>
+
+@if (Model.Run.CompletedAt.HasValue)
+{
+    <section class="card narrow-card completion-card">
+        <div class="completion-icon" aria-hidden="true">✓</div>
+        <span class="eyebrow-tag">CHÚC MỪNG BẠN!</span>
+        <h1 class="result-level-title">@(Model.Run.IsReview ? "Hoàn thành một lượt ôn tập" : "Hoàn thành bài học xuất sắc!")</h1>
+        <h2 class="result-estimate-sub">@Model.Run.Lesson.Title</h2>
+
+        <div class="award-stats-row">
+            <span class="stat-chip blue large-chip">⚡ +@Model.Run.XpAwarded XP</span>
+            <span class="stat-chip rose large-chip">♥ +@Model.Run.HeartsRestored tim</span>
+        </div>
+
+        <p class="notice-muted">
+            @(Model.Run.IsReview
+                ? "Ôn tập bài đã học giúp củng cố phản xạ ngôn ngữ. Mỗi 30 phút bạn có thể nhận thêm 1 tim từ lượt ôn mới."
+                : "Học lại bài đã hoàn thành giúp rèn luyện và không cộng thêm XP.")
+        </p>
+
+        <div class="card-action-center">
+            <a class="button primary large" asp-controller="Dashboard" asp-action="Index">
+                <span>Tiếp tục lộ trình học</span>
+                <span aria-hidden="true">→</span>
+            </a>
+        </div>
+    </section>
+}
+else if (q != null)
+{
+    <section class="card exercise-card">
+        <div class="exercise-card-header">
+            <span class="eyebrow-tag">@Model.Run.Lesson.Title</span>
+            <span class="step-count">Câu hỏi @(Model.Run.Index + 1) trên @Model.Total</span>
+        </div>
+
+        <h1 class="exercise-prompt">@q.Prompt</h1>
+
+        @if (Model.Run.Feedback != null)
+        {
+            <div class="notice @(Model.Run.LastCorrect == true ? "success" : "error")">
+                <span class="notice-icon" aria-hidden="true">@(Model.Run.LastCorrect == true ? "✅" : "⚠️")</span>
+                <span>
+                    @(Model.Run.LastCorrect == true ? "Chính xác! " : "Chưa chính xác, hãy thử lại. ")
+                    @Model.Run.Feedback
+                </span>
+            </div>
+        }
+
+        <form asp-action="Answer"
+              asp-route-id="@Model.Run.Id"
+              method="post"
+              data-exercise="@q.Type"
+              class="exercise-form">
+            <input name="QuestionId" value="@q.Id" type="hidden" />
+            <input name="AttemptToken" value="@Model.Run.AttemptToken" type="hidden" />
+
+            @if (q.Type == "mcq")
+            {
+                var options = JsonSerializer.Deserialize<string[]>(q.OptionsJson) ?? [];
+                <div class="options-group" role="radiogroup" aria-label="Các phương án trả lời">
+                    @foreach (var option in options)
+                    {
+                        <label class="option-card">
+                            <input type="radio" name="Answer" value="@option" required />
+                            <span class="option-label">@option</span>
+                        </label>
+                    }
+                </div>
+            }
+            else if (q.Type == "matching")
+            {
+                var pairs = JsonSerializer.Deserialize<Dictionary<string, string>>(q.PairsJson) ?? [];
+                <input type="hidden" name="Answer" />
+                <div class="matching-container">
+                    <p class="muted-instruction">Ghép mỗi từ tiếng Anh với nghĩa tiếng Việt tương ứng:</p>
+                    <div class="matching-grid">
+                        @foreach (var pair in pairs)
+                        {
+                            <label class="matching-item-row">
+                                <strong class="matching-key">@pair.Key</strong>
+                                <select class="matching-select" data-match-key="@pair.Key" required>
+                                    <option value="">Chọn nghĩa phù hợp</option>
+                                    @foreach (var right in pairs.Values.OrderBy(v => v))
+                                    {
+                                        <option value="@right">@right</option>
+                                    }
+                                </select>
+                            </label>
+                        }
+                    </div>
+                </div>
+            }
+            else if (q.Type == "order")
+            {
+                var words = JsonSerializer.Deserialize<string[]>(q.OptionsJson) ?? [];
+                <input type="hidden" name="Answer" />
+                <div class="order-container">
+                    <p class="muted-instruction">Bấm vào các từ bên dưới theo đúng thứ tự. Bấm lại vào từ đã chọn để trả về ngân hàng từ.</p>
+                    <div class="word-answer-box" data-word-answer aria-live="polite"></div>
+                    <div class="word-bank">
+                        @foreach (var word in words)
+                        {
+                            <button type="button" class="word" data-word="@word">@word</button>
+                        }
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="fill-container">
+                    @if (q.Type == "listening")
+                    {
+                        <div class="audio-listen-bar">
+                            <button type="button" class="button secondary small" data-speak="@q.AudioText">
+                                <span aria-hidden="true">▶</span> Nghe câu tiếng Anh
+                            </button>
+                            <span class="audio-hint-text">Bấm nút để nghe phát âm tự nhiên</span>
+                        </div>
+                    }
+                    <label for="answer" class="input-field-label">Câu trả lời của bạn</label>
+                    <input id="answer"
+                           name="Answer"
+                           class="text-input-field"
+                           autocomplete="off"
+                           required
+                           maxlength="4000"
+                           placeholder="Nhập câu trả lời..." />
+                </div>
+            }
+
+            <div class="exercise-actions">
+                <button type="submit" class="button primary large full">
+                    <span>Kiểm tra câu trả lời</span>
+                    <span aria-hidden="true">→</span>
+                </button>
+            </div>
+        </form>
+    </section>
+}

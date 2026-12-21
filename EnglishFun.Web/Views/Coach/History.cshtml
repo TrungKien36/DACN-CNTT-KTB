@@ -1,0 +1,143 @@
+@model CoachHistoryViewModel
+@{
+    ViewData["Title"] = "Lịch sử đánh giá Coach";
+}
+
+<div class="portal-page-header">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+        <div>
+            <span class="eyebrow-tag">THEO DÕI TIẾN BỘ</span>
+            <h1 class="portal-page-title">Lịch sử đánh giá Coach</h1>
+            <p class="portal-page-desc">
+                Xem lại danh sách các bài viết và bài nói đã nộp, trạng thái hàng đợi và kết quả chi tiết.
+            </p>
+        </div>
+        <div class="quota-meter-badge" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 1rem; text-align: right;">
+            <div style="font-size: 0.85rem; color: #64748b;">Hạn mức hôm nay</div>
+            <strong style="font-size: 1.15rem; color: #2563eb;">
+                @Model.DailyQuotaUsed / @Model.DailyQuotaLimit lượt
+            </strong>
+        </div>
+    </div>
+</div>
+
+<div class="coach-tabs-nav" style="margin-bottom: 1.5rem;">
+    <a class="coach-tab-link" asp-action="Index" asp-route-kind="writing">
+        <span>✍️</span> Writing Coach
+    </a>
+    <a class="coach-tab-link" asp-action="Index" asp-route-kind="speaking">
+        <span>🎙️</span> Speaking Coach
+    </a>
+    <a class="coach-tab-link active" asp-action="History">
+        <span>📜</span> Lịch sử đánh giá
+    </a>
+</div>
+
+<section class="card" style="padding: 1.5rem;">
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true">📝</div>
+            <h2 class="empty-title">Chưa có bài đánh giá nào</h2>
+            <p class="empty-desc">
+                Bạn chưa gửi bài thực hành nào qua Writing hoặc Speaking Coach.
+                Hãy gửi bài viết đầu tiên để nhận gợi ý sửa lỗi và phân tích chi tiết.
+            </p>
+            <a class="button primary small" asp-action="Index" style="margin-top: 1rem;">
+                Bắt đầu luyện tập ngay
+            </a>
+        </div>
+    }
+    else
+    {
+        <div style="overflow-x: auto;">
+            <table class="data-table" style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="border-bottom: 2px solid #e2e8f0; text-align: left;">
+                        <th style="padding: 0.75rem 1rem;">Thời gian (UTC)</th>
+                        <th style="padding: 0.75rem 1rem;">Kỹ năng</th>
+                        <th style="padding: 0.75rem 1rem;">Mục tiêu</th>
+                        <th style="padding: 0.75rem 1rem;">Trạng thái</th>
+                        <th style="padding: 0.75rem 1rem;">Ước lượng</th>
+                        <th style="padding: 0.75rem 1rem; text-align: right;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr style="border-bottom: 1px solid #f1f5f9;">
+                            <td style="padding: 0.75rem 1rem; font-size: 0.9rem; color: #475569;">
+                                @item.CreatedAtUtc.ToString("dd/MM/yyyy HH:mm")
+                            </td>
+                            <td style="padding: 0.75rem 1rem;">
+                                <div>@(item.Kind == "speaking" ? "🎙️ Speaking" : "✍️ Writing")</div>
+                                @if (!string.IsNullOrWhiteSpace(item.TopicTitle))
+                                {
+                                    <div style="font-size: 0.8rem; color: #64748b; margin-top: 0.15rem;">@item.TopicTitle</div>
+                                }
+                            </td>
+                            <td style="padding: 0.75rem 1rem;">
+                                <span class="badge" style="background: #e0f2fe; color: #0369a1; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem;">
+                                    @item.Exam.ToUpperInvariant()
+                                </span>
+                            </td>
+                            <td style="padding: 0.75rem 1rem;">
+                                @if (item.Status == "Succeeded")
+                                {
+                                    <span class="pill primary-pill" style="font-size: 0.8rem;">Hoàn thành</span>
+                                }
+                                else if (item.Status == "Processing")
+                                {
+                                    <span class="pill amber-pill" style="font-size: 0.8rem;">Đang xử lý</span>
+                                }
+                                else if (item.Status == "Pending")
+                                {
+                                    <span class="badge" style="background: #f1f5f9; color: #475569; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem;">
+                                        Đang chờ
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge" style="background: #fee2e2; color: #b91c1c; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem;">
+                                        Thất bại
+                                    </span>
+                                }
+                            </td>
+                            <td style="padding: 0.75rem 1rem; font-weight: 600;">
+                                @(item.Cefr != null ? $"CEFR {item.Cefr}" : "—")
+                            </td>
+                            <td style="padding: 0.75rem 1rem; text-align: right;">
+                                <a asp-action="Job" asp-route-id="@item.Id" class="button secondary small" style="padding: 0.35rem 0.75rem;">
+                                    Chi tiết
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <div class="pagination-bar" style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #e2e8f0;">
+                <div>
+                    Trang @Model.CurrentPage / @Model.TotalPages (Tổng @Model.TotalCount bài)
+                </div>
+                <div style="display: flex; gap: 0.5rem;">
+                    @if (Model.HasPreviousPage)
+                    {
+                        <a asp-action="History" asp-route-page="@(Model.CurrentPage - 1)" class="button secondary small">
+                            ← Trước
+                        </a>
+                    }
+                    @if (Model.HasNextPage)
+                    {
+                        <a asp-action="History" asp-route-page="@(Model.CurrentPage + 1)" class="button secondary small">
+                            Sau →
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+    }
+</section>

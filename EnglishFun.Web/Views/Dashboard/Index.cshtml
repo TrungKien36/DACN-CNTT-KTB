@@ -1,0 +1,413 @@
+@model DashboardModel
+@{
+    ViewData["Title"] = "Lộ trình học tập";
+    var selected = Model.Courses.FirstOrDefault(c => c.Id == Model.SelectedCourse);
+    var levelLocked = selected != null && Array.IndexOf(LearningRules.Levels, selected.Cefr) > Array.IndexOf(LearningRules.Levels, Model.User.Cefr);
+
+    // Identify next study action without duplicating form actions
+    Lesson? nextLesson = null;
+    if (selected != null && !levelLocked)
+    {
+        var priorDone = true;
+        foreach (var l in selected.Lessons.OrderBy(l => l.Order))
+        {
+            var isDone = Model.Completed.Contains(l.Id);
+            if (!isDone && priorDone)
+            {
+                nextLesson = l;
+                break;
+            }
+            priorDone = isDone;
+        }
+    }
+}
+
+<!-- Welcome & Overview Banner -->
+<section class="portal-welcome-card card">
+    <div class="welcome-main">
+        <span class="eyebrow-tag">TRUNG TÂM HỌC TẬP</span>
+        <h1 class="welcome-heading">Chào @Model.User.Name, cùng tiếp tục tiến bước nhé!</h1>
+        <p class="welcome-sub">
+            Cấp độ hiện tại: <strong>CEFR @Model.User.Cefr</strong> ·
+            Đã hoàn thành <strong>@Model.Completed.Count bài học</strong>
+        </p>
+    </div>
+    <div class="welcome-action" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        <a class="button secondary small" asp-controller="Game" asp-action="Index">
+            <span>🎮 Đua từ 60s</span>
+        </a>
+        <a class="button secondary small" asp-controller="Shop" asp-action="Index">
+            <span>🛒 Cửa hàng (@(Model.Gamification?.Coins ?? 50) Xu)</span>
+        </a>
+        <a class="button secondary small" asp-controller="Placement" asp-action="Index">
+            <span>Kiểm tra trình độ</span>
+            <span aria-hidden="true">→</span>
+        </a>
+        <a class="button primary small" asp-controller="Placement" asp-action="Index" asp-route-mode="advanced">
+            <span>⚡ Thi vượt cấp B2–C2</span>
+        </a>
+    </div>
+</section>
+
+@if (Model.Gamification is GamificationSummary g)
+{
+    <!-- Gamification Hub: Rank Tier + Daily Quests + Badges -->
+    <section class="card gamification-hub-card" aria-label="Trung tâm Game hóa và Nhiệm vụ ngày">
+        <div class="gamification-rank-header">
+            <div class="rank-identity">
+                <span class="rank-emblem" aria-hidden="true">@g.Rank.Icon</span>
+                <div>
+                    <span class="eyebrow-tag">DANH HIỆU GAME HÓA · CẤP @g.Rank.TierLevel</span>
+                    <h2 class="rank-title">@g.Rank.Title</h2>
+                    <p class="rank-meta-text">
+                        @if (g.Rank.NextTargetXp > g.Rank.CurrentFloorXp)
+                        {
+                            <span><strong>@g.Rank.CurrentXp / @g.Rank.NextTargetXp XP</strong> để thăng hạng tiếp theo · Hôm nay: <strong>@g.DailyXpEarned/@g.DailyXpGoal XP</strong></span>
+                        }
+                        else
+                        {
+                            <span>Bạn đã đạt hạng cao nhất với <strong>@g.Rank.CurrentXp XP</strong> · Hôm nay: <strong>@g.DailyXpEarned/@g.DailyXpGoal XP</strong></span>
+                        }
+                    </p>
+                </div>
+            </div>
+            <div class="quest-counter-badge">
+                <span>🎯 Nhiệm vụ ngày:</span>
+                <strong>@g.CompletedQuestsCount/@g.DailyQuests.Count hoàn thành</strong>
+            </div>
+        </div>
+
+        <div class="rank-progress-bar" role="progressbar" aria-valuenow="@g.Rank.ProgressPercent" aria-valuemin="0" aria-valuemax="100">
+            <span class="rank-progress-fill" style="width: @(g.Rank.ProgressPercent)%"></span>
+        </div>
+
+        <div class="daily-quests-grid">
+            @foreach (var quest in g.DailyQuests)
+            {
+                var qPct = quest.Target > 0 ? Math.Clamp(quest.Current * 100 / quest.Target, 0, 100) : 0;
+                <article class="daily-quest-card @(quest.IsClaimed ? "quest-claimed" : quest.IsCompleted ? "quest-ready" : "")">
+                    <div class="quest-top-row">
+                        <span class="quest-icon" aria-hidden="true">@quest.Icon</span>
+                        <span class="quest-reward-pill">+@quest.XpReward XP</span>
+                    </div>
+                    <h3 class="quest-title">@quest.Title</h3>
+                    <p class="quest-desc">@quest.Description</p>
+                    <div class="quest-progress-meta">
+                        <span>Tiến độ: <strong>@quest.Current/@quest.Target</strong></span>
+                        <span>@qPct%</span>
+                    </div>
+                    <div class="quest-progress-track">
+                        <span class="quest-progress-fill" style="width: @(qPct)%"></span>
+                    </div>
+                    <div class="quest-action-row">
+                        @if (quest.IsClaimed)
+                        {
+                            <span class="quest-status-claimed">✓ Đã nhận +@quest.XpReward XP hôm nay</span>
+                        }
+                        else if (quest.IsCompleted)
+                        {
+                            <form asp-action="ClaimQuest" method="post" style="width: 100%;">
+                                <input type="hidden" name="questKey" value="@quest.Key" />
+                                <button type="submit" class="button quest-claim-btn small full">
+                                    🎁 Nhận thưởng +@quest.XpReward XP
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a class="button secondary small full" asp-controller="@quest.ActionController" asp-action="@quest.ActionName">
+                                @quest.ActionLabel →
+                            </a>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+
+        <div class="badges-shelf">
+            <span class="badges-shelf-label">🏅 Huy hiệu thành tựu (@g.Badges.Count(b => b.IsUnlocked)/@g.Badges.Count):</span>
+            <div class="badges-chip-list">
+                @foreach (var b in g.Badges)
+                {
+                    <span class="achievement-badge-chip @(b.IsUnlocked ? "unlocked" : "locked")" title="@b.Requirement">
+                        <span aria-hidden="true">@b.Icon</span>
+                        <span>@b.Title</span>
+                    </span>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<!-- Next Action Recommendation Card -->
+@if (selected != null)
+{
+    <section class="next-action-card card" aria-label="Mục tiêu học tiếp theo">
+        <div class="next-action-content">
+            <div class="next-action-badge" aria-hidden="true">🎯</div>
+            <div class="next-action-text">
+                <span class="eyebrow-tag">VIỆC HỌC TIẾP THEO</span>
+                @if (levelLocked)
+                {
+                    <h3 class="next-action-title">Khóa học này yêu cầu cấp độ @selected.Cefr</h3>
+                    <p class="next-action-desc">
+                        Cấp độ hiện tại của bạn là @Model.User.Cefr. Hãy làm bài kiểm tra đầu vào để cập nhật cấp độ hoặc hoàn thành các chặng cơ bản trước.
+                    </p>
+                }
+                else if (nextLesson != null)
+                {
+                    <h3 class="next-action-title">Bài tiếp theo: @nextLesson.Title</h3>
+                    <p class="next-action-desc">
+                        Bài @nextLesson.Order thuộc khóa <strong>@selected.Title</strong>. Sẵn sàng tích lũy +30 XP và duy trì chuỗi học liên tục.
+                    </p>
+                }
+                else if (selected.Lessons.Count > 0 && selected.Lessons.All(l => Model.Completed.Contains(l.Id)))
+                {
+                    <h3 class="next-action-title">Chúc mừng! Bạn đã hoàn thành toàn bộ khóa học này</h3>
+                    <p class="next-action-desc">
+                        Bạn có thể chọn ôn tập lại để củng cố kiến thức hoặc chuyển sang hành trình tiếp theo.
+                    </p>
+                }
+                else
+                {
+                    <h3 class="next-action-title">Bắt đầu chặng học đầu tiên</h3>
+                    <p class="next-action-desc">Hãy chọn bài học bên dưới để bắt đầu hành trình của bạn.</p>
+                }
+            </div>
+        </div>
+        <div class="next-action-btn-wrap">
+            @if (levelLocked)
+            {
+                <a asp-controller="Placement" asp-action="Index" asp-route-mode="advanced" class="button primary small">
+                    ⚡ Thi vượt cấp mở khóa →
+                </a>
+            }
+            else if (nextLesson != null)
+            {
+                <a href="#lesson-node-@nextLesson.Id" class="button primary small">
+                    Cuộn đến bài học ↓
+                </a>
+            }
+            else
+            {
+                <a href="#lesson-path-map" class="button secondary small">
+                    Xem danh sách bài ↓
+                </a>
+            }
+        </div>
+    </section>
+}
+
+<div class="dashboard-grid-layout">
+    <!-- Main Left: Course Switcher & Lesson Roadmap -->
+    <div class="dashboard-main-col">
+        <section class="card course-selector-card">
+            <div class="section-title-wrap">
+                <span class="eyebrow-tag">HÀNH TRÌNH TỰ HỌC</span>
+                <h2 class="sub-title">Chọn lộ trình học của bạn</h2>
+            </div>
+
+            <div class="course-tabs-list" role="tablist" aria-label="Danh sách khóa học">
+                @foreach (var c in Model.Courses)
+                {
+                    var isSelected = c.Id == Model.SelectedCourse;
+                    var completedInCourse = Model.Completed.Count(id => c.Lessons.Any(l => l.Id == id));
+                    var totalInCourse = c.Lessons.Count;
+
+                    <a class="course-tab-item @(isSelected ? "selected" : "")"
+                       asp-action="Index"
+                       asp-route-course="@c.Id"
+                       role="tab"
+                       aria-selected="@(isSelected ? "true" : "false")">
+                        <div class="tab-top-row">
+                            <span class="pill level-pill">@c.Cefr</span>
+                            <span class="tab-progress-text">@completedInCourse/@totalInCourse bài</span>
+                        </div>
+                        <strong class="tab-title">@c.Title</strong>
+                        <div class="tab-progress-bar">
+                            <span class="tab-progress-fill"
+                                  style="width: @(totalInCourse == 0 ? 0 : completedInCourse * 100 / totalInCourse)%"></span>
+                        </div>
+                    </a>
+                }
+            </div>
+
+            @if (selected != null)
+            {
+                <article class="learning-roadmap-card" id="lesson-path-map">
+                    <header class="roadmap-header">
+                        <div class="roadmap-meta">
+                            <span class="eyebrow-tag">@selected.Track.ToUpperInvariant() · CEFR @selected.Cefr</span>
+                            <h3 class="roadmap-title">@selected.Title</h3>
+                            <p class="roadmap-desc">@selected.Description</p>
+                        </div>
+                    </header>
+
+                    <div class="lesson-path-timeline">
+                        @{
+                            var priorComplete = true;
+                        }
+                        @foreach (var lesson in selected.Lessons.OrderBy(l => l.Order))
+                        {
+                            var done = Model.Completed.Contains(lesson.Id);
+                            var locked = levelLocked || !priorComplete;
+
+                            <div class="timeline-node-item @(done ? "node-done" : locked ? "node-locked" : "node-current")"
+                                 id="lesson-node-@lesson.Id">
+                                <div class="node-indicator-wrap">
+                                    <span class="node-circle @(done ? "complete" : locked ? "locked" : "current")"
+                                          aria-label="@(done ? "Bài đã hoàn thành" : locked ? "Bài đang khóa" : "Bài sẵn sàng học")">
+                                        @(done ? "✓" : lesson.Order.ToString())
+                                    </span>
+                                </div>
+                                <div class="node-content-wrap">
+                                    <h4 class="node-title">@lesson.Title</h4>
+                                    <p class="node-status-text">
+                                        @(done ? "Đã hoàn thành" : locked ? (levelLocked ? $"Yêu cầu cấp độ {selected.Cefr}" : "Hoàn thành bước trước để mở khóa") : "Sẵn sàng để bắt đầu")
+                                    </p>
+                                    @if (!locked)
+                                    {
+                                        <div class="node-action-wrap">
+                                            <form asp-controller="Lesson" asp-action="Start" asp-route-id="@lesson.Id" method="post">
+                                                <input type="hidden" name="review" value="@(done && Model.User.Hearts < 5 ? "true" : "false")" />
+                                                <button type="submit" class="button @(done ? "secondary" : "primary") small">
+                                                    @(done && Model.User.Hearts < 5 ? "Ôn tập hồi tim" : done ? "Học lại" : "Bắt đầu bài học")
+                                                </button>
+                                            </form>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                            priorComplete = done;
+                        }
+                    </div>
+                </article>
+            }
+            else
+            {
+                <div class="empty-state card">
+                    <p>Chưa có khóa học nào được cấu hình. Quản trị viên có thể thêm nội dung mới.</p>
+                </div>
+            }
+        </section>
+    </div>
+
+    <!-- Aside Right: Stats & Helper Tools -->
+    <aside class="dashboard-aside-col">
+        <article class="card stat-summary-widget">
+            <span class="eyebrow-tag">THÀNH TÍCH CÁ NHÂN</span>
+            <h3 class="widget-title">Tiến trình học tập</h3>
+            <dl class="stat-definition-list">
+                <div class="stat-def-row">
+                    <dt>Chuỗi học tập</dt>
+                    <dd class="highlight-amber">🔥 @Model.User.Streak ngày</dd>
+                </div>
+                <div class="stat-def-row">
+                    <dt>Điểm kinh nghiệm</dt>
+                    <dd class="highlight-blue">⚡ @Model.User.Xp XP</dd>
+                </div>
+                <div class="stat-def-row">
+                    <dt>Năng lượng tim</dt>
+                    <dd class="highlight-rose">♥ @Model.User.Hearts/5 tim</dd>
+                </div>
+                <div class="stat-def-row">
+                    <dt>Ví Xu &amp; Bùa Streak</dt>
+                    <dd>🪙 @(Model.Gamification?.Coins ?? 50) Xu · 🧊 @(Model.Gamification?.StreakFreezes ?? 0)</dd>
+                </div>
+                <div class="stat-def-row">
+                    <dt>Bài hoàn thành</dt>
+                    <dd>@Model.Completed.Count bài</dd>
+                </div>
+                <div class="stat-def-row">
+                    <dt>Thẻ cần ôn tập</dt>
+                    <dd class="@(Model.DueReviewCount > 0 ? "highlight-amber" : "")">🔄 @Model.DueReviewCount thẻ</dd>
+                </div>
+            </dl>
+            <p class="widget-note">
+                Tim tự hồi phục 1 tim sau mỗi 30 phút. Khi hết tim, bạn có thể hoàn thành một lượt ôn bài đã học để nhận thêm 1 tim.
+            </p>
+        </article>
+
+        <article class="card helper-widget">
+            <div class="widget-icon" aria-hidden="true">🔄</div>
+            <h3 class="widget-title">Ôn tập cách quãng (SRS)</h3>
+            @if (Model.DueReviewCount > 0)
+            {
+                <p class="widget-desc">
+                    Bạn có <strong>@Model.DueReviewCount thẻ từ vựng</strong> đã đến hạn cần ôn lại ngay hôm nay!
+                </p>
+                <a class="button primary small full" asp-controller="Review" asp-action="Index">
+                    Bắt đầu ôn tập (@Model.DueReviewCount thẻ) →
+                </a>
+            }
+            else if (Model.SavedWordCount == 0)
+            {
+                <p class="widget-desc">Bạn chưa lưu từ nào. Hãy chọn từ trong kho từ vựng để bắt đầu ôn tập.</p>
+                <a class="button secondary small full" asp-controller="Vocabulary" asp-action="Index">Khám phá kho từ vựng →</a>
+            }
+            else
+            {
+                <p class="widget-desc">
+                    Tất cả thẻ từ vựng đã được ôn đúng hạn. Hãy lưu thêm từ mới từ kho từ vựng.
+                </p>
+                <a class="button secondary small full" asp-controller="Vocabulary" asp-action="Index">
+                    Kho từ vựng &amp; Sổ từ →
+                </a>
+            }
+        </article>
+
+        <article class="card helper-widget">
+            <div class="widget-icon" aria-hidden="true">✍️</div>
+            <h3 class="widget-title">Phòng luyện AI Coach</h3>
+            <p class="widget-desc">
+                Rèn luyện khả năng viết và phát biểu ý tưởng tiếng Anh với phản hồi chi tiết từ Coach.
+            </p>
+            <a class="button secondary small full" asp-controller="Coach" asp-action="Index">
+                Mở phòng luyện Coach
+            </a>
+        </article>
+
+        <article class="card helper-widget">
+            <div class="widget-icon" aria-hidden="true">🎯</div>
+            <h3 class="widget-title">Phòng luyện đề thi</h3>
+            <p class="widget-desc">
+                Làm các bộ đề thi trắc nghiệm theo trình độ A1, B1, B2 với đồng hồ bấm giờ và chấm điểm chi tiết.
+            </p>
+            <a class="button primary small full" asp-controller="Practice" asp-action="Index">
+                Vào phòng luyện đề →
+            </a>
+        </article>
+
+        <article class="card helper-widget">
+            <div class="widget-icon" aria-hidden="true">📜</div>
+            <h3 class="widget-title">Lịch sử &amp; Hồ sơ cá nhân</h3>
+            <p class="widget-desc">
+                Xem lại toàn bộ kết quả bài học, test CAT12, thực hành ngữ pháp và cập nhật mật khẩu.
+            </p>
+            <div style="display: flex; gap: 0.5rem; flex-direction: column;">
+                <a class="button secondary small full" asp-controller="History" asp-action="Index">
+                    Xem lịch sử học tập →
+                </a>
+                <a class="button secondary small full" asp-controller="Profile" asp-action="Index">
+                    Hồ sơ &amp; Đổi mật khẩu
+                </a>
+            </div>
+        </article>
+
+        <article class="card helper-widget">
+            <div class="widget-icon" aria-hidden="true">🏆</div>
+            <h3 class="widget-title">Bảng xếp hạng tuần</h3>
+            <p class="widget-desc">
+                Xem thứ hạng XP của bạn cùng các học viên khác trong tuần này (tính từ thứ Hai UTC).
+            </p>
+            <div style="display: flex; gap: 0.5rem; flex-direction: column;">
+                <a class="button secondary small full" asp-action="Leaderboard">
+                    Xem BXH XP tuần →
+                </a>
+                <a class="button primary small full" asp-controller="Game" asp-action="Index">
+                    🎮 Chơi Đua từ 60s &amp; BXH riêng →
+                </a>
+            </div>
+        </article>
+    </aside>
+</div>

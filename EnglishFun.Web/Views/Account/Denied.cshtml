@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = "Không có quyền truy cập";
+}
+
+<section class="card narrow-card empty-state">
+    <div class="empty-icon" aria-hidden="true">🔒</div>
+    <span class="eyebrow-tag">MÃ LỖI 403 · TỪ CHỐI TRUY CẬP</span>
+    <h1 class="portal-page-title">Khu vực dành riêng cho Quản trị viên</h1>
+    <p class="empty-desc">
+        Tài khoản học viên không có quyền quản lý nội dung hoặc truy cập các chức năng quản trị hệ thống.
+    </p>
+    <div class="card-action-center">
+        <a class="button primary small" asp-controller="Dashboard" asp-action="Index">
+            <span>Quay lại lộ trình học</span>
+            <span aria-hidden="true">→</span>
+        </a>
+    </div>
+</section>
