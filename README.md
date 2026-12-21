@@ -1,4 +1,4 @@
-# EnglishFun — bản bàn giao MVC
+# EnglishFun
 
 EnglishFun là ứng dụng tự học tiếng Anh bằng ASP.NET Core MVC (.NET 10), Razor Views và Entity Framework Core. Solution `EnglishFun.sln` mở trực tiếp bằng Visual Studio. Bản demo chạy độc lập với SQLite; SQL Server, SMTP và dịch vụ AI là cấu hình tùy chọn. Đây là **bản chạy và nghiệm thu cục bộ**, chưa triển khai công khai.
 
