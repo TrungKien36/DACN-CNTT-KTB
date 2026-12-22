@@ -5302,3 +5302,104 @@ body.drawer-open {
     font-size: 13.5px;
     margin: 16px 0 4px;
 }
+
+/* Roleplay Daily Quota & Correction History */
+.roleplay-quota-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--canvas);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    margin-left: auto;
+}
+
+.roleplay-feedback-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.roleplay-feedback-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 520px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.roleplay-feedback-item {
+    background: var(--canvas);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.roleplay-feedback-item.latest {
+    background: #ffffff;
+    border-color: #93c5fd;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.08);
+}
+
+.roleplay-feedback-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.roleplay-turn-badge {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--blue-700);
+    background: var(--blue-50);
+    border: 1px solid var(--blue-100);
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.roleplay-turn-status {
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.roleplay-turn-status.warn { color: var(--amber-700); }
+.roleplay-turn-status.ok { color: var(--green-700); }
+
+.roleplay-feedback-original {
+    font-size: 12.5px;
+    color: var(--muted);
+    font-style: italic;
+}
+
+.roleplay-feedback-correction {
+    background: #dcfce7;
+    color: #166534;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.45;
+}
+
+.roleplay-feedback-suggestion {
+    font-size: 13px;
+    color: var(--ink-secondary);
+    line-height: 1.45;
+}
+
+/* Highlighted Quick-Add Personal Flashcard Card */
+.personal-vocab-highlight {
+    border: 2px solid var(--blue-500);
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.12);
+}

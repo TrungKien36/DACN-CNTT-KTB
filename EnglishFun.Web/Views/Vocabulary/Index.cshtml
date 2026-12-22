@@ -13,14 +13,22 @@
 
 @if (User.Identity?.IsAuthenticated == true)
 {
-    <details class="card" style="margin-bottom: 1.25rem; padding: 1rem 1.25rem;">
+    var prefillWord = ViewBag.AddWord as string;
+    var hasPrefill = !string.IsNullOrWhiteSpace(prefillWord);
+    <details id="personal-flashcard-box" class="card @(hasPrefill ? "personal-vocab-highlight" : "")" open="@(hasPrefill ? "open" : null)" style="margin-bottom: 1.25rem; padding: 1rem 1.25rem;">
         <summary style="cursor: pointer; font-weight: 700; color: #1d4ed8;">
             ➕ Tự thêm Flashcard từ vựng cá nhân (Tự động lưu vào lịch ôn tập SRS)
         </summary>
+        @if (hasPrefill)
+        {
+            <div style="margin-top: 0.75rem; padding: 0.65rem 0.9rem; border-radius: 8px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; font-size: 0.9rem;">
+                Đang thêm nhanh từ <strong>"@prefillWord"</strong> — hãy nhập nghĩa tiếng Việt và bấm Lưu để đưa thẳng vào lịch ôn SRS.
+            </div>
+        }
         <form asp-action="CreatePersonal" method="post" style="margin-top: 1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem;">
             <div>
                 <label class="filter-label">Từ tiếng Anh *</label>
-                <input type="text" name="Word" required maxlength="100" class="filter-search-input" placeholder="Ví dụ: resilient" />
+                <input type="text" name="Word" value="@prefillWord" required maxlength="100" class="filter-search-input" placeholder="Ví dụ: resilient" />
             </div>
             <div>
                 <label class="filter-label">Từ loại</label>
@@ -48,7 +56,7 @@
             </div>
             <div style="grid-column: 1 / -1;">
                 <label class="filter-label">Nghĩa tiếng Việt *</label>
-                <input type="text" name="VietnameseDefinition" required maxlength="500" class="filter-search-input" placeholder="Nhập giải nghĩa tiếng Việt..." />
+                <input type="text" name="VietnameseDefinition" autofocus="@(hasPrefill ? "autofocus" : null)" required maxlength="500" class="filter-search-input" placeholder="Nhập giải nghĩa tiếng Việt..." />
             </div>
             <div style="grid-column: 1 / -1;">
                 <label class="filter-label">Câu ví dụ tiếng Anh</label>

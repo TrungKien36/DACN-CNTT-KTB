@@ -932,6 +932,55 @@ public class PasswordRecoveryHttpTests : IDisposable
         Assert.Contains("/Account/Login", profileAfter.Headers.Location!.ToString());
     }
 
+    [Fact]
+    public async Task AuthMailService_DispatchesViaHttpsWebhookInProduction()
+    {
+        string? capturedBody = null;
+        Uri? capturedUri = null;
+        var handler = new WebhookTestHandler(async (req, ct) =>
+        {
+            capturedUri = req.RequestUri;
+            capturedBody = await req.Content!.ReadAsStringAsync(ct);
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("{\"ok\":true}", Encoding.UTF8, "application/json")
+            };
+        });
+
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Email:WebhookUrl"] = "https://script.google.com/macros/s/test-deploy/exec",
+            ["Email:WebhookSecret"] = "test-webhook-secret",
+            ["Database:DataDirectory"] = _envScope.DataDirectory
+        }).Build();
+
+        var prodEnv = new FakeHostEnvironment { EnvironmentName = Environments.Production };
+        var factory = new SingleClientFactory(new HttpClient(handler));
+        var mailService = new AuthMailService(config, prodEnv, NullLogger<AuthMailService>.Instance, factory);
+
+        var resetUrl = "https://englishfun-ktb.onrender.com/Account/ResetPassword?token=abc123";
+        var result = await mailService.SendPasswordResetEmailAsync("user@example.com", resetUrl);
+
+        Assert.True(result.Success);
+        Assert.False(result.IsSimulated);
+        Assert.Equal("https://script.google.com/macros/s/test-deploy/exec", capturedUri?.ToString());
+        Assert.NotNull(capturedBody);
+        Assert.Contains("test-webhook-secret", capturedBody);
+        Assert.Contains("user@example.com", capturedBody);
+        Assert.Contains("ResetPassword", capturedBody);
+    }
+
+    private sealed class WebhookTestHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> fn) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            fn(request, cancellationToken);
+    }
+
+    private sealed class SingleClientFactory(HttpClient client) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => client;
+    }
+
     public void Dispose()
     {
         if (_disposed) return;
