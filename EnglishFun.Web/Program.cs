@@ -7,6 +7,7 @@ using EnglishFun.Web.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -26,14 +27,45 @@ var dataDirectory = builder.Configuration["Database:DataDirectory"]
     ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data");
 Directory.CreateDirectory(dataDirectory);
 
+var dbProvider = builder.Configuration["Database:Provider"];
+var isPostgres = string.Equals(dbProvider, "Postgres", StringComparison.OrdinalIgnoreCase)
+    || string.Equals(dbProvider, "PostgreSql", StringComparison.OrdinalIgnoreCase);
+string? normalizedPostgresConn = null;
+if (isPostgres)
+{
+    var configuredConn = builder.Configuration.GetConnectionString("EnglishFun");
+    var rawConn = !string.IsNullOrWhiteSpace(configuredConn)
+        ? configuredConn
+        : builder.Configuration["DATABASE_URL"];
+    if (string.IsNullOrWhiteSpace(rawConn))
+    {
+        throw new InvalidOperationException("Chưa cấu hình chuỗi kết nối PostgreSQL (ConnectionStrings:EnglishFun hoặc DATABASE_URL).");
+    }
+    normalizedPostgresConn = PostgresConnectionHelper.NormalizeConnectionString(rawConn);
+}
+
 // ============================================================================
 // 2. ĐĂNG KÝ DỊCH VỤ BẢO MẬT (CSRF, Data Protection) & NGHIỆP VỤ (DI Container)
 // ============================================================================
 builder.Services.AddSingleton(HtmlEncoder.Create(UnicodeRanges.All));
-builder.Services.AddAntiforgery(options => options.HeaderName = "RequestVerificationToken");
-builder.Services.AddDataProtection()
-    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(dataDirectory, "keys")))
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "RequestVerificationToken";
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+});
+
+var dataProtection = builder.Services.AddDataProtection()
     .SetApplicationName("EnglishFun.Mvc");
+if (isPostgres)
+{
+    builder.Services.Configure<KeyManagementOptions>(options =>
+        options.XmlRepository = new PostgresDataProtectionXmlRepository(normalizedPostgresConn!));
+}
+else
+{
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(dataDirectory, "keys")));
+}
 
 builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
@@ -144,25 +176,15 @@ builder.Services.AddRateLimiter(options =>
 // ============================================================================
 // 5. KẾT NỐI CƠ SỞ DỮ LIỆU (SQLite cục bộ, SQL Server hoặc PostgreSQL)
 // ============================================================================
-var dbProvider = builder.Configuration["Database:Provider"];
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
     if (string.Equals(dbProvider, "SqlServer", StringComparison.OrdinalIgnoreCase))
     {
         options.UseSqlServer(builder.Configuration.GetConnectionString("EnglishFun"));
     }
-    else if (string.Equals(dbProvider, "Postgres", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(dbProvider, "PostgreSql", StringComparison.OrdinalIgnoreCase))
+    else if (isPostgres)
     {
-        var configuredConn = builder.Configuration.GetConnectionString("EnglishFun");
-        var rawConn = !string.IsNullOrWhiteSpace(configuredConn)
-            ? configuredConn
-            : builder.Configuration["DATABASE_URL"];
-        if (string.IsNullOrWhiteSpace(rawConn))
-        {
-            throw new InvalidOperationException("Chưa cấu hình chuỗi kết nối PostgreSQL (ConnectionStrings:EnglishFun hoặc DATABASE_URL).");
-        }
-        options.UseNpgsql(PostgresConnectionHelper.NormalizeConnectionString(rawConn));
+        options.UseNpgsql(normalizedPostgresConn!);
     }
     else
     {
@@ -176,7 +198,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 var app = builder.Build();
 var forwardedOptions = new ForwardedHeadersOptions
 {
-    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
+    ForwardLimit = null
 };
 forwardedOptions.KnownIPNetworks.Clear();
 forwardedOptions.KnownProxies.Clear();
