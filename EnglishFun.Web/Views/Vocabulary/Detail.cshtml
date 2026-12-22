@@ -2,10 +2,19 @@
 @{
     ViewData["Title"] = $"{Model.Word.Word} · Chi tiết từ vựng";
     var word = Model.Word;
+    var backUrl = ViewBag.ReturnUrl as string;
+    var currentDetailUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
 }
 
 <div class="portal-breadcrumb-bar">
-    <a asp-action="Index">← Quay lại danh sách từ vựng</a>
+    @if (!string.IsNullOrWhiteSpace(backUrl))
+    {
+        <a href="@backUrl" class="portal-back-btn">← Quay lại danh sách từ vựng</a>
+    }
+    else
+    {
+        <a asp-action="Index" class="portal-back-btn">← Quay lại danh sách từ vựng</a>
+    }
 </div>
 
 <article class="card vocab-detail-hero-card">
@@ -35,7 +44,7 @@
                 {
                     <form asp-action="Remove" method="post">
                         <input type="hidden" name="wordId" value="@word.Id" />
-                        <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                        <input type="hidden" name="returnUrl" value="@currentDetailUrl" />
                         <button type="submit" class="button danger small">
                             ✕ Bỏ khỏi sổ từ cá nhân
                         </button>
@@ -45,7 +54,7 @@
                 {
                     <form asp-action="Save" method="post">
                         <input type="hidden" name="wordId" value="@word.Id" />
-                        <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                        <input type="hidden" name="returnUrl" value="@currentDetailUrl" />
                         <button type="submit" class="button primary small">
                             + Thêm vào sổ từ cá nhân
                         </button>
