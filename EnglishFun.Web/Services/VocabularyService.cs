@@ -182,9 +182,34 @@ public class VocabularyService(AppDbContext db)
             return new { found = false, word = "", vietnameseDefinition = "Hãy chọn một từ tiếng Anh hợp lệ." };
         }
 
-        var match = await db.VocabularyWords
+        var exactMatches = await db.VocabularyWords
             .AsNoTracking()
-            .FirstOrDefaultAsync(w => !w.IsArchived && w.Word.ToLower() == term)
+            .Where(w => !w.IsArchived && w.Word.ToLower() == term)
+            .OrderBy(w => w.PartOfSpeech)
+            .Take(4)
+            .ToListAsync();
+
+        if (exactMatches.Count > 1)
+        {
+            var primary = exactMatches[0];
+            var matchIds = exactMatches.Select(m => m.Id).ToList();
+            var isSaved = currentUserId.HasValue && currentUserId.Value != Guid.Empty &&
+                          await db.UserVocabularies.AnyAsync(uv => uv.UserId == currentUserId.Value && matchIds.Contains(uv.WordId));
+            return new
+            {
+                found = true,
+                wordId = primary.Id,
+                word = primary.Word,
+                ipa = primary.Ipa ?? $"/{primary.Word}/",
+                partOfSpeech = string.Join(" / ", exactMatches.Select(m => m.PartOfSpeech).Distinct(StringComparer.OrdinalIgnoreCase)),
+                cefr = primary.Cefr,
+                vietnameseDefinition = string.Join(" | ", exactMatches.Select(m => $"({m.PartOfSpeech}) {m.VietnameseDefinition}")),
+                englishExample = primary.EnglishExample,
+                isSaved
+            };
+        }
+
+        var match = exactMatches.FirstOrDefault()
             ?? await db.VocabularyWords
                 .AsNoTracking()
                 .FirstOrDefaultAsync(w => !w.IsArchived && w.Word.ToLower().StartsWith(term));
@@ -236,8 +261,11 @@ public class VocabularyService(AppDbContext db)
         var cefr = (input.Cefr ?? "B1").Trim().ToUpperInvariant();
         if (!validCefrs.Contains(cefr)) cefr = "B1";
 
+        var partOfSpeech = string.IsNullOrWhiteSpace(input.PartOfSpeech) ? "noun" : input.PartOfSpeech.Trim().ToLowerInvariant();
         var existing = await db.VocabularyWords
-            .FirstOrDefaultAsync(w => !w.IsArchived && w.Word.ToLower() == normalizedWord.ToLower());
+            .FirstOrDefaultAsync(w => !w.IsArchived
+                && w.Word.ToLower() == normalizedWord.ToLower()
+                && w.PartOfSpeech.ToLower() == partOfSpeech);
 
         VocabularyWord entity;
         if (existing != null)
@@ -250,7 +278,7 @@ public class VocabularyService(AppDbContext db)
             {
                 Word = normalizedWord,
                 Topic = string.IsNullOrWhiteSpace(input.Topic) ? "Sổ từ cá nhân" : input.Topic.Trim(),
-                PartOfSpeech = string.IsNullOrWhiteSpace(input.PartOfSpeech) ? "noun" : input.PartOfSpeech.Trim(),
+                PartOfSpeech = partOfSpeech,
                 Ipa = string.IsNullOrWhiteSpace(input.Ipa) ? $"/{normalizedWord.ToLowerInvariant()}/" : input.Ipa.Trim(),
                 Cefr = cefr,
                 VietnameseDefinition = input.VietnameseDefinition.Trim(),

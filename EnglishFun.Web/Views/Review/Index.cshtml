@@ -2,6 +2,17 @@
 @{
     ViewData["Title"] = "Ôn tập cách quãng (Spaced Repetition)";
     var card = Model.CurrentCard;
+    var savedWords = Model.SavedWords ?? Array.Empty<SavedWordReviewItemViewModel>();
+    var nowUtc = Model.ServerNowUtc ?? DateTime.UtcNow;
+
+    string FormatCountdown(DateTime dueAtUtc)
+    {
+        var diff = dueAtUtc - nowUtc;
+        if (diff.TotalMinutes <= 1) return "Sắp đến hạn";
+        if (diff.TotalMinutes < 60) return $"Sau {Math.Ceiling(diff.TotalMinutes)} phút";
+        if (diff.TotalHours < 24) return $"Sau {Math.Ceiling(diff.TotalHours)} giờ";
+        return $"Sau {Math.Ceiling(diff.TotalDays)} ngày";
+    }
 }
 
 <div class="portal-page-header">
@@ -18,10 +29,20 @@
         <span class="pill-symbol">🔄</span>
         <span>Thẻ đến hạn: <strong>@Model.DueCount thẻ</strong></span>
     </div>
-    <div class="review-count-pill blue">
-        <span class="pill-symbol">📚</span>
-        <span>Tổng sổ từ đã lưu: <strong>@Model.TotalSavedCount từ</strong></span>
-    </div>
+    @if (savedWords.Count > 0)
+    {
+        <a href="#saved-notebook" class="review-count-pill blue" style="text-decoration: none;" title="Xem lại toàn bộ từ đã lưu">
+            <span class="pill-symbol">📚</span>
+            <span>Tổng sổ từ đã lưu: <strong>@Model.TotalSavedCount từ ↓</strong></span>
+        </a>
+    }
+    else
+    {
+        <div class="review-count-pill blue">
+            <span class="pill-symbol">📚</span>
+            <span>Tổng sổ từ đã lưu: <strong>@Model.TotalSavedCount từ</strong></span>
+        </div>
+    }
 </div>
 
 @if (card != null)
@@ -74,7 +95,10 @@
 
                     <div class="card-back-example-box">
                         <p class="back-en-sentence">"@card.EnglishExample"</p>
-                        <p class="back-vi-sentence">→ @card.VietnameseTranslation</p>
+                        @if (!string.IsNullOrWhiteSpace(card.VietnameseTranslation))
+                        {
+                            <p class="back-vi-sentence">→ @card.VietnameseTranslation</p>
+                        }
                     </div>
 
                     <div class="card-stats-preview">
@@ -145,7 +169,7 @@ else
         <div class="empty-state-icon" aria-hidden="true">🎉</div>
         <h2>Tuyệt vời! Bạn đã hoàn thành tất cả thẻ đến hạn</h2>
         <p class="empty-state-desc">
-            Không còn thẻ nào cần ôn tập tại thời điểm này. Những từ đã lưu sẽ xuất hiện lại theo lịch ôn của từng thẻ khi đến hạn.
+            Không còn thẻ nào cần ôn tập tại thời điểm này. Bạn có thể xem lại toàn bộ từ đã lưu ở <strong>Sổ từ bên dưới</strong> hoặc bấm <strong>Ôn lại ngay</strong> nếu muốn luyện trước lịch.
         </p>
         <div class="empty-state-actions">
             <a class="button primary small" asp-controller="Vocabulary" asp-action="Index">
@@ -156,6 +180,105 @@ else
             </a>
         </div>
     </div>
+}
+
+@if (savedWords.Count > 0)
+{
+    <section class="card saved-notebook-section" id="saved-notebook" aria-label="Sổ từ đã lưu của bạn">
+        <div class="saved-notebook-header">
+            <div>
+                <h2 class="sub-title" style="margin: 0 0 4px;">📚 Sổ từ đã lưu của bạn (@savedWords.Count từ)</h2>
+                <p class="saved-notebook-desc">
+                    Xem lại toàn bộ từ vựng đã lưu bất cứ lúc nào, nghe phát âm hoặc bấm <strong>Ôn lại ngay</strong> nếu muốn luyện trước hạn SRS.
+                </p>
+            </div>
+        </div>
+
+        <div class="saved-notebook-toolbar">
+            <input type="search"
+                   id="saved-search-input"
+                   class="filter-search-input saved-search-box"
+                   placeholder="Lọc nhanh trong sổ từ (từ, nghĩa, chủ đề)..."
+                   aria-label="Lọc nhanh trong sổ từ đã lưu" />
+            <div class="saved-filter-pills" role="group" aria-label="Lọc trạng thái thẻ">
+                <button type="button" class="saved-filter-btn active" data-saved-filter="all">Tất cả (@savedWords.Count)</button>
+                <button type="button" class="saved-filter-btn" data-saved-filter="due">Đến hạn (@savedWords.Count(w => w.IsDue))</button>
+                <button type="button" class="saved-filter-btn" data-saved-filter="scheduled">Chờ lịch ôn (@savedWords.Count(w => !w.IsDue))</button>
+            </div>
+        </div>
+
+        <div class="saved-words-grid" id="saved-words-grid">
+            @foreach (var item in savedWords)
+            {
+                var statusAttr = item.IsDue ? "due" : "scheduled";
+                var searchText = $"{item.Word} {item.VietnameseDefinition} {item.Topic} {item.PartOfSpeech} {item.Cefr}".ToLowerInvariant();
+                <article class="saved-word-card" data-status="@statusAttr" data-search="@searchText">
+                    <div class="saved-word-top">
+                        <div>
+                            <div class="saved-word-title-row">
+                                <strong class="saved-word-term">@item.Word</strong>
+                                <span class="pill level-pill">@item.Cefr</span>
+                                <span class="pill type-pill">@item.PartOfSpeech</span>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(item.Ipa))
+                            {
+                                <div class="vocab-ipa-row" style="margin-top: 2px;">
+                                    <span class="vocab-ipa-text">@item.Ipa</span>
+                                    <button type="button" class="mini-listen-btn" data-speak="@item.Word" title="Nghe phát âm: @item.Word" aria-label="Nghe phát âm: @item.Word">🔊</button>
+                                </div>
+                            }
+                        </div>
+                        <span class="saved-srs-badge @statusAttr">
+                            @(item.IsDue ? "🔄 Đến hạn ôn" : $"⏳ {FormatCountdown(item.DueAtUtc)}")
+                        </span>
+                    </div>
+
+                    <p class="saved-word-meaning">@item.VietnameseDefinition</p>
+
+                    <div class="saved-word-example">
+                        <div>"@item.EnglishExample"</div>
+                        @if (!string.IsNullOrWhiteSpace(item.VietnameseTranslation))
+                        {
+                            <div class="saved-word-example-vi">→ @item.VietnameseTranslation</div>
+                        }
+                    </div>
+
+                    <div class="saved-word-meta">
+                        <span>🏷️ @item.Topic</span>
+                        <span>Đã ôn: <strong>@item.ReviewCount lần</strong></span>
+                    </div>
+
+                    <div class="saved-word-actions">
+                        <a class="action-link-detail"
+                           asp-controller="Vocabulary"
+                           asp-action="Detail"
+                           asp-route-id="@item.WordId"
+                           asp-route-returnUrl="/Review#saved-notebook">Chi tiết →</a>
+
+                        <div class="saved-word-btns">
+                            @if (!item.IsDue)
+                            {
+                                <form asp-action="ReviewNow" method="post" class="inline-vocab-form">
+                                    <input type="hidden" name="wordId" value="@item.WordId" />
+                                    <button type="submit" class="button secondary small" title="Đưa từ này vào hàng đợi ôn tập ngay bây giờ">
+                                        🔄 Ôn lại ngay
+                                    </button>
+                                </form>
+                            }
+                            <form asp-controller="Vocabulary" asp-action="Remove" method="post" class="inline-vocab-form">
+                                <input type="hidden" name="wordId" value="@item.WordId" />
+                                <input type="hidden" name="returnUrl" value="/Review#saved-notebook" />
+                                <button type="submit" class="button text-button danger small" title="Bỏ từ khỏi sổ từ">
+                                    ✕ Bỏ lưu
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+        <p id="saved-empty-filter" class="saved-empty-filter" hidden>Không có từ nào khớp với bộ lọc hiện tại.</p>
+    </section>
 }
 
 @section Scripts {
@@ -169,11 +292,45 @@ else
                 flipBtn.addEventListener('click', function () {
                     cardFront.style.display = 'none';
                     cardBack.style.display = 'flex';
-                    // Focus first rating button for accessibility
                     var firstRating = cardBack.querySelector('button[type="submit"]');
                     if (firstRating) firstRating.focus();
                 });
             }
+        })();
+
+        (function initSavedNotebookFilter() {
+            var searchInput = document.getElementById('saved-search-input');
+            var filterBtns = Array.prototype.slice.call(document.querySelectorAll('[data-saved-filter]'));
+            var cards = Array.prototype.slice.call(document.querySelectorAll('.saved-word-card'));
+            var emptyMsg = document.getElementById('saved-empty-filter');
+            if (!cards.length) return;
+
+            var activeStatus = 'all';
+
+            function applyFilter() {
+                var q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+                var visible = 0;
+                cards.forEach(function (card) {
+                    var statusOk = activeStatus === 'all' || card.getAttribute('data-status') === activeStatus;
+                    var textOk = !q || (card.getAttribute('data-search') || '').indexOf(q) !== -1;
+                    var show = statusOk && textOk;
+                    card.style.display = show ? '' : 'none';
+                    if (show) visible++;
+                });
+                if (emptyMsg) emptyMsg.hidden = visible > 0;
+            }
+
+            if (searchInput) {
+                searchInput.addEventListener('input', applyFilter);
+            }
+
+            filterBtns.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    activeStatus = btn.getAttribute('data-saved-filter') || 'all';
+                    filterBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+                    applyFilter();
+                });
+            });
         })();
     </script>
 }

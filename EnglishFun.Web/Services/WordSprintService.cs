@@ -414,7 +414,9 @@ public class WordSprintService
         var target = candidates[RandomNumberGenerator.GetInt32(candidates.Count)];
 
         var distractors = pool
-            .Where(w => w.Id != target.Id && !string.Equals(w.VietnameseDefinition, target.VietnameseDefinition, StringComparison.OrdinalIgnoreCase))
+            .Where(w => w.Id != target.Id
+                && !string.Equals(w.Word, target.Word, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(w.VietnameseDefinition, target.VietnameseDefinition, StringComparison.OrdinalIgnoreCase))
             .OrderBy(_ => RandomNumberGenerator.GetInt32(int.MaxValue))
             .Select(w => w.VietnameseDefinition)
             .Distinct(StringComparer.OrdinalIgnoreCase)

@@ -120,7 +120,9 @@
         <span>Hiển thị <strong>@Model.Words.Count</strong> trên tổng số <strong>@Model.TotalWords từ vựng</strong> (Trang @Model.Page/@Model.TotalPages)</span>
         @if (User.Identity?.IsAuthenticated == true)
         {
-            <span class="saved-count-chip">Đã lưu vào sổ từ: <strong>@Model.SavedWordIds.Count từ</strong></span>
+            <a class="saved-count-chip" asp-controller="Review" asp-action="Index" asp-fragment="saved-notebook" title="Xem lại toàn bộ từ đã lưu của bạn" style="text-decoration: none;">
+                Đã lưu vào sổ từ: <strong>@Model.SavedWordIds.Count từ →</strong>
+            </a>
         }
     </div>
 
