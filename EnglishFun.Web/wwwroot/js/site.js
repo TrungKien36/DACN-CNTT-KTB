@@ -1,6 +1,45 @@
 'use strict';
 
 // ---------------------------------------------------------
+// 0. Password Visibility Toggle (Show / Hide Eye Button)
+// ---------------------------------------------------------
+(function initPasswordToggles() {
+    const EYE_OPEN_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const EYE_CLOSED_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
+    document.querySelectorAll('input[type="password"]').forEach((input) => {
+        if (!input.parentNode || input.parentElement?.classList.contains('password-field-wrap')) {
+            return;
+        }
+
+        const wrap = document.createElement('div');
+        wrap.className = 'password-field-wrap';
+        input.parentNode.insertBefore(wrap, input);
+        wrap.appendChild(input);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'password-toggle-btn';
+        btn.setAttribute('aria-label', 'Hiện mật khẩu');
+        btn.setAttribute('aria-pressed', 'false');
+        btn.title = 'Hiện mật khẩu';
+        btn.innerHTML = EYE_OPEN_SVG;
+
+        btn.addEventListener('click', () => {
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+            const label = isHidden ? 'Ẩn mật khẩu' : 'Hiện mật khẩu';
+            btn.setAttribute('aria-label', label);
+            btn.title = label;
+            btn.innerHTML = isHidden ? EYE_CLOSED_SVG : EYE_OPEN_SVG;
+        });
+
+        wrap.appendChild(btn);
+    });
+})();
+
+// ---------------------------------------------------------
 // 1. Mobile Menu Drawer Navigation (A11y, Escape key, Focus)
 // ---------------------------------------------------------
 (function initMobileNavigation() {
