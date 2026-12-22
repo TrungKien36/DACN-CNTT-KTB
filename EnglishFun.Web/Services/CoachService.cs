@@ -71,6 +71,105 @@ public class CoachService
         return new Uri(new Uri(baseUrl.TrimEnd('/') + "/"), endpoint);
     }
 
+    private static readonly string[] RetiredGroqModels =
+    [
+        "llama-3.3-70b-versatile",
+        "llama-3.1-70b-versatile",
+        "llama3-70b-8192",
+        "mixtral-8x7b-32768"
+    ];
+
+    private const string DefaultGroqModel = "openai/gpt-oss-120b";
+    private const string FallbackGroqModel = "openai/gpt-oss-20b";
+
+    private (string? CloudUrl, string? CloudKey) ResolveCloudConfig()
+    {
+        var cloudUrl = _config["Ai:CloudApiUrl"]?.Trim();
+        var cloudKey = _config["Ai:CloudApiKey"]?.Trim();
+        if (string.IsNullOrWhiteSpace(cloudUrl)
+            && !string.IsNullOrWhiteSpace(cloudKey)
+            && cloudKey.StartsWith("gsk_", StringComparison.Ordinal))
+        {
+            cloudUrl = "https://api.groq.com/openai/v1";
+        }
+
+        return (cloudUrl, cloudKey);
+    }
+
+    private IReadOnlyList<string> GetCloudChatModelCandidates(string cloudBaseUrl)
+    {
+        var isGroq = cloudBaseUrl.Contains("api.groq.com", StringComparison.OrdinalIgnoreCase);
+        var configured = _config["Ai:CloudModel"]?.Trim();
+        var candidates = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(configured)
+            && !(isGroq && RetiredGroqModels.Contains(configured, StringComparer.OrdinalIgnoreCase)))
+        {
+            candidates.Add(configured);
+        }
+
+        if (isGroq || string.IsNullOrWhiteSpace(configured))
+        {
+            if (!candidates.Contains(DefaultGroqModel, StringComparer.OrdinalIgnoreCase))
+            {
+                candidates.Add(DefaultGroqModel);
+            }
+
+            if (!candidates.Contains(FallbackGroqModel, StringComparer.OrdinalIgnoreCase))
+            {
+                candidates.Add(FallbackGroqModel);
+            }
+        }
+
+        return candidates;
+    }
+
+    private static Dictionary<string, object> BuildCloudChatPayload(
+        string modelName,
+        object messages,
+        double temperature,
+        int maxCompletionTokens)
+    {
+        var payload = new Dictionary<string, object>
+        {
+            ["model"] = modelName,
+            ["temperature"] = temperature,
+            ["max_completion_tokens"] = maxCompletionTokens,
+            ["response_format"] = new { type = "json_object" },
+            ["messages"] = messages
+        };
+
+        if (modelName.StartsWith("openai/gpt-oss", StringComparison.OrdinalIgnoreCase))
+        {
+            payload["reasoning_effort"] = "low";
+        }
+
+        return payload;
+    }
+
+    private static int CountHistoryUserTurns(string? historyJson)
+    {
+        if (string.IsNullOrWhiteSpace(historyJson) || historyJson.Length > 8000) return 0;
+        try
+        {
+            using var doc = JsonDocument.Parse(historyJson);
+            if (doc.RootElement.ValueKind != JsonValueKind.Array) return 0;
+            var count = 0;
+            foreach (var item in doc.RootElement.EnumerateArray())
+            {
+                if (item.TryGetProperty("role", out var r) && r.GetString() == "user")
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
     private Uri ValidateCloudApiUri(string cloudBaseUrl, string relativePath)
     {
         if (!Uri.TryCreate(cloudBaseUrl, UriKind.Absolute, out var baseUri))
@@ -149,8 +248,7 @@ public class CoachService
         }
 
         // 2. Gọi Cloud AI chuẩn OpenAI-compatible (VD: Groq API) khi triển khai web thực tế
-        var cloudUrl = _config["Ai:CloudApiUrl"];
-        var cloudKey = _config["Ai:CloudApiKey"];
+        var (cloudUrl, cloudKey) = ResolveCloudConfig();
         if (!IsDemoMode() && !string.IsNullOrWhiteSpace(cloudUrl) && !string.IsNullOrWhiteSpace(cloudKey))
         {
             var cloudRoleplay = await TryRoleplayWithCloudApiAsync(normScenario, trimmed, historyJson, cloudUrl, cloudKey, token);
@@ -187,24 +285,69 @@ public class CoachService
             }
         }
 
+        var turnIndex = CountHistoryUserTurns(historyJson);
         var (reply, followUp) = normScenario switch
         {
-            "ielts_examiner" => (
-                "That is a thoughtful perspective, especially considering how rapidly technology is changing daily life.",
-                "Do you think this trend will have a positive or negative effect on younger generations in the future?"
-            ),
-            "hotel_travel" => (
-                "Certainly! I have checked our reservation system and can arrange that for your stay right away.",
-                "Would you also like complimentary breakfast included and a late check-out on Sunday?"
-            ),
-            "daily_standup" => (
-                "Thanks for the clear update on your module — the progress looks right on track for our sprint goal.",
-                "Do you need any API contract review or test environment support from the rest of the team today?"
-            ),
-            _ => (
-                "Thank you for sharing your experience! Our team values developers who focus on clean, maintainable architecture.",
-                "Could you tell me about a difficult technical bug or deadline you faced and how you resolved it?"
-            )
+            "ielts_examiner" => (turnIndex % 3) switch
+            {
+                1 => (
+                    "That's an interesting point. Comparing past and present learning habits helps strengthen your argument.",
+                    "How do you think teachers' roles might change with more digital tools in classrooms?"
+                ),
+                2 => (
+                    "I appreciate your balanced explanation and clear examples.",
+                    "Finally, could excessive screen time negatively affect students' concentration? Why or why not?"
+                ),
+                _ => (
+                    "That is a thoughtful perspective, especially considering how rapidly technology is changing daily life.",
+                    "Do you think this trend will have a positive or negative effect on younger generations in the future?"
+                )
+            },
+            "hotel_travel" => (turnIndex % 3) switch
+            {
+                1 => (
+                    "Noted! I have updated your guest profile and notified our housekeeping team.",
+                    "Would you like us to arrange an airport shuttle or recommend nearby restaurants?"
+                ),
+                2 => (
+                    "Everything is confirmed on our end. Your room key will be ready at the front desk.",
+                    "Is there anything else I can assist you with to make your stay more comfortable?"
+                ),
+                _ => (
+                    "Certainly! I have checked our reservation system and can arrange that for your stay right away.",
+                    "Would you also like complimentary breakfast included and a late check-out on Sunday?"
+                )
+            },
+            "daily_standup" => (turnIndex % 3) switch
+            {
+                1 => (
+                    "Sounds good! Let's make sure those changes are covered by integration tests before merging.",
+                    "Are there any blockers or dependencies waiting on other teammates right now?"
+                ),
+                2 => (
+                    "Great progress. Please link the pull request in our sprint board once it's ready.",
+                    "What is your top priority to finish before tomorrow's standup?"
+                ),
+                _ => (
+                    "Thanks for the clear update on your module — the progress looks right on track for our sprint goal.",
+                    "Do you need any API contract review or test environment support from the rest of the team today?"
+                )
+            },
+            _ => (turnIndex % 3) switch
+            {
+                1 => (
+                    "That sounds like a solid problem-solving approach. Taking ownership of tricky production issues really stands out.",
+                    "How did you verify that your fix worked reliably and wouldn't cause regressions?"
+                ),
+                2 => (
+                    "I like how clearly you communicate technical trade-offs. Collaboration matters a lot on our team.",
+                    "Where do you see yourself growing technically over the next two years?"
+                ),
+                _ => (
+                    "Thank you for sharing your experience! Our team values developers who focus on clean, maintainable architecture.",
+                    "Could you tell me about a difficult technical bug or deadline you faced and how you resolved it?"
+                )
+            }
         };
 
         return new RoleplayTurnResult(
@@ -314,85 +457,94 @@ public class CoachService
         CancellationToken token)
     {
         var endpoint = ValidateCloudApiUri(cloudBaseUrl, "chat/completions");
-        try
+        var trimmedKey = apiKey.Trim();
+        var roleContext = scenario switch
         {
-            var modelName = _config["Ai:CloudModel"] ?? "llama-3.3-70b-versatile";
+            "ielts_examiner" => "You are a friendly IELTS Speaking Examiner conducting Part 2 & 3.",
+            "hotel_travel" => "You are a polite receptionist at an international hotel helping a guest.",
+            "daily_standup" => "You are an Agile Tech Lead running a daily standup meeting with a developer.",
+            _ => "You are a friendly HR/Technical Interviewer interviewing a candidate for a software/business role."
+        };
 
-            var roleContext = scenario switch
+        var sysPrompt =
+            roleContext + " Stay naturally in character, react directly to what the user ACTUALLY said (even if humorous, casual, or unexpected), and keep the conversation moving in English. " +
+            "Return ONLY valid JSON with keys: " +
+            "{\"reply\":\"1-2 natural English sentences responding directly to the user's message\"," +
+            "\"followUpQuestion\":\"1 short English follow-up question to continue the roleplay\"," +
+            "\"correction\":\"corrected/more natural version of the user's English sentence, or null if already natural and grammatically correct\"," +
+            "\"suggestion\":\"1 ngắn gọn bằng tiếng Việt nhận xét lỗi ngữ pháp/từ vựng hoặc gợi ý diễn đạt hay hơn cho câu vừa nhập\"}.";
+
+        var messages = new List<object> { new { role = "system", content = sysPrompt } };
+        if (!string.IsNullOrWhiteSpace(historyJson) && historyJson.Length <= 8000)
+        {
+            try
             {
-                "ielts_examiner" => "You are a friendly IELTS Speaking Examiner conducting Part 2 & 3.",
-                "hotel_travel" => "You are a polite receptionist at an international hotel helping a guest.",
-                "daily_standup" => "You are an Agile Tech Lead running a daily standup meeting with a developer.",
-                _ => "You are a friendly HR/Technical Interviewer interviewing a candidate for a software/business role."
-            };
-
-            var sysPrompt =
-                roleContext + " Stay naturally in character, react directly to what the user ACTUALLY said (even if humorous, casual, or unexpected), and keep the conversation moving in English. " +
-                "Return ONLY valid JSON with keys: " +
-                "{\"reply\":\"1-2 natural English sentences responding directly to the user's message\"," +
-                "\"followUpQuestion\":\"1 short English follow-up question to continue the roleplay\"," +
-                "\"correction\":\"corrected/more natural version of the user's English sentence, or null if already natural and grammatically correct\"," +
-                "\"suggestion\":\"1 ngắn gọn bằng tiếng Việt nhận xét lỗi ngữ pháp/từ vựng hoặc gợi ý diễn đạt hay hơn cho câu vừa nhập\"}.";
-
-            var messages = new List<object> { new { role = "system", content = sysPrompt } };
-            if (!string.IsNullOrWhiteSpace(historyJson) && historyJson.Length <= 8000)
-            {
-                try
+                using var histDoc = JsonDocument.Parse(historyJson);
+                if (histDoc.RootElement.ValueKind == JsonValueKind.Array)
                 {
-                    using var histDoc = JsonDocument.Parse(historyJson);
-                    if (histDoc.RootElement.ValueKind == JsonValueKind.Array)
+                    foreach (var item in histDoc.RootElement.EnumerateArray().TakeLast(6))
                     {
-                        foreach (var item in histDoc.RootElement.EnumerateArray().TakeLast(6))
+                        var r = item.TryGetProperty("role", out var rp) ? rp.GetString() : null;
+                        var c = item.TryGetProperty("content", out var cp) ? cp.GetString() : null;
+                        if ((r == "user" || r == "assistant") && !string.IsNullOrWhiteSpace(c))
                         {
-                            var r = item.TryGetProperty("role", out var rp) ? rp.GetString() : null;
-                            var c = item.TryGetProperty("content", out var cp) ? cp.GetString() : null;
-                            if ((r == "user" || r == "assistant") && !string.IsNullOrWhiteSpace(c))
-                            {
-                                messages.Add(new { role = r, content = c.Length > 400 ? c[..400] : c });
-                            }
+                            messages.Add(new { role = r, content = c.Length > 400 ? c[..400] : c });
                         }
                     }
                 }
-                catch
+            }
+            catch
+            {
+                // Bỏ qua lịch sử lỗi định dạng
+            }
+        }
+
+        messages.Add(new { role = "user", content = message });
+
+        foreach (var modelName in GetCloudChatModelCandidates(cloudBaseUrl))
+        {
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Post, endpoint)
                 {
-                    // Bỏ qua lịch sử lỗi định dạng
+                    Content = JsonContent.Create(BuildCloudChatPayload(modelName, messages, 0.5, 1024))
+                };
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", trimmedKey);
+
+                using var res = await _client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, token);
+                if (res.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+                {
+                    break;
+                }
+
+                if (!res.IsSuccessStatusCode)
+                {
+                    continue;
+                }
+
+                using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(token));
+                if (!doc.RootElement.TryGetProperty("choices", out var choicesEl)
+                    || choicesEl.ValueKind != JsonValueKind.Array
+                    || choicesEl.GetArrayLength() == 0)
+                {
+                    continue;
+                }
+
+                var contentEl = choicesEl[0].GetProperty("message").GetProperty("content");
+                var raw = contentEl.GetString() ?? "";
+                var parsed = ParseRoleplayJson(raw, message);
+                if (parsed != null)
+                {
+                    return parsed;
                 }
             }
-
-            messages.Add(new { role = "user", content = message });
-
-            using var req = new HttpRequestMessage(HttpMethod.Post, endpoint)
+            catch
             {
-                Content = JsonContent.Create(new
-                {
-                    model = modelName,
-                    temperature = 0.5,
-                    max_tokens = 250,
-                    response_format = new { type = "json_object" },
-                    messages
-                })
-            };
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-
-            using var res = await _client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, token);
-            if (!res.IsSuccessStatusCode) return null;
-
-            using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(token));
-            if (!doc.RootElement.TryGetProperty("choices", out var choicesEl)
-                || choicesEl.ValueKind != JsonValueKind.Array
-                || choicesEl.GetArrayLength() == 0)
-            {
-                return null;
+                // Thử model dự phòng tiếp theo nếu có lỗi mạng/parse
             }
+        }
 
-            var contentEl = choicesEl[0].GetProperty("message").GetProperty("content");
-            var raw = contentEl.GetString() ?? "";
-            return ParseRoleplayJson(raw, message);
-        }
-        catch
-        {
-            return null;
-        }
+        return null;
     }
 
     private static RoleplayTurnResult? ParseRoleplayJson(string raw, string message)
@@ -478,8 +630,7 @@ public class CoachService
         // kế đến Cloud AI chuẩn OpenAI-compatible (VD: Groq API); cuối cùng Local Ollama (không trả kết quả giả).
         if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(key))
         {
-            var cloudUrl = _config["Ai:CloudApiUrl"];
-            var cloudKey = _config["Ai:CloudApiKey"];
+            var (cloudUrl, cloudKey) = ResolveCloudConfig();
             if (!string.IsNullOrWhiteSpace(cloudUrl) && !string.IsNullOrWhiteSpace(cloudKey))
             {
                 var liveCloud = await TryEvaluateWithCloudApiAsync(input, cloudUrl, cloudKey, token);
@@ -597,8 +748,7 @@ public class CoachService
         // dùng bộ nhận diện giọng nói offline tích hợp sẵn của Windows (en-US) để chuyển sang văn bản thật rồi chấm bằng Ollama.
         var baseUrl = _config["Ai:BaseUrl"];
         var key = _config["Ai:ServiceKey"];
-        var cloudUrl = _config["Ai:CloudApiUrl"];
-        var cloudKey = _config["Ai:CloudApiKey"];
+        var (cloudUrl, cloudKey) = ResolveCloudConfig();
         var ollamaUrl = _config["Ai:LocalOllamaUrl"];
 
         if ((string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(key))
@@ -978,61 +1128,73 @@ public class CoachService
         CancellationToken token)
     {
         var endpoint = ValidateCloudApiUri(cloudBaseUrl, "chat/completions");
-        try
+        var trimmedKey = apiKey.Trim();
+        var topicContext = !string.IsNullOrWhiteSpace(input.TopicPrompt)
+            ? $" Assigned Topic: '{input.TopicTitle}' — Prompt: '{input.TopicPrompt}'. Check strictly if the user's text answers this topic. If off-topic, warn in Vietnamese and provide a rewrite answering the assigned topic."
+            : "";
+
+        var sysPrompt =
+            "You assess English learning drafts. Return ONLY valid JSON with keys: " +
+            "{\"mode\":\"live\",\"cefr\":\"A1|A2|B1|B2|C1|C2\",\"estimatedBand\":6.0," +
+            "\"scores\":{\"grammar\":6.0,\"vocabulary\":6.0,\"coherence\":6.0,\"fluency\":null,\"pronunciation\":null}," +
+            "\"feedback\":[{\"original\":\"exact phrase from text\",\"suggestion\":\"improved English phrase\",\"reason\":\"giải thích ngắn gọn bằng tiếng Việt\"}]," +
+            "\"rewrite\":\"natural improved English paragraph matching the assigned topic\",\"disclaimer\":\"Vietnamese disclaimer\"}." +
+            $" Task: {(input.Kind == "speaking" ? "speaking transcript" : "writing")}. Target exam: {input.Exam}." +
+            topicContext;
+
+        var messages = new[]
         {
-            var modelName = _config["Ai:CloudModel"] ?? "llama-3.3-70b-versatile";
-            var topicContext = !string.IsNullOrWhiteSpace(input.TopicPrompt)
-                ? $" Assigned Topic: '{input.TopicTitle}' — Prompt: '{input.TopicPrompt}'. Check strictly if the user's text answers this topic. If off-topic, warn in Vietnamese and provide a rewrite answering the assigned topic."
-                : "";
+            new { role = "system", content = sysPrompt },
+            new { role = "user", content = input.Text }
+        };
 
-            var sysPrompt =
-                "You assess English learning drafts. Return ONLY valid JSON with keys: " +
-                "{\"mode\":\"live\",\"cefr\":\"A1|A2|B1|B2|C1|C2\",\"estimatedBand\":6.0," +
-                "\"scores\":{\"grammar\":6.0,\"vocabulary\":6.0,\"coherence\":6.0,\"fluency\":null,\"pronunciation\":null}," +
-                "\"feedback\":[{\"original\":\"exact phrase from text\",\"suggestion\":\"improved English phrase\",\"reason\":\"giải thích ngắn gọn bằng tiếng Việt\"}]," +
-                "\"rewrite\":\"natural improved English paragraph matching the assigned topic\",\"disclaimer\":\"Vietnamese disclaimer\"}." +
-                $" Task: {(input.Kind == "speaking" ? "speaking transcript" : "writing")}. Target exam: {input.Exam}." +
-                topicContext;
-
-            using var req = new HttpRequestMessage(HttpMethod.Post, endpoint)
+        foreach (var modelName in GetCloudChatModelCandidates(cloudBaseUrl))
+        {
+            try
             {
-                Content = JsonContent.Create(new
+                using var req = new HttpRequestMessage(HttpMethod.Post, endpoint)
                 {
-                    model = modelName,
-                    temperature = 0.2,
-                    max_tokens = 600,
-                    response_format = new { type = "json_object" },
-                    messages = new[]
-                    {
-                        new { role = "system", content = sysPrompt },
-                        new { role = "user", content = input.Text }
-                    }
-                })
-            };
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+                    Content = JsonContent.Create(BuildCloudChatPayload(modelName, messages, 0.3, 1400))
+                };
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", trimmedKey);
 
-            using var res = await _client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, token);
-            if (!res.IsSuccessStatusCode) return null;
+                using var res = await _client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, token);
+                if (res.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+                {
+                    break;
+                }
 
-            using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(token));
-            if (!doc.RootElement.TryGetProperty("choices", out var choicesEl)
-                || choicesEl.ValueKind != JsonValueKind.Array
-                || choicesEl.GetArrayLength() == 0)
-            {
-                return null;
+                if (!res.IsSuccessStatusCode)
+                {
+                    continue;
+                }
+
+                using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(token));
+                if (!doc.RootElement.TryGetProperty("choices", out var choicesEl)
+                    || choicesEl.ValueKind != JsonValueKind.Array
+                    || choicesEl.GetArrayLength() == 0)
+                {
+                    continue;
+                }
+
+                var contentEl = choicesEl[0].GetProperty("message").GetProperty("content");
+                var rawContent = contentEl.GetString() ?? "";
+                var parsed = ParseLlmEvaluationJson(
+                    rawContent,
+                    input,
+                    "Đánh giá trực tiếp bởi mô hình Cloud AI kết hợp kiểm tra độ bám sát đề bài. Điểm số là ước lượng học tập.");
+                if (parsed != null)
+                {
+                    return parsed;
+                }
             }
+            catch
+            {
+                // Thử model dự phòng tiếp theo nếu có lỗi mạng/parse
+            }
+        }
 
-            var contentEl = choicesEl[0].GetProperty("message").GetProperty("content");
-            var rawContent = contentEl.GetString() ?? "";
-            return ParseLlmEvaluationJson(
-                rawContent,
-                input,
-                "Đánh giá trực tiếp bởi mô hình Cloud AI kết hợp kiểm tra độ bám sát đề bài. Điểm số là ước lượng học tập.");
-        }
-        catch
-        {
-            return null;
-        }
+        return null;
     }
 
     private async Task<string?> TranscribeWithCloudWhisperAsync(
@@ -1045,7 +1207,9 @@ public class CoachService
         var endpoint = ValidateCloudApiUri(cloudBaseUrl, "audio/transcriptions");
         try
         {
-            var sttModel = _config["Ai:CloudSttModel"] ?? "whisper-large-v3-turbo";
+            var sttModel = _config["Ai:CloudSttModel"]?.Trim();
+            if (string.IsNullOrWhiteSpace(sttModel)) sttModel = "whisper-large-v3-turbo";
+            var trimmedKey = apiKey.Trim();
             var fileName = contentType.ToLowerInvariant() switch
             {
                 "audio/wav" => "recording.wav",
@@ -1065,7 +1229,7 @@ public class CoachService
             form.Add(new StringContent("json"), "response_format");
 
             using var req = new HttpRequestMessage(HttpMethod.Post, endpoint) { Content = form };
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", trimmedKey);
 
             using var res = await _client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, token);
             if (!res.IsSuccessStatusCode) return null;

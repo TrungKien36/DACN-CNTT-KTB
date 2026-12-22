@@ -18,7 +18,7 @@ services:
       - key: Ai__CloudApiUrl
         value: https://api.groq.com/openai/v1
       - key: Ai__CloudModel
-        value: llama-3.3-70b-versatile
+        value: openai/gpt-oss-120b
       - key: Ai__CloudSttModel
         value: whisper-large-v3-turbo
       - key: Smtp__Host
