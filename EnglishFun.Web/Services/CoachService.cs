@@ -1197,6 +1197,25 @@ public class CoachService
         return null;
     }
 
+    public async Task<string?> TranscribeRoleplayAudioAsync(
+        byte[] audioBytes,
+        string contentType,
+        CancellationToken token)
+    {
+        if (audioBytes.Length == 0 || IsDemoMode())
+        {
+            return null;
+        }
+
+        var (cloudUrl, cloudKey) = ResolveCloudConfig();
+        if (string.IsNullOrWhiteSpace(cloudUrl) || string.IsNullOrWhiteSpace(cloudKey))
+        {
+            return null;
+        }
+
+        return await TranscribeCloudAudioBytesAsync(audioBytes, contentType, cloudUrl, cloudKey, token);
+    }
+
     private async Task<string?> TranscribeWithCloudWhisperAsync(
         string filePath,
         string contentType,
@@ -1207,10 +1226,43 @@ public class CoachService
         var endpoint = ValidateCloudApiUri(cloudBaseUrl, "audio/transcriptions");
         try
         {
+            var bytes = await File.ReadAllBytesAsync(filePath, token);
+            return await TranscribeCloudAudioBytesAsync(bytes, contentType, endpoint, apiKey, token);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private Task<string?> TranscribeCloudAudioBytesAsync(
+        byte[] bytes,
+        string contentType,
+        string cloudBaseUrl,
+        string apiKey,
+        CancellationToken token)
+    {
+        var endpoint = ValidateCloudApiUri(cloudBaseUrl, "audio/transcriptions");
+        return TranscribeCloudAudioBytesAsync(bytes, contentType, endpoint, apiKey, token);
+    }
+
+    private async Task<string?> TranscribeCloudAudioBytesAsync(
+        byte[] bytes,
+        string contentType,
+        Uri endpoint,
+        string apiKey,
+        CancellationToken token)
+    {
+        try
+        {
             var sttModel = _config["Ai:CloudSttModel"]?.Trim();
             if (string.IsNullOrWhiteSpace(sttModel)) sttModel = "whisper-large-v3-turbo";
             var trimmedKey = apiKey.Trim();
-            var fileName = contentType.ToLowerInvariant() switch
+            var normalizedMime = (contentType ?? "audio/webm").Split(';')[0].Trim().ToLowerInvariant();
+            if (normalizedMime == "audio/x-wav") normalizedMime = "audio/wav";
+            if (normalizedMime == "audio/x-m4a") normalizedMime = "audio/mp4";
+
+            var fileName = normalizedMime switch
             {
                 "audio/wav" => "recording.wav",
                 "audio/ogg" => "recording.ogg",
@@ -1219,10 +1271,14 @@ public class CoachService
                 _ => "recording.webm"
             };
 
-            var bytes = await File.ReadAllBytesAsync(filePath, token);
+            if (normalizedMime is not ("audio/wav" or "audio/ogg" or "audio/mpeg" or "audio/mp4" or "audio/webm"))
+            {
+                normalizedMime = "audio/webm";
+            }
+
             using var form = new MultipartFormDataContent();
             var fileContent = new ByteArrayContent(bytes);
-            fileContent.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
+            fileContent.Headers.ContentType = MediaTypeHeaderValue.Parse(normalizedMime);
             form.Add(fileContent, "file", fileName);
             form.Add(new StringContent(sttModel), "model");
             form.Add(new StringContent("en"), "language");
