@@ -1,3 +1,4 @@
+@using EnglishFun.Web.Services
 @inject EnglishFun.Web.Services.CurrentUser Current
 @inject IConfiguration Configuration
 @inject IWebHostEnvironment Environment
@@ -10,6 +11,12 @@
 
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    var rank = profile != null
+        ? LearningRules.GetRankTier(profile.Xp)
+        : (TierLevel: 1, Title: "Tân binh Khám phá", Icon: "🌱", CurrentFloorXp: 0, NextTargetXp: 100);
+    var isStudyGroupActive = currentController is "Placement" or "Vocabulary" or "Grammar" or "Review" or "Game";
+    var isAdminGroupActive = currentController is "Admin" or "AdminVocabulary" or "AdminGrammar" or "AdminPractice";
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -17,6 +24,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] · EnglishFun</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="~/images/favicon-32.png" asp-append-version="true" />
+    <link rel="icon" type="image/x-icon" href="~/favicon.ico" asp-append-version="true" />
+    <link rel="apple-touch-icon" sizes="180x180" href="~/images/apple-touch-icon.png" asp-append-version="true" />
+    <script>
+        (function () {
+            try {
+                var fs = localStorage.getItem('ef_font_size');
+                if (fs === 'sm' || fs === 'md' || fs === 'lg') document.documentElement.dataset.fontSize = fs;
+            } catch (e) { }
+        })();
+    </script>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body class="portal-body">
@@ -42,291 +60,551 @@
         </aside>
     }
 
-    <!-- Mobile Top Header Bar -->
-    <header class="mobile-top-bar" aria-label="Thanh điều hướng di động">
-        <a class="brand" asp-controller="Home" asp-action="Index">
-            <span class="brand-icon" aria-hidden="true">E</span>
-            <span class="brand-text">EnglishFun</span>
-        </a>
-
-        <div class="mobile-top-right">
-            @if (profile != null)
-            {
-                <span class="stat rose mini-stat" title="Năng lượng">♥ @profile.Hearts/5</span>
-            }
-            <button type="button"
-                    class="mobile-menu-toggle"
-                    id="mobile-menu-toggle"
-                    aria-expanded="false"
-                    aria-controls="portal-sidebar"
-                    aria-label="Mở trình đơn điều hướng">
-                <span class="toggle-bar"></span>
-                <span class="toggle-bar"></span>
-                <span class="toggle-bar"></span>
-            </button>
-        </div>
-    </header>
-
-    <div class="portal-layout">
-        <!-- Sidebar Navigation (Desktop Fixed, Mobile Drawer) -->
-        <aside class="portal-sidebar" id="portal-sidebar" aria-label="Bảng điều hướng cổng học tập">
-            <div class="sidebar-header">
+    <!-- Unified Sticky Top Navigation Bar -->
+    <header class="portal-topbar" aria-label="Điều hướng chính">
+        <div class="topbar-inner">
+            <!-- Left Zone: Brand Logo -->
+            <div class="topbar-brand">
                 <a class="brand" asp-controller="Home" asp-action="Index">
-                    <span class="brand-icon" aria-hidden="true">E</span>
+                    <img src="~/images/logo.png" asp-append-version="true" alt="" class="brand-logo-img" width="38" height="38" aria-hidden="true" />
                     <div class="brand-details">
                         <span class="brand-title">EnglishFun</span>
                         <span class="brand-caption">Cổng tự học tiếng Anh</span>
                     </div>
                 </a>
-                <button type="button"
-                        class="mobile-close-btn"
-                        id="mobile-close-btn"
-                        aria-label="Đóng trình đơn điều hướng">
-                    ✕
-                </button>
             </div>
 
-            @if (profile != null)
-            {
-                <div class="user-profile-badge" aria-label="Thông tin học viên">
-                    <div class="avatar-circle" aria-hidden="true">
-                        @(string.IsNullOrWhiteSpace(profile.Name) ? "E" : profile.Name[0].ToString().ToUpperInvariant())
-                    </div>
-                    <div class="user-meta">
-                        <span class="user-display-name">@profile.Name</span>
-                        <div class="user-level-row">
-                            <span class="level-badge" title="Cấp độ CEFR hiện tại">CEFR @profile.Cefr</span>
-                            <span class="role-caption">@profile.Role</span>
-                        </div>
+            <!-- Center Zone: Evenly Distributed Navigation -->
+            <nav class="topbar-nav" aria-label="Trình đơn học tập">
+                <a class="topbar-link @(currentController == "Home" && currentAction == "Index" ? "active" : "")"
+                   asp-controller="Home"
+                   asp-action="Index"
+                   aria-current="@(currentController == "Home" && currentAction == "Index" ? "page" : null)">Trang chủ</a>
+
+                <a class="topbar-link @(currentController == "Dashboard" && currentAction == "Index" ? "active" : "")"
+                   asp-controller="Dashboard"
+                   asp-action="Index"
+                   aria-current="@(currentController == "Dashboard" && currentAction == "Index" ? "page" : null)">Lộ trình</a>
+
+                <div class="topbar-dropdown">
+                    <button type="button"
+                            class="topbar-link topbar-dropdown-btn @(isStudyGroupActive ? "active" : "")"
+                            data-dropdown-trigger="nav-study"
+                            aria-expanded="false"
+                            aria-controls="nav-study">
+                        <span>Học tập</span>
+                        <span class="dropdown-caret" aria-hidden="true">▾</span>
+                    </button>
+                    <div class="topbar-dropdown-menu" id="nav-study" role="menu">
+                        <a class="dropdown-item @(currentController == "Placement" ? "active" : "")" role="menuitem" asp-controller="Placement" asp-action="Index">
+                            <span class="dropdown-item-icon blue" aria-hidden="true">🎯</span>
+                            <span class="dropdown-item-body">
+                                <span class="dropdown-item-title">Kiểm tra đầu vào</span>
+                                <span class="dropdown-item-desc">Xếp lớp CEFR &amp; vượt cấp</span>
+                            </span>
+                        </a>
+                        <a class="dropdown-item @(currentController == "Vocabulary" ? "active" : "")" role="menuitem" asp-controller="Vocabulary" asp-action="Index">
+                            <span class="dropdown-item-icon emerald" aria-hidden="true">📖</span>
+                            <span class="dropdown-item-body">
+                                <span class="dropdown-item-title">Từ vựng</span>
+                                <span class="dropdown-item-desc">Kho từ vựng &amp; tra cứu nhanh</span>
+                            </span>
+                        </a>
+                        <a class="dropdown-item @(currentController == "Grammar" ? "active" : "")" role="menuitem" asp-controller="Grammar" asp-action="Index">
+                            <span class="dropdown-item-icon indigo" aria-hidden="true">📝</span>
+                            <span class="dropdown-item-body">
+                                <span class="dropdown-item-title">Ngữ pháp</span>
+                                <span class="dropdown-item-desc">Chủ điểm ngữ pháp trọng tâm</span>
+                            </span>
+                        </a>
+                        <a class="dropdown-item @(currentController == "Review" ? "active" : "")" role="menuitem" asp-controller="Review" asp-action="Index">
+                            <span class="dropdown-item-icon amber" aria-hidden="true">🔄</span>
+                            <span class="dropdown-item-body">
+                                <span class="dropdown-item-title">Ôn tập SRS</span>
+                                <span class="dropdown-item-desc">Nhắc ôn theo đường cong trí nhớ</span>
+                            </span>
+                        </a>
+                        <a class="dropdown-item @(currentController == "Game" ? "active" : "")" role="menuitem" asp-controller="Game" asp-action="Index">
+                            <span class="dropdown-item-icon rose" aria-hidden="true">🎮</span>
+                            <span class="dropdown-item-body">
+                                <span class="dropdown-item-title">Đua từ 60s</span>
+                                <span class="dropdown-item-desc">Luyện phản xạ từ vựng tốc độ</span>
+                            </span>
+                        </a>
                     </div>
                 </div>
 
-                <div class="learner-stats-strip" aria-label="Thành tích cá nhân">
-                    <div class="stat-chip amber" title="Chuỗi ngày học">
-                        <span class="stat-symbol" aria-hidden="true">🔥</span>
-                        <span class="stat-num">@profile.Streak</span>
-                        <span class="stat-lbl">ngày</span>
-                    </div>
-                    <div class="stat-chip rose" title="Năng lượng tim">
-                        <span class="stat-symbol" aria-hidden="true">♥</span>
-                        <span class="stat-num">@profile.Hearts/5</span>
-                        <span class="stat-lbl">tim</span>
-                    </div>
-                    <div class="stat-chip blue" title="Điểm kinh nghiệm">
-                        <span class="stat-symbol" aria-hidden="true">⚡</span>
-                        <span class="stat-num">@profile.Xp</span>
-                        <span class="stat-lbl">XP</span>
-                    </div>
-                    <a class="stat-chip emerald" asp-controller="Shop" asp-action="Index" title="Ví Xu Game hóa · Bấm để mở Cửa hàng" style="text-decoration: none;">
-                        <span class="stat-symbol" aria-hidden="true">🪙</span>
-                        <span class="stat-num">@walletCoins</span>
-                        <span class="stat-lbl">Xu</span>
-                    </a>
-                </div>
-            }
+                <a class="topbar-link @(currentController == "Practice" ? "active" : "")"
+                   asp-controller="Practice"
+                   asp-action="Index"
+                   aria-current="@(currentController == "Practice" ? "page" : null)">Luyện đề</a>
 
-            <nav class="sidebar-nav" aria-label="Trình đơn học tập">
-                <div class="nav-section-title">Học tập & Rèn luyện</div>
-                <ul class="nav-list">
-                    <li>
-                        <a class="nav-item @(currentController == "Home" && currentAction == "Index" ? "active" : "")"
-                           asp-controller="Home"
-                           asp-action="Index"
-                           aria-current="@(currentController == "Home" && currentAction == "Index" ? "page" : null)">
-                            <span class="nav-icon" aria-hidden="true">🏠</span>
-                            <span class="nav-label">Trang chủ</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="nav-item @(currentController == "Dashboard" && currentAction == "Index" ? "active" : "")"
-                           asp-controller="Dashboard"
-                           asp-action="Index"
-                           aria-current="@(currentController == "Dashboard" && currentAction == "Index" ? "page" : null)">
-                            <span class="nav-icon" aria-hidden="true">🗺️</span>
-                            <span class="nav-label">Lộ trình học</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="nav-item @(currentController == "Placement" ? "active" : "")"
-                           asp-controller="Placement"
-                           asp-action="Index"
-                           aria-current="@(currentController == "Placement" ? "page" : null)">
-                            <span class="nav-icon" aria-hidden="true">🎯</span>
-                            <span class="nav-label">Kiểm tra đầu vào</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="nav-item @(currentController == "Vocabulary" ? "active" : "")"
-                           asp-controller="Vocabulary"
-                           asp-action="Index"
-                           aria-current="@(currentController == "Vocabulary" ? "page" : null)">
-                            <span class="nav-icon" aria-hidden="true">📖</span>
-                            <span class="nav-label">Từ vựng</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="nav-item @(currentController == "Grammar" ? "active" : "")"
-                           asp-controller="Grammar"
-                           asp-action="Index"
-                           aria-current="@(currentController == "Grammar" ? "page" : null)">
-                            <span class="nav-icon" aria-hidden="true">📝</span>
-                            <span class="nav-label">Ngữ pháp</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="nav-item @(currentController == "Review" ? "active" : "")"
-                           asp-controller="Review"
-                           asp-action="Index"
-                           aria-current="@(currentController == "Review" ? "page" : null)">
-                            <span class="nav-icon" aria-hidden="true">🔄</span>
-                            <span class="nav-label">Ôn tập SRS</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="nav-item @(currentController == "Game" ? "active" : "")"
-                           asp-controller="Game"
-                           asp-action="Index"
-                           aria-current="@(currentController == "Game" ? "page" : null)">
-                            <span class="nav-icon" aria-hidden="true">🎮</span>
-                            <span class="nav-label">Đua từ 60s</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="nav-item @(currentController == "Shop" ? "active" : "")"
-                           asp-controller="Shop"
-                           asp-action="Index"
-                           aria-current="@(currentController == "Shop" ? "page" : null)">
-                            <span class="nav-icon" aria-hidden="true">🛒</span>
-                            <span class="nav-label">Cửa hàng Xu</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="nav-item @(currentController == "Coach" ? "active" : "")"
-                           asp-controller="Coach"
-                           asp-action="Index"
-                           aria-current="@(currentController == "Coach" ? "page" : null)">
-                            <span class="nav-icon" aria-hidden="true">✍️</span>
-                            <span class="nav-label">AI Coach</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="nav-item @(currentController == "Roleplay" ? "active" : "")"
-                           asp-controller="Roleplay"
-                           asp-action="Index"
-                           aria-current="@(currentController == "Roleplay" ? "page" : null)">
-                            <span class="nav-icon" aria-hidden="true">🎭</span>
-                            <span class="nav-label">Hội thoại AI</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="nav-item @(currentController == "Practice" ? "active" : "")"
-                           asp-controller="Practice"
-                           asp-action="Index"
-                           aria-current="@(currentController == "Practice" ? "page" : null)">
-                            <span class="nav-icon" aria-hidden="true">🎯</span>
-                            <span class="nav-label">Luyện đề</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="nav-item @(currentController == "History" ? "active" : "")"
-                           asp-controller="History"
-                           asp-action="Index"
-                           aria-current="@(currentController == "History" ? "page" : null)">
-                            <span class="nav-icon" aria-hidden="true">📜</span>
-                            <span class="nav-label">Lịch sử học tập</span>
-                        </a>
-                    </li>
-                    @if (profile != null)
-                    {
-                        <li>
-                            <a class="nav-item @(currentController == "Profile" ? "active" : "")"
-                               asp-controller="Profile"
-                               asp-action="Index"
-                               aria-current="@(currentController == "Profile" ? "page" : null)">
-                                <span class="nav-icon" aria-hidden="true">👤</span>
-                                <span class="nav-label">Hồ sơ cá nhân</span>
-                            </a>
-                        </li>
-                    }
-                    <li>
-                        <a class="nav-item @(currentController == "Dashboard" && currentAction == "Leaderboard" ? "active" : "")"
-                           asp-controller="Dashboard"
-                           asp-action="Leaderboard"
-                           aria-current="@(currentController == "Dashboard" && currentAction == "Leaderboard" ? "page" : null)">
-                            <span class="nav-icon" aria-hidden="true">🏆</span>
-                            <span class="nav-label">Bảng xếp hạng</span>
-                        </a>
-                    </li>
-                </ul>
+                <a class="topbar-link @(currentController == "Coach" ? "active" : "")"
+                   asp-controller="Coach"
+                   asp-action="Index"
+                   aria-current="@(currentController == "Coach" ? "page" : null)">AI Coach</a>
+
+                <a class="topbar-link @(currentController == "Roleplay" ? "active" : "")"
+                   asp-controller="Roleplay"
+                   asp-action="Index"
+                   aria-current="@(currentController == "Roleplay" ? "page" : null)">Hội thoại AI</a>
 
                 @if (User.IsInRole("Admin"))
                 {
-                    <div class="nav-section-title admin-section-title">Quản trị hệ thống</div>
-                    <ul class="nav-list">
-                        <li>
-                            <a class="nav-item @(currentController == "Admin" ? "active" : "")"
-                               asp-controller="Admin"
-                               asp-action="Index"
-                               aria-current="@(currentController == "Admin" ? "page" : null)">
-                                <span class="nav-icon" aria-hidden="true">⚙️</span>
-                                <span class="nav-label">Quản lý khóa học</span>
+                    <div class="topbar-dropdown">
+                        <button type="button"
+                                class="topbar-link topbar-dropdown-btn admin-nav-trigger @(isAdminGroupActive ? "active" : "")"
+                                data-dropdown-trigger="nav-admin"
+                                aria-expanded="false"
+                                aria-controls="nav-admin">
+                            <span>Quản trị</span>
+                            <span class="dropdown-caret" aria-hidden="true">▾</span>
+                        </button>
+                        <div class="topbar-dropdown-menu" id="nav-admin" role="menu">
+                            <a class="dropdown-item @(currentController == "Admin" ? "active" : "")" role="menuitem" asp-controller="Admin" asp-action="Index">
+                                <span class="dropdown-item-icon rose" aria-hidden="true">⚙️</span>
+                                <span class="dropdown-item-body">
+                                    <span class="dropdown-item-title">Quản lý khóa học</span>
+                                    <span class="dropdown-item-desc">Bài học, câu hỏi &amp; học viên</span>
+                                </span>
                             </a>
-                        </li>
-                        <li>
-                            <a class="nav-item @(currentController == "AdminVocabulary" ? "active" : "")"
-                               asp-controller="AdminVocabulary"
-                               asp-action="Index"
-                               aria-current="@(currentController == "AdminVocabulary" ? "page" : null)">
-                                <span class="nav-icon" aria-hidden="true">📚</span>
-                                <span class="nav-label">Quản lý Từ vựng</span>
+                            <a class="dropdown-item @(currentController == "AdminVocabulary" ? "active" : "")" role="menuitem" asp-controller="AdminVocabulary" asp-action="Index">
+                                <span class="dropdown-item-icon emerald" aria-hidden="true">📚</span>
+                                <span class="dropdown-item-body">
+                                    <span class="dropdown-item-title">Quản lý Từ vựng</span>
+                                    <span class="dropdown-item-desc">Thêm, sửa &amp; xóa từ vựng</span>
+                                </span>
                             </a>
-                        </li>
-                        <li>
-                            <a class="nav-item @(currentController == "AdminGrammar" ? "active" : "")"
-                               asp-controller="AdminGrammar"
-                               asp-action="Index"
-                               aria-current="@(currentController == "AdminGrammar" ? "page" : null)">
-                                <span class="nav-icon" aria-hidden="true">📑</span>
-                                <span class="nav-label">Quản lý Ngữ pháp</span>
+                            <a class="dropdown-item @(currentController == "AdminGrammar" ? "active" : "")" role="menuitem" asp-controller="AdminGrammar" asp-action="Index">
+                                <span class="dropdown-item-icon indigo" aria-hidden="true">📑</span>
+                                <span class="dropdown-item-body">
+                                    <span class="dropdown-item-title">Quản lý Ngữ pháp</span>
+                                    <span class="dropdown-item-desc">Chủ điểm &amp; bài tập ngữ pháp</span>
+                                </span>
                             </a>
-                        </li>
-                        <li>
-                            <a class="nav-item @(currentController == "AdminPractice" ? "active" : "")"
-                               asp-controller="AdminPractice"
-                               asp-action="Index"
-                               aria-current="@(currentController == "AdminPractice" ? "page" : null)">
-                                <span class="nav-icon" aria-hidden="true">📋</span>
-                                <span class="nav-label">Quản lý Đề thi</span>
+                            <a class="dropdown-item @(currentController == "AdminPractice" ? "active" : "")" role="menuitem" asp-controller="AdminPractice" asp-action="Index">
+                                <span class="dropdown-item-icon amber" aria-hidden="true">📋</span>
+                                <span class="dropdown-item-body">
+                                    <span class="dropdown-item-title">Quản lý Đề thi</span>
+                                    <span class="dropdown-item-desc">Bộ đề TOEIC, IELTS &amp; CEFR</span>
+                                </span>
                             </a>
-                        </li>
-                    </ul>
+                        </div>
+                    </div>
                 }
             </nav>
 
-            <div class="sidebar-footer">
+            <!-- Right Zone: Quick Stats + Profile / Character Popover + Mobile Toggle -->
+            <div class="topbar-right">
                 @if (profile != null)
                 {
-                    <form asp-controller="Account" asp-action="Logout" method="post" class="logout-form">
-                        <button type="submit" class="logout-btn">
-                            <span class="nav-icon" aria-hidden="true">🚪</span>
-                            <span>Đăng xuất</span>
+                    <div class="topbar-quick-stats" aria-label="Chỉ số học tập nhanh">
+                        <span class="quick-stat amber" title="Chuỗi ngày học liên tiếp">
+                            <span aria-hidden="true">🔥</span>
+                            <strong>@profile.Streak</strong>
+                        </span>
+                        <span class="quick-stat rose" title="Năng lượng tim">
+                            <span aria-hidden="true">♥</span>
+                            <strong>@profile.Hearts/5</strong>
+                        </span>
+                        <a class="quick-stat emerald" asp-controller="Shop" asp-action="Index" title="Ví Xu · Bấm để mở Cửa hàng">
+                            <span aria-hidden="true">🪙</span>
+                            <strong>@walletCoins</strong>
+                        </a>
+                    </div>
+
+                    <div class="topbar-dropdown account-dropdown">
+                        <button type="button"
+                                class="account-pill-btn"
+                                data-dropdown-trigger="account-popover"
+                                aria-expanded="false"
+                                aria-controls="account-popover"
+                                aria-label="Mở hồ sơ cá nhân và cài đặt hiển thị">
+                            <span class="character-avatar-badge" title="@rank.Title" aria-hidden="true">@rank.Icon</span>
+                            <span class="account-pill-meta">
+                                <span class="account-pill-name">@profile.Name</span>
+                                <span class="account-pill-sub">CEFR @profile.Cefr · Cấp @rank.TierLevel</span>
+                            </span>
+                            <span class="account-pill-caret" aria-hidden="true">▾</span>
                         </button>
-                    </form>
+
+                        <div class="topbar-dropdown-menu account-popover-card" id="account-popover" role="dialog" aria-label="Hồ sơ cá nhân và cài đặt">
+                            <div class="popover-user-header">
+                                <div class="popover-character-avatar" title="@rank.Title" aria-hidden="true">@rank.Icon</div>
+                                <div class="popover-user-info">
+                                    <div class="popover-user-name">@profile.Name</div>
+                                    <div class="popover-user-email">@profile.Email</div>
+                                    <div class="popover-user-badges">
+                                        <span class="level-badge">CEFR @profile.Cefr</span>
+                                        <span class="rank-pill">@rank.Title</span>
+                                        @if (User.IsInRole("Admin"))
+                                        {
+                                            <span class="admin-role-pill">Quản trị</span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="popover-stats-grid" aria-label="Thành tích cá nhân">
+                                <div class="popover-stat amber" title="Chuỗi ngày học">
+                                    <span class="popover-stat-icon" aria-hidden="true">🔥</span>
+                                    <span class="popover-stat-num">@profile.Streak</span>
+                                    <span class="popover-stat-lbl">ngày</span>
+                                </div>
+                                <div class="popover-stat rose" title="Năng lượng tim">
+                                    <span class="popover-stat-icon" aria-hidden="true">♥</span>
+                                    <span class="popover-stat-num">@profile.Hearts/5</span>
+                                    <span class="popover-stat-lbl">tim</span>
+                                </div>
+                                <div class="popover-stat blue" title="Điểm kinh nghiệm">
+                                    <span class="popover-stat-icon" aria-hidden="true">⚡</span>
+                                    <span class="popover-stat-num">@profile.Xp</span>
+                                    <span class="popover-stat-lbl">XP</span>
+                                </div>
+                                <a class="popover-stat emerald" asp-controller="Shop" asp-action="Index" title="Ví Xu · Mở Cửa hàng">
+                                    <span class="popover-stat-icon" aria-hidden="true">🪙</span>
+                                    <span class="popover-stat-num">@walletCoins</span>
+                                    <span class="popover-stat-lbl">Xu</span>
+                                </a>
+                            </div>
+
+                            <div class="popover-divider"></div>
+
+                            <div class="popover-links">
+                                <a class="popover-link @(currentController == "Profile" && currentAction == "Index" ? "active" : "")" asp-controller="Profile" asp-action="Index">
+                                    <span class="popover-link-icon" aria-hidden="true">👤</span>
+                                    <span>Hồ sơ cá nhân</span>
+                                </a>
+                                <a class="popover-link @(currentController == "Profile" && currentAction == "Certificate" ? "active" : "")" asp-controller="Profile" asp-action="Certificate">
+                                    <span class="popover-link-icon" aria-hidden="true">🎓</span>
+                                    <span>Chứng nhận năng lực</span>
+                                </a>
+                                <a class="popover-link @(currentController == "History" ? "active" : "")" asp-controller="History" asp-action="Index">
+                                    <span class="popover-link-icon" aria-hidden="true">📜</span>
+                                    <span>Lịch sử học tập</span>
+                                </a>
+                                <a class="popover-link @(currentController == "Dashboard" && currentAction == "Leaderboard" ? "active" : "")" asp-controller="Dashboard" asp-action="Leaderboard">
+                                    <span class="popover-link-icon" aria-hidden="true">🏆</span>
+                                    <span>Bảng xếp hạng</span>
+                                </a>
+                                <a class="popover-link @(currentController == "Shop" ? "active" : "")" asp-controller="Shop" asp-action="Index">
+                                    <span class="popover-link-icon" aria-hidden="true">🛒</span>
+                                    <span>Cửa hàng Xu</span>
+                                </a>
+                            </div>
+
+                            <div class="popover-divider"></div>
+
+                            <div class="popover-prefs">
+                                <div class="popover-section-label">HIỂN THỊ</div>
+                                <div class="popover-pref-row">
+                                    <span class="popover-pref-label">Cỡ chữ</span>
+                                    <div class="segmented-control" role="group" aria-label="Chọn cỡ chữ">
+                                        <button type="button" class="seg-btn" data-font-size-btn="sm" aria-pressed="false">Nhỏ</button>
+                                        <button type="button" class="seg-btn active" data-font-size-btn="md" aria-pressed="true">Vừa</button>
+                                        <button type="button" class="seg-btn" data-font-size-btn="lg" aria-pressed="false">Lớn</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="popover-divider"></div>
+
+                            <form asp-controller="Account" asp-action="Logout" method="post" class="logout-form">
+                                <button type="submit" class="logout-btn">
+                                    <span class="nav-icon" aria-hidden="true">🚪</span>
+                                    <span>Đăng xuất</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
                 }
                 else
                 {
-                    <div class="guest-auth-actions">
-                        <a class="button primary small full" asp-controller="Account" asp-action="Login">Đăng nhập</a>
-                        <a class="button secondary small full" asp-controller="Account" asp-action="Register">Tạo tài khoản</a>
+                    <div class="topbar-dropdown account-dropdown">
+                        <button type="button"
+                                class="account-pill-btn guest-pill-btn"
+                                data-dropdown-trigger="account-popover"
+                                aria-expanded="false"
+                                aria-controls="account-popover"
+                                aria-label="Mở menu đăng nhập và cài đặt hiển thị">
+                            <span class="character-avatar-badge guest-avatar" aria-hidden="true">👤</span>
+                            <span class="account-pill-label">Đăng nhập</span>
+                            <span class="account-pill-caret" aria-hidden="true">▾</span>
+                        </button>
+
+                        <div class="topbar-dropdown-menu account-popover-card" id="account-popover" role="dialog" aria-label="Tài khoản và cài đặt">
+                            <div class="popover-section-label">TÀI KHOẢN HỌC VIÊN</div>
+                            <div class="popover-guest-title">Lưu tiến độ học tập</div>
+                            <div class="popover-guest-box">
+                                Đăng nhập hoặc tạo tài khoản miễn phí để lưu lộ trình CEFR, sổ từ SRS, chuỗi ngày học và điểm kinh nghiệm.
+                            </div>
+                            <div class="popover-auth-buttons">
+                                <a class="button primary small full" asp-controller="Account" asp-action="Login">Đăng nhập</a>
+                                <a class="button secondary small full" asp-controller="Account" asp-action="Register">Đăng ký</a>
+                            </div>
+
+                            <div class="popover-divider"></div>
+
+                            <div class="popover-links">
+                                <a class="popover-link @(currentController == "Dashboard" && currentAction == "Leaderboard" ? "active" : "")" asp-controller="Dashboard" asp-action="Leaderboard">
+                                    <span class="popover-link-icon" aria-hidden="true">🏆</span>
+                                    <span>Bảng xếp hạng</span>
+                                </a>
+                                <a class="popover-link @(currentController == "Placement" ? "active" : "")" asp-controller="Placement" asp-action="Index">
+                                    <span class="popover-link-icon" aria-hidden="true">🎯</span>
+                                    <span>Kiểm tra đầu vào</span>
+                                </a>
+                            </div>
+
+                            <div class="popover-divider"></div>
+
+                            <div class="popover-prefs">
+                                <div class="popover-section-label">HIỂN THỊ</div>
+                                <div class="popover-pref-row">
+                                    <span class="popover-pref-label">Cỡ chữ</span>
+                                    <div class="segmented-control" role="group" aria-label="Chọn cỡ chữ">
+                                        <button type="button" class="seg-btn" data-font-size-btn="sm" aria-pressed="false">Nhỏ</button>
+                                        <button type="button" class="seg-btn active" data-font-size-btn="md" aria-pressed="true">Vừa</button>
+                                        <button type="button" class="seg-btn" data-font-size-btn="lg" aria-pressed="false">Lớn</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 }
+
+                <button type="button"
+                        class="mobile-menu-toggle"
+                        id="mobile-menu-toggle"
+                        aria-expanded="false"
+                        aria-controls="portal-sidebar"
+                        aria-label="Mở trình đơn điều hướng">
+                    <span class="toggle-bar"></span>
+                    <span class="toggle-bar"></span>
+                    <span class="toggle-bar"></span>
+                </button>
             </div>
-        </aside>
+        </div>
+    </header>
 
-        <!-- Backdrop overlay for mobile menu -->
-        <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+    <!-- Mobile / Tablet Slide-Out Navigation Drawer -->
+    <aside class="portal-sidebar" id="portal-sidebar" aria-label="Trình đơn di động">
+        <div class="sidebar-header">
+            <a class="brand" asp-controller="Home" asp-action="Index">
+                <img src="~/images/logo.png" asp-append-version="true" alt="" class="brand-logo-img" width="38" height="38" aria-hidden="true" />
+                <div class="brand-details">
+                    <span class="brand-title">EnglishFun</span>
+                    <span class="brand-caption">Cổng tự học tiếng Anh</span>
+                </div>
+            </a>
+            <button type="button"
+                    class="mobile-close-btn"
+                    id="mobile-close-btn"
+                    aria-label="Đóng trình đơn điều hướng">
+                ✕
+            </button>
+        </div>
 
-        <!-- Main Workspace / Content -->
+        @if (profile != null)
+        {
+            <div class="user-profile-badge" aria-label="Thông tin học viên">
+                <div class="character-avatar-badge drawer-avatar" title="@rank.Title" aria-hidden="true">@rank.Icon</div>
+                <div class="user-meta">
+                    <span class="user-display-name">@profile.Name</span>
+                    <div class="user-level-row">
+                        <span class="level-badge" title="Cấp độ CEFR hiện tại">CEFR @profile.Cefr</span>
+                        <span class="role-caption">@rank.Title</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="learner-stats-strip" aria-label="Thành tích cá nhân">
+                <div class="stat-chip amber" title="Chuỗi ngày học">
+                    <span class="stat-symbol" aria-hidden="true">🔥</span>
+                    <span class="stat-num">@profile.Streak</span>
+                    <span class="stat-lbl">ngày</span>
+                </div>
+                <div class="stat-chip rose" title="Năng lượng tim">
+                    <span class="stat-symbol" aria-hidden="true">♥</span>
+                    <span class="stat-num">@profile.Hearts/5</span>
+                    <span class="stat-lbl">tim</span>
+                </div>
+                <div class="stat-chip blue" title="Điểm kinh nghiệm">
+                    <span class="stat-symbol" aria-hidden="true">⚡</span>
+                    <span class="stat-num">@profile.Xp</span>
+                    <span class="stat-lbl">XP</span>
+                </div>
+                <a class="stat-chip emerald" asp-controller="Shop" asp-action="Index" title="Ví Xu · Bấm để mở Cửa hàng" style="text-decoration: none;">
+                    <span class="stat-symbol" aria-hidden="true">🪙</span>
+                    <span class="stat-num">@walletCoins</span>
+                    <span class="stat-lbl">Xu</span>
+                </a>
+            </div>
+        }
+
+        <nav class="sidebar-nav" aria-label="Trình đơn học tập di động">
+            <div class="nav-section-title">Học tập &amp; Rèn luyện</div>
+            <ul class="nav-list">
+                <li>
+                    <a class="nav-item @(currentController == "Home" && currentAction == "Index" ? "active" : "")" asp-controller="Home" asp-action="Index">
+                        <span class="nav-icon" aria-hidden="true">🏠</span>
+                        <span class="nav-label">Trang chủ</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item @(currentController == "Dashboard" && currentAction == "Index" ? "active" : "")" asp-controller="Dashboard" asp-action="Index">
+                        <span class="nav-icon" aria-hidden="true">🗺️</span>
+                        <span class="nav-label">Lộ trình học</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item @(currentController == "Placement" ? "active" : "")" asp-controller="Placement" asp-action="Index">
+                        <span class="nav-icon" aria-hidden="true">🎯</span>
+                        <span class="nav-label">Kiểm tra đầu vào</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item @(currentController == "Vocabulary" ? "active" : "")" asp-controller="Vocabulary" asp-action="Index">
+                        <span class="nav-icon" aria-hidden="true">📖</span>
+                        <span class="nav-label">Từ vựng</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item @(currentController == "Grammar" ? "active" : "")" asp-controller="Grammar" asp-action="Index">
+                        <span class="nav-icon" aria-hidden="true">📝</span>
+                        <span class="nav-label">Ngữ pháp</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item @(currentController == "Review" ? "active" : "")" asp-controller="Review" asp-action="Index">
+                        <span class="nav-icon" aria-hidden="true">🔄</span>
+                        <span class="nav-label">Ôn tập SRS</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item @(currentController == "Game" ? "active" : "")" asp-controller="Game" asp-action="Index">
+                        <span class="nav-icon" aria-hidden="true">🎮</span>
+                        <span class="nav-label">Đua từ 60s</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="nav-section-title" style="margin-top: 14px;">AI &amp; Luyện đề</div>
+            <ul class="nav-list">
+                <li>
+                    <a class="nav-item @(currentController == "Practice" ? "active" : "")" asp-controller="Practice" asp-action="Index">
+                        <span class="nav-icon" aria-hidden="true">🎯</span>
+                        <span class="nav-label">Luyện đề</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item @(currentController == "Coach" ? "active" : "")" asp-controller="Coach" asp-action="Index">
+                        <span class="nav-icon" aria-hidden="true">✍️</span>
+                        <span class="nav-label">AI Coach</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item @(currentController == "Roleplay" ? "active" : "")" asp-controller="Roleplay" asp-action="Index">
+                        <span class="nav-icon" aria-hidden="true">🎭</span>
+                        <span class="nav-label">Hội thoại AI</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="nav-section-title" style="margin-top: 14px;">Cá nhân &amp; Tiện ích</div>
+            <ul class="nav-list">
+                @if (profile != null)
+                {
+                    <li>
+                        <a class="nav-item @(currentController == "Profile" && currentAction == "Index" ? "active" : "")" asp-controller="Profile" asp-action="Index">
+                            <span class="nav-icon" aria-hidden="true">👤</span>
+                            <span class="nav-label">Hồ sơ cá nhân</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="nav-item @(currentController == "Profile" && currentAction == "Certificate" ? "active" : "")" asp-controller="Profile" asp-action="Certificate">
+                            <span class="nav-icon" aria-hidden="true">🎓</span>
+                            <span class="nav-label">Chứng nhận năng lực</span>
+                        </a>
+                    </li>
+                }
+                <li>
+                    <a class="nav-item @(currentController == "Shop" ? "active" : "")" asp-controller="Shop" asp-action="Index">
+                        <span class="nav-icon" aria-hidden="true">🛒</span>
+                        <span class="nav-label">Cửa hàng Xu</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item @(currentController == "History" ? "active" : "")" asp-controller="History" asp-action="Index">
+                        <span class="nav-icon" aria-hidden="true">📜</span>
+                        <span class="nav-label">Lịch sử học tập</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item @(currentController == "Dashboard" && currentAction == "Leaderboard" ? "active" : "")" asp-controller="Dashboard" asp-action="Leaderboard">
+                        <span class="nav-icon" aria-hidden="true">🏆</span>
+                        <span class="nav-label">Bảng xếp hạng</span>
+                    </a>
+                </li>
+            </ul>
+
+            @if (User.IsInRole("Admin"))
+            {
+                <div class="nav-section-title admin-section-title">Quản trị hệ thống</div>
+                <ul class="nav-list">
+                    <li>
+                        <a class="nav-item @(currentController == "Admin" ? "active" : "")" asp-controller="Admin" asp-action="Index">
+                            <span class="nav-icon" aria-hidden="true">⚙️</span>
+                            <span class="nav-label">Quản lý khóa học</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="nav-item @(currentController == "AdminVocabulary" ? "active" : "")" asp-controller="AdminVocabulary" asp-action="Index">
+                            <span class="nav-icon" aria-hidden="true">📚</span>
+                            <span class="nav-label">Quản lý Từ vựng</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="nav-item @(currentController == "AdminGrammar" ? "active" : "")" asp-controller="AdminGrammar" asp-action="Index">
+                            <span class="nav-icon" aria-hidden="true">📑</span>
+                            <span class="nav-label">Quản lý Ngữ pháp</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="nav-item @(currentController == "AdminPractice" ? "active" : "")" asp-controller="AdminPractice" asp-action="Index">
+                            <span class="nav-icon" aria-hidden="true">📋</span>
+                            <span class="nav-label">Quản lý Đề thi</span>
+                        </a>
+                    </li>
+                </ul>
+            }
+        </nav>
+
+        <div class="sidebar-footer">
+            @if (profile != null)
+            {
+                <form asp-controller="Account" asp-action="Logout" method="post" class="logout-form">
+                    <button type="submit" class="logout-btn">
+                        <span class="nav-icon" aria-hidden="true">🚪</span>
+                        <span>Đăng xuất</span>
+                    </button>
+                </form>
+            }
+            else
+            {
+                <div class="guest-auth-actions">
+                    <a class="button primary small full" asp-controller="Account" asp-action="Login">Đăng nhập</a>
+                    <a class="button secondary small full" asp-controller="Account" asp-action="Register">Tạo tài khoản</a>
+                </div>
+            }
+        </div>
+    </aside>
+
+    <!-- Backdrop overlay for mobile drawer -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Full-Width Content Shell -->
+    <div class="portal-layout">
         <div class="portal-content-wrap">
             <main id="main-content" class="portal-main-area">
                 @if (TempData["Error"] is string error)
