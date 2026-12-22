@@ -474,6 +474,65 @@ public class CoachTests
         }
     }
 
+    [Fact]
+    public async Task CloudOpenAiCompatibleAdapterRemapsRetiredGroqModelAndFallsBackOnModelNotFound()
+    {
+        var attemptedModels = new List<string>();
+        var reasoningEfforts = new List<string?>();
+        var handler = new DelegateHandler(async (req, ct) =>
+        {
+            var body = await req.Content!.ReadAsStringAsync(ct);
+            using var doc = JsonDocument.Parse(body);
+            var model = doc.RootElement.GetProperty("model").GetString() ?? "";
+            attemptedModels.Add(model);
+            reasoningEfforts.Add(doc.RootElement.TryGetProperty("reasoning_effort", out var re) ? re.GetString() : null);
+
+            if (model == "openai/gpt-oss-120b")
+            {
+                return new HttpResponseMessage(HttpStatusCode.NotFound)
+                {
+                    Content = new StringContent("{\"error\":{\"code\":\"model_not_found\"}}", Encoding.UTF8, "application/json")
+                };
+            }
+
+            var contentJson = JsonSerializer.Serialize(new
+            {
+                reply = "Nice fix storing DataProtection keys in Neon PostgreSQL!",
+                correction = (string?)null,
+                suggestion = "Câu trả lời rõ ràng và bám sát tình huống kỹ thuật.",
+                followUpQuestion = "How did you verify the fix on mobile browsers?"
+            });
+            var payload = JsonSerializer.Serialize(new
+            {
+                choices = new[] { new { message = new { content = contentJson } } }
+            });
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(payload, Encoding.UTF8, "application/json")
+            };
+        });
+
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Database:Demo"] = "false",
+            ["Ai:CloudApiUrl"] = "https://api.groq.com/openai/v1",
+            ["Ai:CloudApiKey"] = "test-cloud-key",
+            ["Ai:CloudModel"] = "llama-3.3-70b-versatile"
+        }).Build();
+
+        var service = new CoachService(new HttpClient(handler), config,
+            new TestHostEnvironment { EnvironmentName = Environments.Production });
+        var result = await service.RoleplayAsync(
+            "job_interview",
+            "I fixed the HTTP 400 error by saving DataProtection keys in Neon PostgreSQL.",
+            CancellationToken.None);
+
+        Assert.Equal(["openai/gpt-oss-120b", "openai/gpt-oss-20b"], attemptedModels);
+        Assert.Equal(["low", "low"], reasoningEfforts);
+        Assert.Equal("live", result.Mode);
+        Assert.Contains("Neon PostgreSQL", result.Reply);
+    }
+
     private sealed class DelegateHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> handler) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
