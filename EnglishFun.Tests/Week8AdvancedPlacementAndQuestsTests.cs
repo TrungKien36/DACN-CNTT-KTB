@@ -214,7 +214,7 @@ public class Week8AdvancedPlacementAndQuestsTests : IDisposable
 
         // 2. Dashboard renders Gamification Hub, Daily Quests, Badges, and C1 Course
         var dashHtml = WebUtility.HtmlDecode(await _client.GetStringAsync("/Dashboard"));
-        Assert.Contains("DANH HIỆU GAME HÓA", dashHtml);
+        Assert.Contains("HẠNG HỌC VIÊN", dashHtml);
         Assert.Contains("Khởi động ngày mới", dashHtml);
         Assert.Contains("Thử sức kỹ năng", dashHtml);
         Assert.Contains("Chinh phục AI & Từ vựng", dashHtml);

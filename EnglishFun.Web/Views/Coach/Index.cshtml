@@ -40,7 +40,7 @@
         <span class="notice-icon" aria-hidden="true">⚠️</span>
         <div>
             <strong>Đã sử dụng hết hạn mức trong ngày:</strong> Bạn đã thực hiện đủ @Model.DailyQuotaLimit lượt đánh giá hôm nay.
-            Hạn mức sẽ được làm mới vào ngày mai (UTC). Bạn vẫn có thể xem lại toàn bộ các bài đánh giá cũ trong phần
+            Hạn mức sẽ được làm mới vào ngày mai. Bạn vẫn có thể xem lại toàn bộ các bài đánh giá cũ trong phần
             <a asp-action="History" style="text-decoration: underline; font-weight: bold;">Lịch sử đánh giá</a>.
         </div>
     </div>
@@ -177,7 +177,7 @@
                 <h3 class="audio-section-title">🎙️ Hoặc thực hành ghi âm trực tiếp</h3>
                 <p class="notice-muted">
                     Bấm <strong>Thu âm</strong>, nói rõ bằng tiếng Anh (ít nhất 3 từ) rồi bấm <strong>Dừng</strong> để nghe lại và gửi bài.
-                    Hệ thống tự động chuyển giọng nói sang văn bản (Web Speech / Windows Offline STT) và chấm điểm bằng Local AI.
+                    Hệ thống sẽ tự động chuyển giọng nói sang văn bản, chấm điểm và góp ý chi tiết cho bạn.
                 </p>
 
                 <form asp-action="Audio" method="post" data-audio-form class="audio-recording-form">

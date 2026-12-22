@@ -52,12 +52,12 @@
 @if (Model.Gamification is GamificationSummary g)
 {
     <!-- Gamification Hub: Rank Tier + Daily Quests + Badges -->
-    <section class="card gamification-hub-card" aria-label="Trung tâm Game hóa và Nhiệm vụ ngày">
+    <section class="card gamification-hub-card" aria-label="Hạng học viên và Nhiệm vụ ngày">
         <div class="gamification-rank-header">
             <div class="rank-identity">
                 <span class="rank-emblem" aria-hidden="true">@g.Rank.Icon</span>
                 <div>
-                    <span class="eyebrow-tag">DANH HIỆU GAME HÓA · CẤP @g.Rank.TierLevel</span>
+                    <span class="eyebrow-tag">HẠNG HỌC VIÊN · CẤP @g.Rank.TierLevel</span>
                     <h2 class="rank-title">@g.Rank.Title</h2>
                     <p class="rank-meta-text">
                         @if (g.Rank.NextTargetXp > g.Rank.CurrentFloorXp)
@@ -382,7 +382,7 @@
             <div class="widget-icon" aria-hidden="true">📜</div>
             <h3 class="widget-title">Lịch sử &amp; Hồ sơ cá nhân</h3>
             <p class="widget-desc">
-                Xem lại toàn bộ kết quả bài học, test CAT12, thực hành ngữ pháp và cập nhật mật khẩu.
+                Xem lại kết quả học tập, bài kiểm tra đầu vào, ngữ pháp và quản lý tài khoản.
             </p>
             <div style="display: flex; gap: 0.5rem; flex-direction: column;">
                 <a class="button secondary small full" asp-controller="History" asp-action="Index">
@@ -398,14 +398,14 @@
             <div class="widget-icon" aria-hidden="true">🏆</div>
             <h3 class="widget-title">Bảng xếp hạng tuần</h3>
             <p class="widget-desc">
-                Xem thứ hạng XP của bạn cùng các học viên khác trong tuần này (tính từ thứ Hai UTC).
+                Xem thứ hạng XP của bạn cùng các học viên khác trong tuần này.
             </p>
             <div style="display: flex; gap: 0.5rem; flex-direction: column;">
                 <a class="button secondary small full" asp-action="Leaderboard">
                     Xem BXH XP tuần →
                 </a>
                 <a class="button primary small full" asp-controller="Game" asp-action="Index">
-                    🎮 Chơi Đua từ 60s &amp; BXH riêng →
+                    🎮 Chơi Đua từ 60 giây →
                 </a>
             </div>
         </article>

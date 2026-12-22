@@ -13,7 +13,7 @@
                 @(isWriting ? "Bài viết" : "Bài nói") · Mục tiêu @Model.Exam.ToUpperInvariant()
             </h1>
             <p class="portal-page-desc">
-                Mã công việc: <code>@Model.Id</code> · Gửi lúc @Model.CreatedAtUtc.ToString("dd/MM/yyyy HH:mm:ss") UTC
+                Mã bài: <code>@Model.Id.ToString("N")[..8]</code> · Gửi lúc @Model.CreatedAtUtc.ToString("dd/MM/yyyy HH:mm")
             </p>
         </div>
         <div class="quota-meter-badge" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 1rem; text-align: right;">
@@ -43,7 +43,7 @@
             <div>
                 <strong>Trạng thái: Đang chờ trong hàng đợi.</strong>
                 <p style="margin: 0.25rem 0 0 0; font-size: 0.9rem;">
-                    Công việc của bạn đã được xếp vào hàng đợi xử lý. Máy chủ đang tự động tiếp nhận. Trang này sẽ tự cập nhật khi có kết quả.
+                    Bài làm của bạn đang chờ xử lý. Trang sẽ tự động cập nhật ngay khi có kết quả.
                 </p>
             </div>
         </div>
@@ -67,7 +67,7 @@
             <div>
                 <strong>Đánh giá không thành công:</strong> @(Model.ErrorMessage ?? "Không thể hoàn tất đánh giá lúc này.")
                 <p style="margin: 0.25rem 0 0 0; font-size: 0.9rem;">
-                    Hệ thống phản ánh trung thực trạng thái thất bại và không tạo kết quả giả định.
+                    Vui lòng kiểm tra lại kết nối và thử gửi lại sau ít phút.
                 </p>
             </div>
         </div>
@@ -77,8 +77,7 @@
         <div role="status" class="notice success">
             <span class="notice-icon" aria-hidden="true">✅</span>
             <div>
-                <strong>Đánh giá hoàn tất:</strong> Kết quả đã được lưu trữ bền vững dạng snapshot.
-                Tải lại trang sẽ không tính thêm lượt sử dụng hoặc đánh giá lại.
+                <strong>Đánh giá hoàn tất:</strong> Kết quả đã được lưu vào lịch sử học tập của bạn.
             </div>
         </div>
     }
@@ -217,10 +216,9 @@
         {
             <div class="empty-state">
                 <div class="empty-icon" aria-hidden="true">🛡️</div>
-                <h2 class="empty-title">Ảnh chụp kết quả đã được dọn dẹp</h2>
+                <h2 class="empty-title">Chi tiết bài làm đã hết hạn lưu trữ</h2>
                 <p class="empty-desc">
-                    Nội dung bài làm và chi tiết kết quả đánh giá đã được dọn dẹp theo chính sách lưu trữ bảo mật cục bộ (7 ngày).
-                    Bản ghi đánh giá tối thiểu vẫn được lưu trữ bền vững trong hồ sơ của bạn.
+                    Nội dung bài làm và nhận xét chi tiết chỉ được lưu trong 7 ngày để bảo vệ quyền riêng tư. Điểm số của bạn vẫn được giữ lại trong hồ sơ.
                 </p>
             </div>
         }

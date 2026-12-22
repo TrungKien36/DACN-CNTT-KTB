@@ -157,7 +157,7 @@
 
                     const aiBubble = document.createElement('div');
                     aiBubble.style.cssText = 'background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 0.85rem 1rem; align-self: flex-start; max-width: 88%;';
-                    aiBubble.innerHTML = `<div style="font-size: 0.78rem; font-weight: 700; color: #1d4ed8; margin-bottom: 0.25rem;">🤖 AI Partner (${data.mode === 'live' ? 'Local AI Live' : 'Demo'})</div>` +
+                    aiBubble.innerHTML = `<div style="font-size: 0.78rem; font-weight: 700; color: #1d4ed8; margin-bottom: 0.25rem;">🤖 AI Partner${data.mode === 'live' ? '' : ' (Demo)'}</div>` +
                         `<div style="color: #1e293b; line-height: 1.5;"></div>` +
                         `<div style="color: #1e40af; font-weight: 600; margin-top: 0.45rem;"></div>`;
                     aiBubble.children[1].textContent = data.reply || '';
