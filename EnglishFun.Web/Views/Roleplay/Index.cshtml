@@ -7,7 +7,7 @@
     <span class="eyebrow-tag">TƯƠNG TÁC HỘI THOẠI THỰC TẾ · AI ROLEPLAY</span>
     <h1 class="portal-page-title">Luyện phản xạ giao tiếp 2 chiều theo tình huống</h1>
     <p class="portal-page-desc">
-        Đóng vai trực tiếp cùng AI theo các bối cảnh phỏng vấn, phòng thi IELTS Speaking, du lịch và họp dự án. Nhận phản hồi ngữ pháp tức thì sau mỗi lượt lời.
+        Đóng vai trực tiếp cùng AI theo các bối cảnh phỏng vấn, phòng thi IELTS Speaking, du lịch và họp dự án. Bấm biểu tượng micro để nói tiếng Anh trực tiếp hoặc gõ văn bản.
     </p>
 </div>
 
@@ -24,36 +24,65 @@
             </select>
         </div>
 
+        <div class="roleplay-toolbar" aria-label="Cài đặt giọng nói hội thoại">
+            <button type="button" id="roleplay-tts-toggle" class="roleplay-toggle-pill active" aria-pressed="true" title="Tự động đọc thành tiếng câu trả lời của AI">
+                <span aria-hidden="true">🔊</span>
+                <span>Tự đọc lời AI</span>
+            </button>
+            <label class="roleplay-toggle-pill roleplay-check-pill" title="Tự động gửi tin nhắn ngay khi bạn nói xong">
+                <input type="checkbox" id="roleplay-autosend-toggle" />
+                <span>⚡ Tự gửi sau khi nói</span>
+            </label>
+        </div>
+
         <div id="roleplay-chat-log" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem; min-height: 280px; max-height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.85rem; margin-bottom: 1rem;">
             <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 0.85rem 1rem; align-self: flex-start; max-width: 88%;">
-                <div style="font-size: 0.78rem; font-weight: 700; color: #1d4ed8; margin-bottom: 0.25rem;">🤖 AI Partner</div>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.25rem;">
+                    <span style="font-size: 0.78rem; font-weight: 700; color: #1d4ed8;">🤖 AI Partner</span>
+                    <button type="button" id="roleplay-opening-speak" class="roleplay-speak-btn" title="Nghe lại câu này" aria-label="Nghe lại câu chào của AI">🔊</button>
+                </div>
                 <div id="roleplay-opening-line" style="color: #1e293b; line-height: 1.5;">
                     Welcome! Could you briefly introduce yourself and tell me what motivates you to apply for this position?
                 </div>
             </div>
         </div>
 
-        <form id="roleplay-form" asp-action="Turn" method="post" style="display: flex; gap: 0.65rem; align-items: flex-start;">
-            <input type="text"
-                   id="roleplay-input"
-                   name="message"
-                   required
-                   minlength="2"
-                   maxlength="2000"
-                   class="filter-search-input"
-                   style="flex: 1;"
-                   placeholder="Nhập câu trả lời tiếng Anh của bạn (ví dụ: I have worked on web applications for two years)..." />
-            <button type="submit" id="roleplay-send-btn" class="button primary small" style="white-space: nowrap; padding: 0.7rem 1.2rem;">
+        <form id="roleplay-form" asp-action="Turn" method="post" class="roleplay-input-form">
+            <div class="roleplay-input-shell">
+                <input type="text"
+                       id="roleplay-input"
+                       name="message"
+                       required
+                       minlength="2"
+                       maxlength="2000"
+                       class="roleplay-text-input"
+                       placeholder="Nhập hoặc bấm micro để nói tiếng Anh..." />
+                <button type="button"
+                        id="roleplay-mic-btn"
+                        class="roleplay-mic-btn"
+                        aria-label="Nói bằng micro"
+                        aria-pressed="false"
+                        title="Bấm để nói tiếng Anh (tự chuyển thành chữ)">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                        <line x1="12" y1="19" x2="12" y2="23" />
+                        <line x1="8" y1="23" x2="16" y2="23" />
+                    </svg>
+                </button>
+            </div>
+            <button type="submit" id="roleplay-send-btn" class="button primary small" style="white-space: nowrap; padding: 0.72rem 1.2rem;">
                 Gửi lượt lời →
             </button>
         </form>
+        <div id="roleplay-voice-status" class="roleplay-voice-status" role="status" aria-live="polite" hidden></div>
     </section>
 
     <section class="card">
         <h2 class="sub-title">2. Gợi ý sửa câu &amp; Phản xạ</h2>
         <div id="roleplay-feedback-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem;">
             <p style="margin: 0; color: #64748b;">
-                Sau mỗi tin nhắn bạn gửi, AI sẽ đóng vai trả lời tự nhiên bằng tiếng Anh, đồng thời hiển thị gợi ý sửa ngữ pháp hoặc cách diễn đạt chuẩn xác hơn tại đây.
+                Sau mỗi tin nhắn bạn gửi (bằng gõ phím hoặc giọng nói), AI sẽ đóng vai trả lời tự nhiên bằng tiếng Anh, đọc lại thành tiếng và hiển thị gợi ý sửa ngữ pháp tại đây.
             </p>
         </div>
     </section>
@@ -69,6 +98,11 @@
             const feedbackBox = document.getElementById('roleplay-feedback-box');
             const sendBtn = document.getElementById('roleplay-send-btn');
             const openingLine = document.getElementById('roleplay-opening-line');
+            const openingSpeakBtn = document.getElementById('roleplay-opening-speak');
+            const micBtn = document.getElementById('roleplay-mic-btn');
+            const voiceStatus = document.getElementById('roleplay-voice-status');
+            const ttsToggle = document.getElementById('roleplay-tts-toggle');
+            const autoSendToggle = document.getElementById('roleplay-autosend-toggle');
 
             const openings = {
                 job_interview: "Welcome! Could you briefly introduce yourself and tell me what motivates you to apply for this position?",
@@ -81,25 +115,312 @@
                 { role: 'assistant', content: openingLine ? openingLine.textContent.trim() : openings.job_interview }
             ];
 
+            // --- Text-to-Speech (AI Voice Reply) ---
+            let autoSpeakAi = true;
+            function stopSpeaking() {
+                if ('speechSynthesis' in window) {
+                    try { window.speechSynthesis.cancel(); } catch { }
+                }
+            }
+            function speakText(text) {
+                if (!text || !('speechSynthesis' in window)) return;
+                stopSpeaking();
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'en-US';
+                u.rate = 0.96;
+                window.speechSynthesis.speak(u);
+            }
+
+            if (ttsToggle) {
+                ttsToggle.addEventListener('click', () => {
+                    autoSpeakAi = !autoSpeakAi;
+                    ttsToggle.classList.toggle('active', autoSpeakAi);
+                    ttsToggle.setAttribute('aria-pressed', autoSpeakAi ? 'true' : 'false');
+                    if (!autoSpeakAi) stopSpeaking();
+                });
+            }
+
+            if (openingSpeakBtn && openingLine) {
+                openingSpeakBtn.addEventListener('click', () => speakText(openingLine.textContent.trim()));
+            }
+
+            window.addEventListener('pagehide', stopSpeaking);
+
+            // --- Voice Status Helper ---
+            function setVoiceStatus(message, mode) {
+                if (!voiceStatus) return;
+                if (!message) {
+                    voiceStatus.hidden = true;
+                    voiceStatus.textContent = '';
+                    voiceStatus.className = 'roleplay-voice-status';
+                    return;
+                }
+                voiceStatus.hidden = false;
+                voiceStatus.textContent = message;
+                voiceStatus.className = `roleplay-voice-status ${mode || ''}`.trim();
+            }
+
+            function setMicState(state) {
+                if (!micBtn) return;
+                micBtn.classList.toggle('listening', state === 'listening');
+                micBtn.classList.toggle('processing', state === 'processing');
+                micBtn.setAttribute('aria-pressed', state === 'listening' ? 'true' : 'false');
+                micBtn.disabled = state === 'processing';
+                micBtn.title = state === 'listening'
+                    ? 'Đang nghe... Bấm lần nữa để dừng'
+                    : (state === 'processing' ? 'Đang chuyển giọng nói thành văn bản...' : 'Bấm để nói tiếng Anh (tự chuyển thành chữ)');
+            }
+
+            function maybeAutoSubmit() {
+                if (!autoSendToggle || !autoSendToggle.checked) return;
+                const val = (input.value || '').trim();
+                if (val.length >= 2 && !sendBtn.disabled) {
+                    if (typeof form.requestSubmit === 'function') {
+                        form.requestSubmit();
+                    } else {
+                        sendBtn.click();
+                    }
+                }
+            }
+
+            // --- Dual-Engine Speech-to-Text (Live Web Speech API + Whisper Fallback) ---
+            const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+            let preferWhisperFallback = !SpeechRecognitionCtor;
+            let recognition = null;
+            let mediaRecorder = null;
+            let mediaStream = null;
+            let recordChunks = [];
+            let recordTimer = null;
+            let voiceMode = 'idle'; // 'idle' | 'speech' | 'whisper' | 'processing'
+            let baseInputText = '';
+            let gotSpeechErrorFallback = false;
+
+            function cleanupStream() {
+                if (recordTimer) {
+                    clearTimeout(recordTimer);
+                    recordTimer = null;
+                }
+                if (mediaStream) {
+                    mediaStream.getTracks().forEach((t) => t.stop());
+                    mediaStream = null;
+                }
+            }
+
+            function getCsrfToken() {
+                const tokenEl = form ? form.querySelector('input[name="__RequestVerificationToken"]') : null;
+                return tokenEl ? tokenEl.value : '';
+            }
+
+            async function startWhisperRecording() {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+                    setMicState('idle');
+                    voiceMode = 'idle';
+                    setVoiceStatus('Trình duyệt này chưa hỗ trợ ghi âm micro. Hãy dùng Chrome, Edge hoặc gõ trực tiếp.', 'error');
+                    return;
+                }
+
+                try {
+                    stopSpeaking();
+                    mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    recordChunks = [];
+                    const preferredMime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4']
+                        .find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m));
+                    mediaRecorder = preferredMime ? new MediaRecorder(mediaStream, { mimeType: preferredMime }) : new MediaRecorder(mediaStream);
+
+                    mediaRecorder.ondataavailable = (ev) => {
+                        if (ev.data && ev.data.size > 0) recordChunks.push(ev.data);
+                    };
+
+                    mediaRecorder.onstop = async () => {
+                        const mimeType = mediaRecorder.mimeType || 'audio/webm';
+                        cleanupStream();
+                        const blob = new Blob(recordChunks, { type: mimeType });
+                        recordChunks = [];
+
+                        if (blob.size < 400) {
+                            voiceMode = 'idle';
+                            setMicState('idle');
+                            setVoiceStatus('Đoạn ghi âm quá ngắn. Hãy bấm mic và nói rõ hơn.', 'error');
+                            return;
+                        }
+
+                        voiceMode = 'processing';
+                        setMicState('processing');
+                        setVoiceStatus('⏳ Đang chuyển giọng nói thành chữ bằng AI Whisper...', 'processing');
+
+                        try {
+                            const fd = new FormData();
+                            fd.append('__RequestVerificationToken', getCsrfToken());
+                            const ext = mimeType.includes('ogg') ? 'ogg' : (mimeType.includes('mp4') ? 'm4a' : 'webm');
+                            fd.append('audio', blob, `roleplay.${ext}`);
+
+                            const res = await fetch('/Roleplay/Transcribe', {
+                                method: 'POST',
+                                body: fd
+                            });
+                            const data = await res.json();
+                            if (!res.ok || !data.text) {
+                                setVoiceStatus(data.error || 'Không nhận diện được lời nói tiếng Anh rõ ràng. Hãy thử lại.', 'error');
+                                return;
+                            }
+
+                            const prefix = baseInputText ? baseInputText + ' ' : '';
+                            input.value = (prefix + data.text.trim()).trim();
+                            setVoiceStatus(`✓ Đã ghi nhận: "${data.text.trim()}"`, 'success');
+                            input.focus();
+                            maybeAutoSubmit();
+                        } catch {
+                            setVoiceStatus('Mất kết nối khi nhận diện giọng nói. Vui lòng thử lại.', 'error');
+                        } finally {
+                            voiceMode = 'idle';
+                            setMicState('idle');
+                        }
+                    };
+
+                    mediaRecorder.start();
+                    voiceMode = 'whisper';
+                    setMicState('listening');
+                    setVoiceStatus('🎙️ Đang ghi âm... Nói xong bấm nút micro lần nữa để chuyển thành chữ (tối đa 30s).', 'listening');
+
+                    recordTimer = setTimeout(() => {
+                        if (voiceMode === 'whisper' && mediaRecorder && mediaRecorder.state === 'recording') {
+                            mediaRecorder.stop();
+                        }
+                    }, 30000);
+                } catch (err) {
+                    cleanupStream();
+                    voiceMode = 'idle';
+                    setMicState('idle');
+                    if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+                        setVoiceStatus('Trình duyệt chưa cấp quyền micro. Hãy bấm biểu tượng ổ khóa trên thanh địa chỉ để cho phép micro.', 'error');
+                    } else {
+                        setVoiceStatus('Không mở được micro. Hãy kiểm tra thiết bị thu âm của bạn.', 'error');
+                    }
+                }
+            }
+
+            function startSpeechRecognition() {
+                stopSpeaking();
+                gotSpeechErrorFallback = false;
+                baseInputText = (input.value || '').trim();
+                let finalTranscript = '';
+
+                try {
+                    recognition = new SpeechRecognitionCtor();
+                    recognition.lang = 'en-US';
+                    recognition.interimResults = true;
+                    recognition.continuous = false;
+                    recognition.maxAlternatives = 1;
+
+                    recognition.onstart = () => {
+                        voiceMode = 'speech';
+                        setMicState('listening');
+                        setVoiceStatus('🎙️ Đang nghe tiếng Anh... Hãy nói rõ vào micro (chữ sẽ hiện trực tiếp).', 'listening');
+                    };
+
+                    recognition.onresult = (event) => {
+                        let interim = '';
+                        for (let i = event.resultIndex; i < event.results.length; i++) {
+                            const chunk = event.results[i][0].transcript;
+                            if (event.results[i].isFinal) {
+                                finalTranscript += chunk + ' ';
+                            } else {
+                                interim += chunk;
+                            }
+                        }
+                        const spoken = (finalTranscript + interim).trim();
+                        const prefix = baseInputText ? baseInputText + ' ' : '';
+                        input.value = (prefix + spoken).trim();
+                    };
+
+                    recognition.onerror = (event) => {
+                        const code = event && event.error;
+                        if (code === 'network' || code === 'service-not-allowed') {
+                            gotSpeechErrorFallback = true;
+                            preferWhisperFallback = true;
+                            setVoiceStatus('🎙️ Trình duyệt chặn nhận diện trực tiếp — đang chuyển sang ghi âm AI (Whisper)...', 'processing');
+                            return;
+                        }
+                        if (code === 'not-allowed') {
+                            setVoiceStatus('Trình duyệt chưa cấp quyền micro. Hãy bấm biểu tượng ổ khóa trên thanh địa chỉ để cho phép micro.', 'error');
+                            return;
+                        }
+                        if (code === 'no-speech') {
+                            setVoiceStatus('Chưa nghe thấy giọng nói. Hãy bấm micro và nói gần hơn.', 'error');
+                            return;
+                        }
+                        if (code !== 'aborted') {
+                            setVoiceStatus('Không nhận diện được giọng nói. Vui lòng thử lại.', 'error');
+                        }
+                    };
+
+                    recognition.onend = () => {
+                        recognition = null;
+                        if (gotSpeechErrorFallback) {
+                            gotSpeechErrorFallback = false;
+                            startWhisperRecording();
+                            return;
+                        }
+                        voiceMode = 'idle';
+                        setMicState('idle');
+                        if (finalTranscript.trim().length >= 2) {
+                            setVoiceStatus(`✓ Đã ghi nhận: "${finalTranscript.trim()}"`, 'success');
+                            input.focus();
+                            maybeAutoSubmit();
+                        }
+                    };
+
+                    recognition.start();
+                } catch {
+                    preferWhisperFallback = true;
+                    startWhisperRecording();
+                }
+            }
+
+            if (micBtn) {
+                micBtn.addEventListener('click', () => {
+                    if (voiceMode === 'speech' && recognition) {
+                        recognition.stop();
+                        return;
+                    }
+                    if (voiceMode === 'whisper' && mediaRecorder && mediaRecorder.state === 'recording') {
+                        mediaRecorder.stop();
+                        return;
+                    }
+                    if (voiceMode === 'processing') return;
+
+                    baseInputText = (input.value || '').trim();
+                    if (preferWhisperFallback) {
+                        startWhisperRecording();
+                    } else {
+                        startSpeechRecognition();
+                    }
+                });
+            }
+
             if (scenarioSelect && openingLine) {
                 scenarioSelect.addEventListener('change', () => {
+                    stopSpeaking();
                     const nextOpening = openings[scenarioSelect.value] || openings.job_interview;
                     openingLine.textContent = nextOpening;
                     chatHistory = [{ role: 'assistant', content: nextOpening }];
                     while (chatLog.children.length > 1) {
                         chatLog.removeChild(chatLog.lastChild);
                     }
+                    setVoiceStatus('');
                 });
             }
 
             if (!form) return;
             form.addEventListener('submit', async (e) => {
                 e.preventDefault();
+                if (voiceMode === 'speech' && recognition) {
+                    try { recognition.abort(); } catch { }
+                }
                 const text = (input.value || '').trim();
                 if (text.length < 2) return;
 
-                const tokenEl = form.querySelector('input[name="__RequestVerificationToken"]');
-                const csrf = tokenEl ? tokenEl.value : '';
+                const csrf = getCsrfToken();
                 const scenario = scenarioSelect ? scenarioSelect.value : 'job_interview';
 
                 const userBubble = document.createElement('div');
@@ -114,6 +435,7 @@
 
                 chatLog.scrollTop = chatLog.scrollHeight;
                 input.value = '';
+                setVoiceStatus('');
                 sendBtn.disabled = true;
 
                 try {
@@ -140,18 +462,44 @@
                         return;
                     }
 
+                    const fullReplyText = `${data.reply || ''} ${data.followUpQuestion || ''}`.trim();
                     const aiBubble = document.createElement('div');
                     aiBubble.style.cssText = 'background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 0.85rem 1rem; align-self: flex-start; max-width: 88%;';
-                    aiBubble.innerHTML = `<div style="font-size: 0.78rem; font-weight: 700; color: #1d4ed8; margin-bottom: 0.25rem;">🤖 AI Partner${data.mode === 'live' ? '' : ' (Demo)'}</div>` +
-                        `<div style="color: #1e293b; line-height: 1.5;"></div>` +
-                        `<div style="color: #1e40af; font-weight: 600; margin-top: 0.45rem;"></div>`;
-                    aiBubble.children[1].textContent = data.reply || '';
-                    aiBubble.children[2].textContent = data.followUpQuestion || '';
+                    const headRow = document.createElement('div');
+                    headRow.style.cssText = 'display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.25rem;';
+                    const labelEl = document.createElement('span');
+                    labelEl.style.cssText = 'font-size: 0.78rem; font-weight: 700; color: #1d4ed8;';
+                    labelEl.textContent = `🤖 AI Partner${data.mode === 'live' ? '' : ' (Demo)'}`;
+                    const speakBubbleBtn = document.createElement('button');
+                    speakBubbleBtn.type = 'button';
+                    speakBubbleBtn.className = 'roleplay-speak-btn';
+                    speakBubbleBtn.title = 'Nghe lại câu này';
+                    speakBubbleBtn.setAttribute('aria-label', 'Nghe lại câu trả lời của AI');
+                    speakBubbleBtn.textContent = '🔊';
+                    speakBubbleBtn.addEventListener('click', () => speakText(fullReplyText));
+                    headRow.appendChild(labelEl);
+                    headRow.appendChild(speakBubbleBtn);
+
+                    const replyEl = document.createElement('div');
+                    replyEl.style.cssText = 'color: #1e293b; line-height: 1.5;';
+                    replyEl.textContent = data.reply || '';
+
+                    const followEl = document.createElement('div');
+                    followEl.style.cssText = 'color: #1e40af; font-weight: 600; margin-top: 0.45rem;';
+                    followEl.textContent = data.followUpQuestion || '';
+
+                    aiBubble.appendChild(headRow);
+                    aiBubble.appendChild(replyEl);
+                    if (data.followUpQuestion) aiBubble.appendChild(followEl);
                     chatLog.appendChild(aiBubble);
                     chatLog.scrollTop = chatLog.scrollHeight;
 
                     chatHistory.push({ role: 'user', content: text });
-                    chatHistory.push({ role: 'assistant', content: `${data.reply || ''} ${data.followUpQuestion || ''}`.trim() });
+                    chatHistory.push({ role: 'assistant', content: fullReplyText });
+
+                    if (autoSpeakAi && fullReplyText) {
+                        speakText(fullReplyText);
+                    }
 
                     if (feedbackBox) {
                         feedbackBox.innerHTML = '';

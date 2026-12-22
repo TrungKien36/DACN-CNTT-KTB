@@ -533,6 +533,40 @@ public class CoachTests
         Assert.Contains("Neon PostgreSQL", result.Reply);
     }
 
+    [Fact]
+    public async Task CloudOpenAiCompatibleAdapterTranscribesRoleplayAudioWithCodecMime()
+    {
+        string? capturedPath = null;
+        string? capturedMultipart = null;
+        var handler = new DelegateHandler(async (req, ct) =>
+        {
+            capturedPath = req.RequestUri?.AbsolutePath;
+            capturedMultipart = await req.Content!.ReadAsStringAsync(ct);
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("{\"text\":\"  Hello, nice to meet you. I am applying for the developer role.  \"}", Encoding.UTF8, "application/json")
+            };
+        });
+
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Database:Demo"] = "false",
+            ["Ai:CloudApiUrl"] = "https://api.groq.com/openai/v1",
+            ["Ai:CloudApiKey"] = "test-cloud-key",
+            ["Ai:CloudSttModel"] = "whisper-large-v3-turbo"
+        }).Build();
+
+        var service = new CoachService(new HttpClient(handler), config,
+            new TestHostEnvironment { EnvironmentName = Environments.Production });
+        var transcript = await service.TranscribeRoleplayAudioAsync(new byte[128], "audio/webm;codecs=opus", CancellationToken.None);
+
+        Assert.Equal("/openai/v1/audio/transcriptions", capturedPath);
+        Assert.NotNull(capturedMultipart);
+        Assert.Contains("recording.webm", capturedMultipart);
+        Assert.Contains("whisper-large-v3-turbo", capturedMultipart);
+        Assert.Equal("Hello, nice to meet you. I am applying for the developer role.", transcript);
+    }
+
     private sealed class DelegateHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> handler) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
