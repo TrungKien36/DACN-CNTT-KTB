@@ -11,7 +11,7 @@ public class VocabularyController(
     TimeProvider clock
 ) : Controller
 {
-    public async Task<IActionResult> Index(string? topic, string? q, string? cefr, int page = 1)
+    public async Task<IActionResult> Index(string? topic, string? q, string? cefr, int page = 1, string? addWord = null)
     {
         var model = await vocabularyService.GetListAsync(
             current.Id,
@@ -20,6 +20,11 @@ public class VocabularyController(
             cefr,
             page
         );
+
+        if (!string.IsNullOrWhiteSpace(addWord))
+        {
+            ViewBag.AddWord = addWord.Trim();
+        }
 
         return View(model);
     }

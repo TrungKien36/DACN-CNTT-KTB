@@ -686,7 +686,16 @@
                     cefrEl.textContent = data.cefr || 'B1';
                     ipaEl.textContent = `${data.ipa || ''} · ${data.partOfSpeech || ''}`;
                     meaningEl.textContent = data.vietnameseDefinition || '';
-                    if (saveLink) saveLink.href = `/Vocabulary?q=${encodeURIComponent(data.word || sel)}`;
+                    if (saveLink) {
+                        const targetWord = encodeURIComponent(data.word || sel);
+                        if (data.found) {
+                            saveLink.href = `/Vocabulary?q=${targetWord}`;
+                            saveLink.textContent = '📖 Mở trong Kho từ / Lưu SRS';
+                        } else {
+                            saveLink.href = `/Vocabulary?addWord=${targetWord}`;
+                            saveLink.textContent = '➕ Thêm từ này vào Sổ từ cá nhân';
+                        }
+                    }
                     popup.style.display = 'block';
                 } catch { }
             });

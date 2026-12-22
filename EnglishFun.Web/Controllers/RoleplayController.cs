@@ -1,11 +1,19 @@
 using EnglishFun.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace EnglishFun.Web.Controllers;
 
 [Authorize]
-public class RoleplayController(CoachService coach) : Controller
+public class RoleplayController(
+    CoachService coach,
+    CurrentUser current,
+    IMemoryCache cache,
+    IConfiguration config,
+    TimeProvider clock
+) : Controller
 {
     private const long MaxAudioBytes = 5 * 1024 * 1024;
     private static readonly HashSet<string> AllowedAudioMimeTypes = new(StringComparer.OrdinalIgnoreCase)
@@ -19,21 +27,53 @@ public class RoleplayController(CoachService coach) : Controller
         "audio/x-m4a"
     };
 
+    private int GetDailyLimit() => Math.Clamp(config.GetValue<int?>("Coach:RoleplayDailyLimit") ?? 30, 5, 200);
+    private string GetTurnCacheKey() => $"roleplay_turns:{current.Id}:{clock.GetUtcNow():yyyyMMdd}";
+
     [HttpGet]
     public IActionResult Index(string scenario = "job_interview")
     {
+        var dailyLimit = GetDailyLimit();
+        var usedToday = cache.Get<int>(GetTurnCacheKey());
         ViewBag.Scenario = scenario;
+        ViewBag.DailyLimit = dailyLimit;
+        ViewBag.RemainingTurns = Math.Max(0, dailyLimit - usedToday);
         return View();
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("coach")]
     public async Task<IActionResult> Turn(string scenario, string message, string? history, CancellationToken token)
     {
+        var dailyLimit = GetDailyLimit();
+        var cacheKey = GetTurnCacheKey();
+        var usedToday = cache.Get<int>(cacheKey);
+        if (usedToday >= dailyLimit)
+        {
+            return StatusCode(StatusCodes.Status429TooManyRequests, new
+            {
+                error = $"Bạn đã dùng hết {dailyLimit} lượt hội thoại AI hôm nay. Hãy quay lại luyện tiếp vào ngày mai nhé!"
+            });
+        }
+
         try
         {
             var result = await coach.RoleplayAsync(scenario, message, token, history);
-            return Json(result);
+            var nextUsed = usedToday + 1;
+            cache.Set(cacheKey, nextUsed, TimeSpan.FromDays(1));
+            var remainingToday = Math.Max(0, dailyLimit - nextUsed);
+
+            return Json(new
+            {
+                mode = result.Mode,
+                reply = result.Reply,
+                correction = result.Correction,
+                suggestion = result.Suggestion,
+                followUpQuestion = result.FollowUpQuestion,
+                remainingToday,
+                dailyLimit
+            });
         }
         catch (ArgumentException ex)
         {
@@ -44,6 +84,7 @@ public class RoleplayController(CoachService coach) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("coach")]
     [RequestSizeLimit(6 * 1024 * 1024)]
     public async Task<IActionResult> Transcribe(IFormFile? audio, CancellationToken token)
     {

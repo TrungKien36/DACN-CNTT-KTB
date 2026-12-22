@@ -752,6 +752,18 @@ public class VocabularyAndReviewHttpTests : IDisposable
         Assert.Contains("Thẻ đến hạn: <strong>1 thẻ</strong>", afterResetHtml);
     }
 
+    [Fact]
+    public async Task VocabularyQuickAddPrefillsAndOpensPersonalFlashcardForm()
+    {
+        await LoginAsStudentAsync(client);
+
+        var html = await client.GetStringAsync("/Vocabulary?addWord=particular");
+        Assert.Contains("id=\"personal-flashcard-box\"", html);
+        Assert.Contains("open=\"open\"", html);
+        Assert.Contains("value=\"particular\"", html);
+        Assert.Contains("personal-vocab-highlight", html);
+    }
+
     public void Dispose()
     {
         if (disposed) return;

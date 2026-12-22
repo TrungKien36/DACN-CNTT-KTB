@@ -43,3 +43,7 @@ services:
         sync: false
       - key: App__PublicOrigin
         sync: false
+      - key: Email__WebhookUrl
+        sync: false
+      - key: Email__WebhookSecret
+        sync: false

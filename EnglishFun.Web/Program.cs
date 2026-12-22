@@ -84,8 +84,10 @@ builder.Services.AddScoped<ReviewService>();            // Ôn tập từ vựng
 builder.Services.AddScoped<GrammarService>();           // Chủ điểm ngữ pháp & bài tập
 builder.Services.AddScoped<PracticeExamService>();      // Bộ đề luyện thi có tính giờ
 builder.Services.AddScoped<HistoryService>();           // Tổng hợp lịch sử học tập đa phân hệ
-builder.Services.AddScoped<IAuthMailService, AuthMailService>(); // Gửi mail khôi phục mật khẩu (Preview / SMTP)
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<IAuthMailService, AuthMailService>(); // Gửi mail khôi phục mật khẩu (Preview / Webhook HTTPS / SMTP)
 builder.Services.AddScoped<CoachQueueService>();        // Hàng đợi, Nonce chống gửi trùng & Hạn mức ngày cho AI Coach
+builder.Services.AddHttpClient("EmailWebhook", client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddHttpClient<CoachService>(client => client.Timeout = TimeSpan.FromSeconds(120));
 builder.Services.AddHostedService<CoachWorker>();       // Background Worker chấm bài Writing/Speaking bất đồng bộ
 

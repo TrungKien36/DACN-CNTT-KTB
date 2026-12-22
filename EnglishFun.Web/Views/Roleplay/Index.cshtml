@@ -1,6 +1,8 @@
 @{
     ViewData["Title"] = "Hội thoại AI Roleplay 2 chiều";
     var currentScenario = (ViewBag.Scenario as string) ?? "job_interview";
+    var dailyLimit = ViewBag.DailyLimit is int dl ? dl : 30;
+    var remainingTurns = ViewBag.RemainingTurns is int rt ? rt : dailyLimit;
 }
 
 <div class="portal-page-header">
@@ -33,6 +35,9 @@
                 <input type="checkbox" id="roleplay-autosend-toggle" />
                 <span>⚡ Tự gửi sau khi nói</span>
             </label>
+            <span class="roleplay-quota-pill" id="roleplay-quota-pill" title="Số lượt hội thoại AI còn lại hôm nay">
+                💬 Còn <strong id="roleplay-remaining">@remainingTurns</strong>/@dailyLimit lượt hôm nay
+            </span>
         </div>
 
         <div id="roleplay-chat-log" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem; min-height: 280px; max-height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.85rem; margin-bottom: 1rem;">
@@ -79,11 +84,16 @@
     </section>
 
     <section class="card">
-        <h2 class="sub-title">2. Gợi ý sửa câu &amp; Phản xạ</h2>
-        <div id="roleplay-feedback-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem;">
-            <p style="margin: 0; color: #64748b;">
-                Sau mỗi tin nhắn bạn gửi (bằng gõ phím hoặc giọng nói), AI sẽ đóng vai trả lời tự nhiên bằng tiếng Anh, đọc lại thành tiếng và hiển thị gợi ý sửa ngữ pháp tại đây.
-            </p>
+        <div class="roleplay-feedback-header">
+            <h2 class="sub-title" style="margin: 0;">2. Gợi ý sửa câu &amp; Lịch sử</h2>
+            <span id="roleplay-feedback-count" class="pill level-pill">0 lượt</span>
+        </div>
+        <div id="roleplay-feedback-list" class="roleplay-feedback-list">
+            <div id="roleplay-feedback-empty" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem;">
+                <p style="margin: 0; color: #64748b;">
+                    Sau mỗi tin nhắn bạn gửi (bằng gõ phím hoặc giọng nói), AI sẽ đóng vai trả lời tự nhiên bằng tiếng Anh, đọc lại thành tiếng và <strong>lưu lại lịch sử gợi ý sửa câu</strong> ngay tại đây để bạn tiện xem lại.
+                </p>
+            </div>
         </div>
     </section>
 </div>
@@ -95,8 +105,12 @@
             const input = document.getElementById('roleplay-input');
             const scenarioSelect = document.getElementById('roleplay-scenario');
             const chatLog = document.getElementById('roleplay-chat-log');
-            const feedbackBox = document.getElementById('roleplay-feedback-box');
+            const feedbackList = document.getElementById('roleplay-feedback-list');
+            const feedbackEmpty = document.getElementById('roleplay-feedback-empty');
+            const feedbackCount = document.getElementById('roleplay-feedback-count');
+            const remainingEl = document.getElementById('roleplay-remaining');
             const sendBtn = document.getElementById('roleplay-send-btn');
+            let turnCount = 0;
             const openingLine = document.getElementById('roleplay-opening-line');
             const openingSpeakBtn = document.getElementById('roleplay-opening-speak');
             const micBtn = document.getElementById('roleplay-mic-btn');
@@ -407,6 +421,15 @@
                     while (chatLog.children.length > 1) {
                         chatLog.removeChild(chatLog.lastChild);
                     }
+                    turnCount = 0;
+                    if (feedbackCount) feedbackCount.textContent = '0 lượt';
+                    if (feedbackList) {
+                        feedbackList.innerHTML = '';
+                        if (feedbackEmpty) {
+                            feedbackEmpty.hidden = false;
+                            feedbackList.appendChild(feedbackEmpty);
+                        }
+                    }
                     setVoiceStatus('');
                 });
             }
@@ -501,24 +524,55 @@
                         speakText(fullReplyText);
                     }
 
-                    if (feedbackBox) {
-                        feedbackBox.innerHTML = '';
-                        const tipTitle = document.createElement('div');
-                        tipTitle.style.cssText = 'font-weight: 700; color: #0f172a; margin-bottom: 0.5rem;';
-                        tipTitle.textContent = data.correction ? '✍️ Gợi ý sửa câu vừa nhập:' : '✅ Câu diễn đạt tốt!';
-                        feedbackBox.appendChild(tipTitle);
+                    if (remainingEl && typeof data.remainingToday === 'number') {
+                        remainingEl.textContent = String(data.remainingToday);
+                    }
+
+                    if (feedbackList) {
+                        turnCount++;
+                        if (feedbackEmpty) feedbackEmpty.hidden = true;
+                        if (feedbackCount) feedbackCount.textContent = `${turnCount} lượt`;
+
+                        feedbackList.querySelectorAll('.roleplay-feedback-item.latest').forEach((el) => {
+                            el.classList.remove('latest');
+                        });
+
+                        const item = document.createElement('article');
+                        item.className = 'roleplay-feedback-item latest';
+
+                        const meta = document.createElement('div');
+                        meta.className = 'roleplay-feedback-meta';
+                        const badge = document.createElement('span');
+                        badge.className = 'roleplay-turn-badge';
+                        badge.textContent = `Lượt #${turnCount}`;
+                        const statusLabel = document.createElement('span');
+                        statusLabel.className = data.correction ? 'roleplay-turn-status warn' : 'roleplay-turn-status ok';
+                        statusLabel.textContent = data.correction ? '✍️ Gợi ý sửa' : '✅ Tự nhiên';
+                        meta.appendChild(badge);
+                        meta.appendChild(statusLabel);
+                        item.appendChild(meta);
+
+                        const orig = document.createElement('div');
+                        orig.className = 'roleplay-feedback-original';
+                        orig.textContent = `Bạn nói: "${text}"`;
+                        item.appendChild(orig);
 
                         if (data.correction) {
                             const corr = document.createElement('div');
-                            corr.style.cssText = 'background: #dcfce7; color: #166534; padding: 0.6rem 0.8rem; border-radius: 6px; font-weight: 600; margin-bottom: 0.5rem;';
+                            corr.className = 'roleplay-feedback-correction';
                             corr.textContent = data.correction;
-                            feedbackBox.appendChild(corr);
+                            item.appendChild(corr);
                         }
 
-                        const sug = document.createElement('div');
-                        sug.style.cssText = 'color: #334155; font-size: 0.92rem;';
-                        sug.textContent = data.suggestion || '';
-                        feedbackBox.appendChild(sug);
+                        if (data.suggestion) {
+                            const sug = document.createElement('div');
+                            sug.className = 'roleplay-feedback-suggestion';
+                            sug.textContent = data.suggestion;
+                            item.appendChild(sug);
+                        }
+
+                        feedbackList.prepend(item);
+                        feedbackList.scrollTop = 0;
                     }
                 } catch {
                     thinkingBubble.remove();

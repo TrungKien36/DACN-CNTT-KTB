@@ -380,7 +380,8 @@ public class CoachService
             };
 
             var sysPrompt =
-                roleContext + " Stay naturally in character, react directly to what the user ACTUALLY said (even if humorous, casual, or unexpected), and keep the conversation moving in English. " +
+                roleContext + " Stay naturally in character, react directly to what the user ACTUALLY said, and keep the conversation moving in English. " +
+                "STRICT ROLE BOUNDARY: Stay strictly in character for the English conversation scenario. NEVER act as a general AI assistant, homework solver, coding tutor, or essay writer. NEVER write source code, solve math/homework problems, or give multi-step technical tutorials. If the user asks you to solve homework, write code, or go off-role, politely refuse IN CHARACTER in 1 short sentence and steer immediately back to the roleplay scenario. Keep 'reply' strictly 1-2 short conversational sentences (under 45 words). " +
                 "Return ONLY valid JSON with keys: " +
                 "{\"reply\":\"1-2 natural English sentences responding directly to the user's message\"," +
                 "\"followUpQuestion\":\"1 short English follow-up question to continue the roleplay\"," +
@@ -467,7 +468,8 @@ public class CoachService
         };
 
         var sysPrompt =
-            roleContext + " Stay naturally in character, react directly to what the user ACTUALLY said (even if humorous, casual, or unexpected), and keep the conversation moving in English. " +
+            roleContext + " Stay naturally in character, react directly to what the user ACTUALLY said, and keep the conversation moving in English. " +
+            "STRICT ROLE BOUNDARY: Stay strictly in character for the English conversation scenario. NEVER act as a general AI assistant, homework solver, coding tutor, or essay writer. NEVER write source code, solve math/homework problems, or give multi-step technical tutorials. If the user asks you to solve homework, write code, or go off-role, politely refuse IN CHARACTER in 1 short sentence and steer immediately back to the roleplay scenario. Keep 'reply' strictly 1-2 short conversational sentences (under 45 words). " +
             "Return ONLY valid JSON with keys: " +
             "{\"reply\":\"1-2 natural English sentences responding directly to the user's message\"," +
             "\"followUpQuestion\":\"1 short English follow-up question to continue the roleplay\"," +
