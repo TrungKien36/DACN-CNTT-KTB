@@ -6,11 +6,15 @@
     "DataDirectory": "App_Data"
   },
   "ConnectionStrings": {
-    "EnglishFun": "Server=tcp:YOUR_SQL_SERVER_HOST,1433;Database=EnglishFun_Prod;User Id=app_user;Password=STRONG_PRODUCTION_PASSWORD;Encrypt=True;TrustServerCertificate=False"
+    "EnglishFun": "Server=YOUR_MONSTERASP_SQL_HOST;Database=YOUR_DB_NAME;User Id=YOUR_DB_USER;Password=YOUR_DB_PASSWORD;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True"
   },
   "Ai": {
-    "BaseUrl": "https://ai.yourdomain.com",
-    "ServiceKey": "YOUR_AI_SERVICE_SECRET_KEY"
+    "BaseUrl": "",
+    "ServiceKey": "",
+    "CloudApiUrl": "https://api.groq.com/openai/v1",
+    "CloudApiKey": "YOUR_GROQ_API_KEY",
+    "CloudModel": "llama-3.3-70b-versatile",
+    "CloudSttModel": "whisper-large-v3-turbo"
   },
   "Coach": {
     "DailyQuota": 5,
@@ -20,15 +24,19 @@
     "MaxRetries": 3
   },
   "Smtp": {
-    "Host": "smtp.yourprovider.com",
+    "Host": "smtp.gmail.com",
     "Port": 587,
-    "Username": "your-smtp-account",
-    "Password": "your-smtp-password",
-    "From": "noreply@yourdomain.com",
+    "Username": "your-gmail@gmail.com",
+    "Password": "your-16-char-app-password",
+    "From": "your-gmail@gmail.com",
     "EnableSsl": true
   },
+  "Admin": {
+    "Email": "admin@englishfun.com",
+    "Password": "CHANGE_ME_MIN_12_CHARS"
+  },
   "App": {
-    "PublicOrigin": "https://englishfun.yourdomain.com"
+    "PublicOrigin": "https://YOUR_SUBDOMAIN.runasp.net"
   },
   "Logging": {
     "LogLevel": {
@@ -37,5 +45,5 @@
       "Microsoft.EntityFrameworkCore": "Warning"
     }
   },
-  "AllowedHosts": "englishfun.yourdomain.com"
+  "AllowedHosts": "YOUR_SUBDOMAIN.runasp.net;*.runasp.net;*.tryasp.net"
 }
