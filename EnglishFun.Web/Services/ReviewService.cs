@@ -64,25 +64,37 @@ public class ReviewService
 
     public async Task<ReviewSessionViewModel> GetSessionAsync(Guid userId, DateTime now)
     {
-        var dueCount = await GetDueCountAsync(userId, now);
-        var totalSaved = await _db.UserVocabularies
-            .AsNoTracking()
-            .CountAsync(uv => uv.UserId == userId);
-
-        if (dueCount == 0)
-        {
-            return new ReviewSessionViewModel(0, null, totalSaved);
-        }
-
-        var nextCard = await _db.UserVocabularies
+        var savedEntities = await _db.UserVocabularies
             .Include(uv => uv.Word)
-            .Where(uv => uv.UserId == userId && uv.DueAt <= now && !uv.Word.IsArchived)
+            .Where(uv => uv.UserId == userId && !uv.Word.IsArchived)
             .OrderBy(uv => uv.DueAt)
-            .FirstOrDefaultAsync();
+            .ToListAsync();
+
+        var savedWords = savedEntities
+            .Select(uv => new SavedWordReviewItemViewModel(
+                uv.WordId,
+                uv.Word.Word,
+                uv.Word.Ipa,
+                uv.Word.PartOfSpeech,
+                uv.Word.Cefr,
+                uv.Word.Topic,
+                uv.Word.VietnameseDefinition,
+                uv.Word.EnglishExample,
+                uv.Word.VietnameseTranslation,
+                uv.ReviewCount,
+                uv.Interval,
+                uv.DueAt,
+                uv.DueAt <= now
+            ))
+            .ToList();
+
+        var totalSaved = savedWords.Count;
+        var nextCard = savedEntities.FirstOrDefault(uv => uv.DueAt <= now);
+        var dueCount = savedWords.Count(s => s.IsDue);
 
         if (nextCard == null)
         {
-            return new ReviewSessionViewModel(0, null, totalSaved);
+            return new ReviewSessionViewModel(0, null, totalSaved, savedWords, now);
         }
 
         var nonce = Guid.NewGuid().ToString("N");
@@ -113,7 +125,24 @@ public class ReviewService
             tokenString
         );
 
-        return new ReviewSessionViewModel(dueCount, cardVm, totalSaved);
+        return new ReviewSessionViewModel(dueCount, cardVm, totalSaved, savedWords, now);
+    }
+
+    public async Task<bool> ResetCardDueNowAsync(Guid userId, Guid wordId, DateTime now)
+    {
+        var item = await _db.UserVocabularies
+            .Include(uv => uv.Word)
+            .SingleOrDefaultAsync(uv => uv.UserId == userId && uv.WordId == wordId && !uv.Word.IsArchived);
+
+        if (item == null)
+        {
+            return false;
+        }
+
+        item.DueAt = now;
+        item.Revision = Guid.NewGuid();
+        await _db.SaveChangesAsync();
+        return true;
     }
 
     public async Task<ReviewProcessResult> ProcessReviewAsync(

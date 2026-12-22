@@ -658,6 +658,100 @@ public class VocabularyAndReviewHttpTests : IDisposable
         Assert.Contains("href=\"/Vocabulary\"", unsafeDetailHtml);
     }
 
+    [Fact]
+    public async Task PersonalFlashcardsAllowMultiMeaningByPartOfSpeechAndLookupReturnsBoth()
+    {
+        Guid userId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var user = await db.Users.FirstAsync();
+            userId = user.Id;
+
+            var vocabSvc = scope.ServiceProvider.GetRequiredService<VocabularyService>();
+            var now = DateTime.UtcNow;
+
+            var verbRes = await vocabSvc.CreatePersonalWordAsync(userId, new VocabularyWordInputModel
+            {
+                Word = "can",
+                PartOfSpeech = "verb",
+                Cefr = "A1",
+                VietnameseDefinition = "có thể",
+                EnglishExample = "I can speak English.",
+                VietnameseTranslation = "Tôi có thể nói tiếng Anh."
+            }, now);
+            Assert.True(verbRes.Success);
+
+            var nounRes = await vocabSvc.CreatePersonalWordAsync(userId, new VocabularyWordInputModel
+            {
+                Word = "can",
+                PartOfSpeech = "noun",
+                Cefr = "A2",
+                VietnameseDefinition = "cái lon",
+                EnglishExample = "He opened a can of soda.",
+                VietnameseTranslation = "Anh ấy mở một lon nước ngọt."
+            }, now);
+            Assert.True(nounRes.Success);
+            Assert.NotEqual(verbRes.WordId, nounRes.WordId);
+
+            var lookupJson = JsonSerializer.Serialize(await vocabSvc.LookupWordAsync("can", userId));
+            using var doc = JsonDocument.Parse(lookupJson);
+            var def = doc.RootElement.GetProperty("vietnameseDefinition").GetString() ?? "";
+            var pos = doc.RootElement.GetProperty("partOfSpeech").GetString() ?? "";
+            Assert.Contains("có thể", def);
+            Assert.Contains("cái lon", def);
+            Assert.Contains("verb", pos);
+            Assert.Contains("noun", pos);
+        }
+    }
+
+    [Fact]
+    public async Task ReviewPageShowsSavedWordsNotebookAfterFinishingDueAndSupportsReviewNow()
+    {
+        await LoginAsStudentAsync(client);
+
+        Guid wordId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var user = await db.Users.SingleAsync(u => u.Email == "student@demo.local");
+            var word = await db.VocabularyWords.Where(w => !w.IsArchived).FirstAsync();
+            wordId = word.Id;
+
+            // Remove any prior saved cards for clean assertion
+            var existing = await db.UserVocabularies.Where(uv => uv.UserId == user.Id).ToListAsync();
+            db.UserVocabularies.RemoveRange(existing);
+            db.UserVocabularies.Add(new UserVocabulary
+            {
+                UserId = user.Id,
+                WordId = wordId,
+                DueAt = DateTime.UtcNow.AddDays(3),
+                Interval = 3.0,
+                Ease = 2.5,
+                ReviewCount = 1,
+                Revision = Guid.NewGuid()
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // 0 cards due, but saved word must still be visible inside #saved-notebook with Ôn lại ngay button
+        var reviewHtml = await client.GetStringAsync("/Review");
+        Assert.Contains("saved-notebook", reviewHtml);
+        Assert.Contains("Ôn lại ngay", reviewHtml);
+        Assert.Contains("Thẻ đến hạn: <strong>0 thẻ</strong>", reviewHtml);
+
+        var csrf = await TokenAsync(client, "/Review");
+        var resetRes = await client.PostAsync("/Review/ReviewNow", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = csrf,
+            ["wordId"] = wordId.ToString()
+        }));
+        Assert.Equal(HttpStatusCode.Redirect, resetRes.StatusCode);
+
+        var afterResetHtml = await client.GetStringAsync("/Review");
+        Assert.Contains("Thẻ đến hạn: <strong>1 thẻ</strong>", afterResetHtml);
+    }
+
     public void Dispose()
     {
         if (disposed) return;

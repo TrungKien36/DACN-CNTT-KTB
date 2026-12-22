@@ -17,10 +17,28 @@ public record ReviewCardViewModel(
     string Token
 );
 
+public record SavedWordReviewItemViewModel(
+    Guid WordId,
+    string Word,
+    string? Ipa,
+    string PartOfSpeech,
+    string Cefr,
+    string Topic,
+    string VietnameseDefinition,
+    string EnglishExample,
+    string VietnameseTranslation,
+    int ReviewCount,
+    double IntervalDays,
+    DateTime DueAtUtc,
+    bool IsDue
+);
+
 public record ReviewSessionViewModel(
     int DueCount,
     ReviewCardViewModel? CurrentCard,
-    int TotalSavedCount
+    int TotalSavedCount,
+    IReadOnlyList<SavedWordReviewItemViewModel>? SavedWords = null,
+    DateTime? ServerNowUtc = null
 );
 
 public class ReviewSubmitModel

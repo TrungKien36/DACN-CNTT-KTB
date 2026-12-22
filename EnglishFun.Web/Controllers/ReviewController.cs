@@ -50,4 +50,21 @@ public class ReviewController(
             _ => BadRequest(result.Message)
         };
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ReviewNow(Guid wordId)
+    {
+        var ok = await reviewService.ResetCardDueNowAsync(current.Id, wordId, clock.GetUtcNow().UtcDateTime);
+        if (ok)
+        {
+            TempData["Success"] = "Đã đưa thẻ vào hàng đợi ôn tập ngay.";
+        }
+        else
+        {
+            TempData["Error"] = "Không tìm thấy từ vựng này trong sổ từ của bạn.";
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
 }
