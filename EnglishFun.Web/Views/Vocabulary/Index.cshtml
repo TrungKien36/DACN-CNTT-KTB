@@ -42,6 +42,8 @@
                     <option value="A2">A2</option>
                     <option value="B1" selected>B1</option>
                     <option value="B2">B2</option>
+                    <option value="C1">C1</option>
+                    <option value="C2">C2</option>
                 </select>
             </div>
             <div style="grid-column: 1 / -1;">
@@ -51,6 +53,10 @@
             <div style="grid-column: 1 / -1;">
                 <label class="filter-label">Câu ví dụ tiếng Anh</label>
                 <input type="text" name="EnglishExample" maxlength="500" class="filter-search-input" placeholder="Nhập câu ví dụ ngữ cảnh..." />
+            </div>
+            <div style="grid-column: 1 / -1;">
+                <label class="filter-label">Dịch nghĩa câu ví dụ (tiếng Việt)</label>
+                <input type="text" name="VietnameseTranslation" maxlength="500" class="filter-search-input" placeholder="Nhập bản dịch tiếng Việt cho câu ví dụ ở trên..." />
             </div>
             <div style="grid-column: 1 / -1;">
                 <input type="hidden" name="Topic" value="Sổ từ cá nhân" />
@@ -151,9 +157,12 @@
                         <p class="vocab-example-en">
                             <strong>Ví dụ:</strong> "@word.EnglishExample"
                         </p>
-                        <p class="vocab-example-vi">
-                            <em>Dịch:</em> @word.VietnameseTranslation
-                        </p>
+                        @if (!string.IsNullOrWhiteSpace(word.VietnameseTranslation))
+                        {
+                            <p class="vocab-example-vi">
+                                <em>Dịch:</em> @word.VietnameseTranslation
+                            </p>
+                        }
                     </div>
 
                     <div class="vocab-topic-tag">

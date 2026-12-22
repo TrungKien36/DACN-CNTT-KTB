@@ -257,9 +257,11 @@ public class VocabularyService(AppDbContext db)
                 EnglishExample = string.IsNullOrWhiteSpace(input.EnglishExample)
                     ? $"I practice using the word '{normalizedWord}' in context."
                     : input.EnglishExample.Trim(),
-                VietnameseTranslation = string.IsNullOrWhiteSpace(input.VietnameseTranslation)
-                    ? input.VietnameseDefinition.Trim()
-                    : input.VietnameseTranslation.Trim(),
+                VietnameseTranslation = !string.IsNullOrWhiteSpace(input.VietnameseTranslation)
+                    ? input.VietnameseTranslation.Trim()
+                    : (string.IsNullOrWhiteSpace(input.EnglishExample)
+                        ? $"Tôi luyện dùng từ '{normalizedWord}' trong ngữ cảnh ({input.VietnameseDefinition.Trim()})."
+                        : ""),
                 IsArchived = false
             };
             db.VocabularyWords.Add(entity);
