@@ -669,7 +669,7 @@ document.querySelectorAll('[data-audio-form]').forEach((form) => {
                         ];
 
                         resultElem.textContent = outputLines.filter(Boolean).join('\n\n');
-                        statusElem.textContent = 'Đã nhận kết quả đánh giá (Đã lưu snapshot bền vững).';
+                        statusElem.textContent = 'Đã nhận kết quả đánh giá.';
 
                         // The next nonce was already supplied by the accepted upload.
                     } else if (statusData.status === 'Failed') {

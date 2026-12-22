@@ -1,10 +1,10 @@
 @model EnglishFun.Web.Services.ShopPageViewModel
 @{
-    ViewData["Title"] = "Cửa hàng Xu Game hóa";
+    ViewData["Title"] = "Cửa hàng đổi Xu";
 }
 
 <div class="portal-page-header">
-    <span class="eyebrow-tag">GAME HÓA · CỬA HÀNG VẬT PHẨM BẰNG XU HỌC TẬP</span>
+    <span class="eyebrow-tag">CỬA HÀNG VẬT PHẨM HỌC TẬP</span>
     <h1 class="portal-page-title">🛒 Cửa hàng Xu EnglishFun</h1>
     <p class="portal-page-desc">
         Tích lũy <strong>🪙 Xu</strong> miễn phí qua việc hoàn thành bài học (+20 Xu), Nhiệm vụ hằng ngày (+15 đến +25 Xu) và chơi Đua từ 60 giây (tối đa +30 Xu/lượt) để đổi vật phẩm hỗ trợ học tập.
@@ -81,7 +81,7 @@
 
 <!-- Purchase History -->
 <section class="card" style="margin-top: 1.25rem;">
-    <span class="eyebrow-tag">NHẬT KÝ GIAO DỊCH TRÊN DATABASE</span>
+    <span class="eyebrow-tag">LỊCH SỬ GIAO DỊCH</span>
     <h2 class="sub-title">📜 Lịch sử đổi vật phẩm gần đây</h2>
     @if (Model.RecentPurchases.Count == 0)
     {
@@ -98,7 +98,7 @@
                         <th>Vật phẩm</th>
                         <th>Chi phí</th>
                         <th>Hiệu lực đã áp dụng</th>
-                        <th>Thời gian (UTC)</th>
+                        <th>Thời gian</th>
                     </tr>
                 </thead>
                 <tbody>
