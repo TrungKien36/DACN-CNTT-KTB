@@ -99,6 +99,83 @@
 })();
 
 // ---------------------------------------------------------
+// 1b. Topbar Dropdowns & Account Popover
+// ---------------------------------------------------------
+(function initTopbarDropdowns() {
+    const triggers = [...document.querySelectorAll('[data-dropdown-trigger]')];
+    if (!triggers.length) return;
+
+    function closeAll(exceptTrigger) {
+        triggers.forEach((btn) => {
+            if (btn === exceptTrigger) return;
+            const targetId = btn.getAttribute('data-dropdown-trigger');
+            const menu = targetId ? document.getElementById(targetId) : null;
+            btn.setAttribute('aria-expanded', 'false');
+            if (menu) menu.classList.remove('open');
+        });
+    }
+
+    triggers.forEach((btn) => {
+        const targetId = btn.getAttribute('data-dropdown-trigger');
+        const menu = targetId ? document.getElementById(targetId) : null;
+        if (!menu) return;
+
+        btn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            const isOpen = menu.classList.contains('open');
+            closeAll(isOpen ? null : btn);
+            btn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+            menu.classList.toggle('open', !isOpen);
+        });
+    });
+
+    document.addEventListener('click', (event) => {
+        if (!event.target.closest('.topbar-dropdown')) {
+            closeAll(null);
+        }
+    });
+
+    window.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            closeAll(null);
+        }
+    });
+})();
+
+// ---------------------------------------------------------
+// 1c. Display Font-Size Preferences (Nhỏ / Vừa / Lớn)
+// ---------------------------------------------------------
+(function initDisplayPreferences() {
+    const buttons = [...document.querySelectorAll('[data-font-size-btn]')];
+    if (!buttons.length) return;
+
+    function applyFontSize(size) {
+        const normalized = (size === 'sm' || size === 'lg') ? size : 'md';
+        document.documentElement.dataset.fontSize = normalized;
+        buttons.forEach((btn) => {
+            const active = btn.getAttribute('data-font-size-btn') === normalized;
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        try {
+            localStorage.setItem('ef_font_size', normalized);
+        } catch { }
+    }
+
+    let saved = 'md';
+    try {
+        saved = localStorage.getItem('ef_font_size') || 'md';
+    } catch { }
+    applyFontSize(saved);
+
+    buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            applyFontSize(btn.getAttribute('data-font-size-btn'));
+        });
+    });
+})();
+
+// ---------------------------------------------------------
 // 2. Confirmation Dialogs (Forms with data-confirm)
 // ---------------------------------------------------------
 document.querySelectorAll('[data-confirm]').forEach((form) => {
