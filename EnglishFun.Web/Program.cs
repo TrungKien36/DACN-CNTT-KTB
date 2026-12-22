@@ -7,6 +7,7 @@ using EnglishFun.Web.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -15,6 +16,7 @@ using Microsoft.EntityFrameworkCore;
 // ============================================================================
 // 1. CẤU HÌNH HỆ THỐNG & THƯ MỤC DỮ LIỆU (App_Data)
 // ============================================================================
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration
     .AddJsonFile("appsettings.Local.json", optional: true)
@@ -140,13 +142,22 @@ builder.Services.AddRateLimiter(options =>
 });
 
 // ============================================================================
-// 5. KẾT NỐI CƠ SỞ DỮ LIỆU (SQLite cục bộ hoặc SQL Server)
+// 5. KẾT NỐI CƠ SỞ DỮ LIỆU (SQLite cục bộ, SQL Server hoặc PostgreSQL)
 // ============================================================================
+var dbProvider = builder.Configuration["Database:Provider"];
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
-    if (builder.Configuration["Database:Provider"] == "SqlServer")
+    if (string.Equals(dbProvider, "SqlServer", StringComparison.OrdinalIgnoreCase))
     {
         options.UseSqlServer(builder.Configuration.GetConnectionString("EnglishFun"));
+    }
+    else if (string.Equals(dbProvider, "Postgres", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(dbProvider, "PostgreSql", StringComparison.OrdinalIgnoreCase))
+    {
+        var rawConn = builder.Configuration.GetConnectionString("EnglishFun")
+            ?? builder.Configuration["DATABASE_URL"]
+            ?? throw new InvalidOperationException("Chưa cấu hình chuỗi kết nối PostgreSQL (ConnectionStrings:EnglishFun hoặc DATABASE_URL).");
+        options.UseNpgsql(PostgresConnectionHelper.NormalizeConnectionString(rawConn));
     }
     else
     {
@@ -158,12 +169,21 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // 6. MIDDLEWARE PIPELINE & KHỞI TẠO DỮ LIỆU MẪU (SeedData)
 // ============================================================================
 var app = builder.Build();
+var forwardedOptions = new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+};
+forwardedOptions.KnownIPNetworks.Clear();
+forwardedOptions.KnownProxies.Clear();
+app.UseForwardedHeaders(forwardedOptions);
 app.UseExceptionHandler("/Home/Error");
 
 if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();
-    app.UseHttpsRedirection();
+    app.UseWhen(
+        context => !context.Request.Path.StartsWithSegments("/health"),
+        branch => branch.UseHttpsRedirection());
 }
 
 app.UseStaticFiles();
@@ -219,6 +239,10 @@ await using (var scope = app.Services.CreateAsyncScope())
         {
             await SqliteDevelopmentSchemaUpdater.ApplyAsync(db, app.Environment);
         }
+    }
+    else if (db.Database.IsNpgsql())
+    {
+        await db.Database.EnsureCreatedAsync();
     }
     else
     {

@@ -23,6 +23,7 @@ coverage/
 **/obj/
 **/App_Data/
 **/appsettings.Local.json
+**/appsettings.Production.json
 **/TestResults/
 *.user
 *.suo

@@ -273,6 +273,207 @@ public class CoachTests
         Assert.Contains("remarkably chilly and misty", onTopicResult.Rewrite, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Theory]
+    [InlineData("writing")]
+    [InlineData("speaking")]
+    public async Task CloudOpenAiCompatibleAdapterEvaluatesWritingAndSpeakingInProduction(string kind)
+    {
+        string? capturedPath = null;
+        string? capturedAuth = null;
+        var handler = new DelegateHandler((req, _) =>
+        {
+            capturedPath = req.RequestUri?.AbsolutePath;
+            capturedAuth = req.Headers.Authorization?.ToString();
+            var contentJson = JsonSerializer.Serialize(new
+            {
+                mode = "live",
+                cefr = "B2",
+                estimatedBand = 6.5,
+                scores = new { grammar = 6.5, vocabulary = 7.0, coherence = 6.0, fluency = (double?)null, pronunciation = (double?)null },
+                feedback = new[]
+                {
+                    new { original = "very good", suggestion = "highly beneficial", reason = "Dùng từ học thuật tự nhiên hơn." }
+                },
+                rewrite = "Learning English consistently is highly beneficial for long-term career advancement.",
+                disclaimer = "Ước lượng học tập."
+            });
+            var payload = JsonSerializer.Serialize(new
+            {
+                choices = new[] { new { message = new { content = contentJson } } }
+            });
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(payload, Encoding.UTF8, "application/json")
+            });
+        });
+
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Database:Demo"] = "false",
+            ["Ai:CloudApiUrl"] = "https://api.groq.com/openai/v1",
+            ["Ai:CloudApiKey"] = "test-cloud-key",
+            ["Ai:CloudModel"] = "llama-3.3-70b-versatile"
+        }).Build();
+
+        var service = new CoachService(new HttpClient(handler), config,
+            new TestHostEnvironment { EnvironmentName = Environments.Production });
+        var result = await service.EvaluateAsync(new CoachInput
+        {
+            Kind = kind,
+            Exam = "ielts",
+            Text = "Learning English every day is very good for my future career."
+        }, CancellationToken.None);
+
+        Assert.Equal("/openai/v1/chat/completions", capturedPath);
+        Assert.Equal("Bearer test-cloud-key", capturedAuth);
+        Assert.Equal("live", result.Mode);
+        Assert.Equal("B2", result.Cefr);
+        Assert.Equal(6.5, result.EstimatedBand);
+        Assert.Equal(6.5, result.Scores["grammar"]);
+        Assert.Null(result.Scores["pronunciation"]);
+        Assert.Null(result.Scores["fluency"]);
+        Assert.Contains("Cloud AI", result.Disclaimer);
+        Assert.Equal(kind == "speaking" ? "Learning English every day is very good for my future career." : null, result.Transcript);
+    }
+
+    [Fact]
+    public async Task CloudOpenAiCompatibleAdapterRejectsHttpInProduction()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Database:Demo"] = "false",
+            ["Ai:CloudApiUrl"] = "http://api.insecure.invalid/openai/v1",
+            ["Ai:CloudApiKey"] = "test-cloud-key"
+        }).Build();
+
+        var service = new CoachService(new HttpClient(), config,
+            new TestHostEnvironment { EnvironmentName = Environments.Production });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.EvaluateAsync(new CoachInput
+            {
+                Kind = "writing",
+                Exam = "general",
+                Text = "Learning English every day helps my future career."
+            }, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task CloudOpenAiCompatibleAdapterHandlesRoleplay()
+    {
+        string? capturedPath = null;
+        string? capturedAuth = null;
+        var handler = new DelegateHandler((req, _) =>
+        {
+            capturedPath = req.RequestUri?.AbsolutePath;
+            capturedAuth = req.Headers.Authorization?.ToString();
+            var contentJson = JsonSerializer.Serialize(new
+            {
+                reply = "Great to meet you! I appreciate your enthusiasm for backend engineering.",
+                correction = "Hello, I want to apply for this developer role because I really like coding.",
+                suggestion = "Sửa 'wants' thành 'want' và 'very like' thành 'really like'.",
+                followUpQuestion = "Which project are you most proud of?"
+            });
+            var payload = JsonSerializer.Serialize(new
+            {
+                choices = new[] { new { message = new { content = contentJson } } }
+            });
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(payload, Encoding.UTF8, "application/json")
+            });
+        });
+
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Database:Demo"] = "false",
+            ["Ai:CloudApiUrl"] = "https://api.groq.com/openai/v1",
+            ["Ai:CloudApiKey"] = "test-cloud-key"
+        }).Build();
+
+        var service = new CoachService(new HttpClient(handler), config,
+            new TestHostEnvironment { EnvironmentName = Environments.Production });
+        var result = await service.RoleplayAsync(
+            "job_interview",
+            "Hello, I wants to apply for this developer role because I very like coding.",
+            CancellationToken.None);
+
+        Assert.Equal("/openai/v1/chat/completions", capturedPath);
+        Assert.Equal("Bearer test-cloud-key", capturedAuth);
+        Assert.Equal("live", result.Mode);
+        Assert.Contains("Great to meet you", result.Reply);
+        Assert.Contains("really like coding", result.Correction);
+        Assert.Contains("wants", result.Suggestion);
+        Assert.Contains("proud of", result.FollowUpQuestion);
+    }
+
+    [Fact]
+    public async Task CloudOpenAiCompatibleAdapterTranscribesAudioAndEvaluates()
+    {
+        var paths = new List<string>();
+        var handler = new DelegateHandler((req, _) =>
+        {
+            var path = req.RequestUri?.AbsolutePath ?? "";
+            paths.Add(path);
+            if (path.EndsWith("/audio/transcriptions", StringComparison.Ordinal))
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("{\"text\":\"I practice speaking English every morning before work.\"}", Encoding.UTF8, "application/json")
+                });
+            }
+
+            var contentJson = JsonSerializer.Serialize(new
+            {
+                mode = "live",
+                cefr = "B1",
+                estimatedBand = 6.0,
+                scores = new { grammar = 6.0, vocabulary = 6.0, coherence = 6.0, fluency = (double?)null, pronunciation = (double?)null },
+                feedback = Array.Empty<object>(),
+                rewrite = "I consistently practice speaking English every morning before work.",
+                disclaimer = "Ước lượng học tập."
+            });
+            var payload = JsonSerializer.Serialize(new
+            {
+                choices = new[] { new { message = new { content = contentJson } } }
+            });
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(payload, Encoding.UTF8, "application/json")
+            });
+        });
+
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Database:Demo"] = "false",
+            ["Ai:CloudApiUrl"] = "https://api.groq.com/openai/v1",
+            ["Ai:CloudApiKey"] = "test-cloud-key",
+            ["Ai:CloudSttModel"] = "whisper-large-v3-turbo"
+        }).Build();
+
+        var tempWav = Path.Combine(Path.GetTempPath(), $"ef_cloud_test_{Guid.NewGuid():N}.wav");
+        await File.WriteAllBytesAsync(tempWav, new byte[64]);
+        try
+        {
+            var service = new CoachService(new HttpClient(handler), config,
+                new TestHostEnvironment { EnvironmentName = Environments.Production });
+            var result = await service.AudioFileAsync(tempWav, "audio/wav", "general", CancellationToken.None);
+
+            Assert.Equal(["/openai/v1/audio/transcriptions", "/openai/v1/chat/completions"], paths);
+            Assert.Equal("live", result.Mode);
+            Assert.Equal("I practice speaking English every morning before work.", result.Transcript);
+            Assert.Null(result.Scores["pronunciation"]);
+            Assert.Null(result.Scores["fluency"]);
+        }
+        finally
+        {
+            if (File.Exists(tempWav))
+            {
+                File.Delete(tempWav);
+            }
+        }
+    }
+
     private sealed class DelegateHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> handler) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>

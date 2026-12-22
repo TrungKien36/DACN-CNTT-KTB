@@ -1,0 +1,17 @@
+.git
+.vs
+**/bin
+**/obj
+**/App_Data
+**/appsettings.Local.json
+**/appsettings.Production.json
+EnglishFun.Tests
+docs
+services
+tools
+*.docx
+*.zip
+*.log
+*.user
+*.suo
+global.json

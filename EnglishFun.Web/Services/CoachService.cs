@@ -71,6 +71,32 @@ public class CoachService
         return new Uri(new Uri(baseUrl.TrimEnd('/') + "/"), endpoint);
     }
 
+    private Uri ValidateCloudApiUri(string cloudBaseUrl, string relativePath)
+    {
+        if (!Uri.TryCreate(cloudBaseUrl, UriKind.Absolute, out var baseUri))
+        {
+            throw new InvalidOperationException("Địa chỉ dịch vụ Cloud AI không hợp lệ.");
+        }
+
+        var isDev = _env != null && _env.IsDevelopment();
+        if (!isDev)
+        {
+            if (baseUri.Scheme != Uri.UriSchemeHttps)
+            {
+                throw new InvalidOperationException("Địa chỉ dịch vụ Cloud AI trong môi trường triển khai bắt buộc sử dụng HTTPS.");
+            }
+        }
+        else
+        {
+            if (baseUri.Scheme != Uri.UriSchemeHttps && !baseUri.IsLoopback)
+            {
+                throw new InvalidOperationException("Địa chỉ HTTP chỉ được phép sử dụng cho loopback (localhost/127.0.0.1) trong môi trường phát triển.");
+            }
+        }
+
+        return new Uri(new Uri(cloudBaseUrl.TrimEnd('/') + "/"), relativePath);
+    }
+
     public async Task<RoleplayTurnResult> RoleplayAsync(string scenario, string message, CancellationToken token, string? historyJson = null)
     {
         var validScenarios = new[] { "job_interview", "ielts_examiner", "hotel_travel", "daily_standup" };
@@ -122,7 +148,19 @@ public class CoachService
             }
         }
 
-        // 2. Gọi trực tiếp Local Ollama (qwen3.5:4b) để đối thoại 2 chiều thực sự trên cả SQLite & SQL Server
+        // 2. Gọi Cloud AI chuẩn OpenAI-compatible (VD: Groq API) khi triển khai web thực tế
+        var cloudUrl = _config["Ai:CloudApiUrl"];
+        var cloudKey = _config["Ai:CloudApiKey"];
+        if (!IsDemoMode() && !string.IsNullOrWhiteSpace(cloudUrl) && !string.IsNullOrWhiteSpace(cloudKey))
+        {
+            var cloudRoleplay = await TryRoleplayWithCloudApiAsync(normScenario, trimmed, historyJson, cloudUrl, cloudKey, token);
+            if (cloudRoleplay != null)
+            {
+                return cloudRoleplay;
+            }
+        }
+
+        // 3. Gọi trực tiếp Local Ollama (qwen3.5:4b) để đối thoại 2 chiều thực sự trên cả SQLite & SQL Server
         var ollamaUrl = _config["Ai:LocalOllamaUrl"];
         if (!string.IsNullOrWhiteSpace(ollamaUrl))
         {
@@ -133,7 +171,7 @@ public class CoachService
             }
         }
 
-        // 3. Dự phòng theo quy tắc nếu chưa bật Ollama
+        // 4. Dự phòng theo quy tắc nếu chưa bật AI Cloud / Ollama
         var fixedText = trimmed;
         var tip = "Câu diễn đạt rõ nghĩa; hãy thử mở rộng thêm ví dụ thực tế để câu trả lời thuyết phục hơn.";
         foreach (var (orig, sug) in new[] { ("I is", "I am"), ("She go", "She goes"), ("He go", "He goes"), ("I has", "I have"), ("im ", "I'm ") })
@@ -259,43 +297,138 @@ public class CoachService
             }
 
             var raw = contentEl.GetString() ?? "";
-            var start = raw.IndexOf('{');
-            var end = raw.LastIndexOf('}');
-            if (start < 0 || end <= start) return null;
-
-            using var parsedDoc = JsonDocument.Parse(raw[start..(end + 1)]);
-            var root = parsedDoc.RootElement;
-
-            var reply = root.TryGetProperty("reply", out var rP) && rP.ValueKind == JsonValueKind.String ? rP.GetString()?.Trim() : null;
-            if (string.IsNullOrWhiteSpace(reply)) return null;
-
-            var followUp = root.TryGetProperty("followUpQuestion", out var fP) && fP.ValueKind == JsonValueKind.String ? fP.GetString()?.Trim() : null;
-            var correction = root.TryGetProperty("correction", out var cP) && cP.ValueKind == JsonValueKind.String ? cP.GetString()?.Trim() : null;
-            if (string.IsNullOrWhiteSpace(correction) || string.Equals(correction, "null", StringComparison.OrdinalIgnoreCase) || string.Equals(correction, message, StringComparison.Ordinal))
-            {
-                correction = null;
-            }
-
-            var suggestion = root.TryGetProperty("suggestion", out var sP) && sP.ValueKind == JsonValueKind.String ? sP.GetString()?.Trim() : null;
-            if (string.IsNullOrWhiteSpace(suggestion))
-            {
-                suggestion = correction != null
-                    ? "Gợi ý sửa lại câu diễn đạt tự nhiên và đúng ngữ pháp hơn."
-                    : "Câu trả lời tự nhiên! Hãy tiếp tục mở rộng ý tưởng bằng tiếng Anh.";
-            }
-
-            return new RoleplayTurnResult(
-                Mode: "live",
-                Reply: reply,
-                Correction: correction,
-                Suggestion: suggestion,
-                FollowUpQuestion: followUp ?? ""
-            );
+            return ParseRoleplayJson(raw, message);
         }
         catch
         {
             return null;
         }
+    }
+
+    private async Task<RoleplayTurnResult?> TryRoleplayWithCloudApiAsync(
+        string scenario,
+        string message,
+        string? historyJson,
+        string cloudBaseUrl,
+        string apiKey,
+        CancellationToken token)
+    {
+        var endpoint = ValidateCloudApiUri(cloudBaseUrl, "chat/completions");
+        try
+        {
+            var modelName = _config["Ai:CloudModel"] ?? "llama-3.3-70b-versatile";
+
+            var roleContext = scenario switch
+            {
+                "ielts_examiner" => "You are a friendly IELTS Speaking Examiner conducting Part 2 & 3.",
+                "hotel_travel" => "You are a polite receptionist at an international hotel helping a guest.",
+                "daily_standup" => "You are an Agile Tech Lead running a daily standup meeting with a developer.",
+                _ => "You are a friendly HR/Technical Interviewer interviewing a candidate for a software/business role."
+            };
+
+            var sysPrompt =
+                roleContext + " Stay naturally in character, react directly to what the user ACTUALLY said (even if humorous, casual, or unexpected), and keep the conversation moving in English. " +
+                "Return ONLY valid JSON with keys: " +
+                "{\"reply\":\"1-2 natural English sentences responding directly to the user's message\"," +
+                "\"followUpQuestion\":\"1 short English follow-up question to continue the roleplay\"," +
+                "\"correction\":\"corrected/more natural version of the user's English sentence, or null if already natural and grammatically correct\"," +
+                "\"suggestion\":\"1 ngắn gọn bằng tiếng Việt nhận xét lỗi ngữ pháp/từ vựng hoặc gợi ý diễn đạt hay hơn cho câu vừa nhập\"}.";
+
+            var messages = new List<object> { new { role = "system", content = sysPrompt } };
+            if (!string.IsNullOrWhiteSpace(historyJson) && historyJson.Length <= 8000)
+            {
+                try
+                {
+                    using var histDoc = JsonDocument.Parse(historyJson);
+                    if (histDoc.RootElement.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var item in histDoc.RootElement.EnumerateArray().TakeLast(6))
+                        {
+                            var r = item.TryGetProperty("role", out var rp) ? rp.GetString() : null;
+                            var c = item.TryGetProperty("content", out var cp) ? cp.GetString() : null;
+                            if ((r == "user" || r == "assistant") && !string.IsNullOrWhiteSpace(c))
+                            {
+                                messages.Add(new { role = r, content = c.Length > 400 ? c[..400] : c });
+                            }
+                        }
+                    }
+                }
+                catch
+                {
+                    // Bỏ qua lịch sử lỗi định dạng
+                }
+            }
+
+            messages.Add(new { role = "user", content = message });
+
+            using var req = new HttpRequestMessage(HttpMethod.Post, endpoint)
+            {
+                Content = JsonContent.Create(new
+                {
+                    model = modelName,
+                    temperature = 0.5,
+                    max_tokens = 250,
+                    response_format = new { type = "json_object" },
+                    messages
+                })
+            };
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+
+            using var res = await _client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, token);
+            if (!res.IsSuccessStatusCode) return null;
+
+            using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(token));
+            if (!doc.RootElement.TryGetProperty("choices", out var choicesEl)
+                || choicesEl.ValueKind != JsonValueKind.Array
+                || choicesEl.GetArrayLength() == 0)
+            {
+                return null;
+            }
+
+            var contentEl = choicesEl[0].GetProperty("message").GetProperty("content");
+            var raw = contentEl.GetString() ?? "";
+            return ParseRoleplayJson(raw, message);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static RoleplayTurnResult? ParseRoleplayJson(string raw, string message)
+    {
+        var start = raw.IndexOf('{');
+        var end = raw.LastIndexOf('}');
+        if (start < 0 || end <= start) return null;
+
+        using var parsedDoc = JsonDocument.Parse(raw[start..(end + 1)]);
+        var root = parsedDoc.RootElement;
+
+        var reply = root.TryGetProperty("reply", out var rP) && rP.ValueKind == JsonValueKind.String ? rP.GetString()?.Trim() : null;
+        if (string.IsNullOrWhiteSpace(reply)) return null;
+
+        var followUp = root.TryGetProperty("followUpQuestion", out var fP) && fP.ValueKind == JsonValueKind.String ? fP.GetString()?.Trim() : null;
+        var correction = root.TryGetProperty("correction", out var cP) && cP.ValueKind == JsonValueKind.String ? cP.GetString()?.Trim() : null;
+        if (string.IsNullOrWhiteSpace(correction) || string.Equals(correction, "null", StringComparison.OrdinalIgnoreCase) || string.Equals(correction, message, StringComparison.Ordinal))
+        {
+            correction = null;
+        }
+
+        var suggestion = root.TryGetProperty("suggestion", out var sP) && sP.ValueKind == JsonValueKind.String ? sP.GetString()?.Trim() : null;
+        if (string.IsNullOrWhiteSpace(suggestion))
+        {
+            suggestion = correction != null
+                ? "Gợi ý sửa lại câu diễn đạt tự nhiên và đúng ngữ pháp hơn."
+                : "Câu trả lời tự nhiên! Hãy tiếp tục mở rộng ý tưởng bằng tiếng Anh.";
+        }
+
+        return new RoleplayTurnResult(
+            Mode: "live",
+            Reply: reply,
+            Correction: correction,
+            Suggestion: suggestion,
+            FollowUpQuestion: followUp ?? ""
+        );
     }
 
     public async Task<CoachResult> EvaluateAsync(CoachInput input, CancellationToken token)
@@ -342,9 +475,22 @@ public class CoachService
         }
 
         // Chế độ SQL Server / Production: ưu tiên dịch vụ AI chính nếu có BaseUrl + ServiceKey;
-        // nếu không cấu hình BaseUrl nhưng có Local Ollama thì chấm trực tiếp qua Ollama (không trả kết quả giả).
+        // kế đến Cloud AI chuẩn OpenAI-compatible (VD: Groq API); cuối cùng Local Ollama (không trả kết quả giả).
         if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(key))
         {
+            var cloudUrl = _config["Ai:CloudApiUrl"];
+            var cloudKey = _config["Ai:CloudApiKey"];
+            if (!string.IsNullOrWhiteSpace(cloudUrl) && !string.IsNullOrWhiteSpace(cloudKey))
+            {
+                var liveCloud = await TryEvaluateWithCloudApiAsync(input, cloudUrl, cloudKey, token);
+                if (liveCloud != null)
+                {
+                    return liveCloud;
+                }
+
+                throw new HttpRequestException("Không thể kết nối dịch vụ Cloud AI. Vui lòng thử lại sau.");
+            }
+
             if (!string.IsNullOrWhiteSpace(ollamaUrl))
             {
                 var liveOllama = await TryEvaluateWithLocalOllamaAsync(input, ollamaUrl, token);
@@ -451,7 +597,33 @@ public class CoachService
         // dùng bộ nhận diện giọng nói offline tích hợp sẵn của Windows (en-US) để chuyển sang văn bản thật rồi chấm bằng Ollama.
         var baseUrl = _config["Ai:BaseUrl"];
         var key = _config["Ai:ServiceKey"];
+        var cloudUrl = _config["Ai:CloudApiUrl"];
+        var cloudKey = _config["Ai:CloudApiKey"];
         var ollamaUrl = _config["Ai:LocalOllamaUrl"];
+
+        if ((string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(key))
+            && !IsDemoMode()
+            && !string.IsNullOrWhiteSpace(cloudUrl)
+            && !string.IsNullOrWhiteSpace(cloudKey))
+        {
+            var transcript = await TranscribeWithCloudWhisperAsync(filePath, contentType, cloudUrl, cloudKey, token);
+            if (string.IsNullOrWhiteSpace(transcript) || transcript.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length < 3)
+            {
+                throw new RuleException("Không nhận diện được lời nói tiếng Anh rõ ràng từ bản ghi âm. Hãy nói to, rõ bằng tiếng Anh (ít nhất 3 từ) gần micro hơn hoặc nhập văn bản ở ô phía trên.");
+            }
+
+            var input = new CoachInput
+            {
+                Kind = "speaking",
+                Exam = exam,
+                Text = transcript,
+                TopicTitle = topicTitle,
+                TopicPrompt = topicPrompt
+            };
+
+            var evaluated = await EvaluateAsync(input, token);
+            return evaluated with { Transcript = transcript };
+        }
 
         if ((string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(key))
             && !string.IsNullOrWhiteSpace(ollamaUrl)
@@ -788,92 +960,216 @@ public class CoachService
             }
 
             var rawContent = contentEl.GetString() ?? "";
-            var start = rawContent.IndexOf('{');
-            var end = rawContent.LastIndexOf('}');
-            if (start < 0 || end <= start) return null;
-
-            using var evalDoc = JsonDocument.Parse(rawContent[start..(end + 1)]);
-            var root = evalDoc.RootElement;
-
-            var validCefrs = new[] { "A1", "A2", "B1", "B2", "C1", "C2" };
-            var rawCefr = (root.TryGetProperty("cefr", out var cProp) ? cProp.GetString() : "B1")?.Trim().ToUpperInvariant() ?? "B1";
-            var cefr = validCefrs.FirstOrDefault(c => rawCefr.Contains(c, StringComparison.Ordinal)) ?? "B1";
-
-            double ReadScore(JsonElement scoresObj, string name, double fallback)
-            {
-                if (scoresObj.ValueKind == JsonValueKind.Object && scoresObj.TryGetProperty(name, out var p) && p.TryGetDouble(out var d) && !double.IsNaN(d) && !double.IsInfinity(d))
-                {
-                    return Math.Round(Math.Clamp(d, 0.0, 9.0), 1);
-                }
-                return fallback;
-            }
-
-            var scoresEl = root.TryGetProperty("scores", out var sEl) ? sEl : default;
-            var grammarScore = ReadScore(scoresEl, "grammar", 6.0);
-            var vocabScore = ReadScore(scoresEl, "vocabulary", 6.0);
-            var coherenceScore = isOffTopic ? Math.Min(3.5, ReadScore(scoresEl, "coherence", 3.5)) : ReadScore(scoresEl, "coherence", 6.0);
-
-            var feedback = new List<Correction>();
-            if (isOffTopic)
-            {
-                feedback.AddRange(topicFeedback);
-                cefr = cefr is "B2" or "C1" or "C2" ? "B1" : cefr;
-            }
-
-            if (root.TryGetProperty("feedback", out var fArr) && fArr.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var item in fArr.EnumerateArray())
-                {
-                    if (item.ValueKind != JsonValueKind.Object || feedback.Count >= 10) continue;
-                    var orig = item.TryGetProperty("original", out var oP) ? oP.GetString() ?? "" : "";
-                    var sug = item.TryGetProperty("suggestion", out var sP) ? sP.GetString() ?? "" : "";
-                    var reason = item.TryGetProperty("reason", out var rP) ? rP.GetString() ?? "" : "";
-                    if (!string.IsNullOrWhiteSpace(sug) || !string.IsNullOrWhiteSpace(reason))
-                    {
-                        feedback.Add(new Correction(
-                            orig.Length > 450 ? orig[..450] : orig,
-                            string.IsNullOrWhiteSpace(sug) ? "Cải thiện diễn đạt câu." : (sug.Length > 900 ? sug[..900] : sug),
-                            string.IsNullOrWhiteSpace(reason) ? "Gợi ý cải thiện từ mô hình AI cục bộ." : (reason.Length > 1800 ? reason[..1800] : reason)
-                        ));
-                    }
-                }
-            }
-
-            if (feedback.Count == 0)
-            {
-                feedback.AddRange(topicFeedback);
-            }
-
-            var llmRewrite = root.TryGetProperty("rewrite", out var rwP) ? rwP.GetString() : null;
-            var finalRewrite = isOffTopic || string.IsNullOrWhiteSpace(llmRewrite) || llmRewrite.Trim() == input.Text.Trim()
-                ? topicRewrite
-                : llmRewrite!;
-
-            var band = Math.Round((grammarScore + vocabScore + coherenceScore) / 3.0, 1);
-            var liveResult = new CoachResult(
-                Mode: "live",
-                Cefr: cefr,
-                EstimatedBand: band,
-                Scores: new Dictionary<string, double?>
-                {
-                    ["grammar"] = grammarScore,
-                    ["vocabulary"] = vocabScore,
-                    ["coherence"] = coherenceScore,
-                    ["fluency"] = null,
-                    ["pronunciation"] = null
-                },
-                Feedback: feedback,
-                Rewrite: finalRewrite,
-                Disclaimer: "Đánh giá trực tiếp bởi mô hình Local AI (Ollama) kết hợp kiểm tra độ bám sát đề bài. Điểm số là ước lượng học tập.",
-                Transcript: input.Kind == "speaking" ? input.Text : null
-            );
-
-            return ValidateAndSanitizeResult(liveResult, input.Kind == "speaking", isDemo: false);
+            return ParseLlmEvaluationJson(
+                rawContent,
+                input,
+                "Đánh giá trực tiếp bởi mô hình Local AI (Ollama) kết hợp kiểm tra độ bám sát đề bài. Điểm số là ước lượng học tập.");
         }
         catch
         {
             return null;
         }
+    }
+
+    private async Task<CoachResult?> TryEvaluateWithCloudApiAsync(
+        CoachInput input,
+        string cloudBaseUrl,
+        string apiKey,
+        CancellationToken token)
+    {
+        var endpoint = ValidateCloudApiUri(cloudBaseUrl, "chat/completions");
+        try
+        {
+            var modelName = _config["Ai:CloudModel"] ?? "llama-3.3-70b-versatile";
+            var topicContext = !string.IsNullOrWhiteSpace(input.TopicPrompt)
+                ? $" Assigned Topic: '{input.TopicTitle}' — Prompt: '{input.TopicPrompt}'. Check strictly if the user's text answers this topic. If off-topic, warn in Vietnamese and provide a rewrite answering the assigned topic."
+                : "";
+
+            var sysPrompt =
+                "You assess English learning drafts. Return ONLY valid JSON with keys: " +
+                "{\"mode\":\"live\",\"cefr\":\"A1|A2|B1|B2|C1|C2\",\"estimatedBand\":6.0," +
+                "\"scores\":{\"grammar\":6.0,\"vocabulary\":6.0,\"coherence\":6.0,\"fluency\":null,\"pronunciation\":null}," +
+                "\"feedback\":[{\"original\":\"exact phrase from text\",\"suggestion\":\"improved English phrase\",\"reason\":\"giải thích ngắn gọn bằng tiếng Việt\"}]," +
+                "\"rewrite\":\"natural improved English paragraph matching the assigned topic\",\"disclaimer\":\"Vietnamese disclaimer\"}." +
+                $" Task: {(input.Kind == "speaking" ? "speaking transcript" : "writing")}. Target exam: {input.Exam}." +
+                topicContext;
+
+            using var req = new HttpRequestMessage(HttpMethod.Post, endpoint)
+            {
+                Content = JsonContent.Create(new
+                {
+                    model = modelName,
+                    temperature = 0.2,
+                    max_tokens = 600,
+                    response_format = new { type = "json_object" },
+                    messages = new[]
+                    {
+                        new { role = "system", content = sysPrompt },
+                        new { role = "user", content = input.Text }
+                    }
+                })
+            };
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+
+            using var res = await _client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, token);
+            if (!res.IsSuccessStatusCode) return null;
+
+            using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(token));
+            if (!doc.RootElement.TryGetProperty("choices", out var choicesEl)
+                || choicesEl.ValueKind != JsonValueKind.Array
+                || choicesEl.GetArrayLength() == 0)
+            {
+                return null;
+            }
+
+            var contentEl = choicesEl[0].GetProperty("message").GetProperty("content");
+            var rawContent = contentEl.GetString() ?? "";
+            return ParseLlmEvaluationJson(
+                rawContent,
+                input,
+                "Đánh giá trực tiếp bởi mô hình Cloud AI kết hợp kiểm tra độ bám sát đề bài. Điểm số là ước lượng học tập.");
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private async Task<string?> TranscribeWithCloudWhisperAsync(
+        string filePath,
+        string contentType,
+        string cloudBaseUrl,
+        string apiKey,
+        CancellationToken token)
+    {
+        var endpoint = ValidateCloudApiUri(cloudBaseUrl, "audio/transcriptions");
+        try
+        {
+            var sttModel = _config["Ai:CloudSttModel"] ?? "whisper-large-v3-turbo";
+            var fileName = contentType.ToLowerInvariant() switch
+            {
+                "audio/wav" => "recording.wav",
+                "audio/ogg" => "recording.ogg",
+                "audio/mpeg" => "recording.mp3",
+                "audio/mp4" => "recording.m4a",
+                _ => "recording.webm"
+            };
+
+            var bytes = await File.ReadAllBytesAsync(filePath, token);
+            using var form = new MultipartFormDataContent();
+            var fileContent = new ByteArrayContent(bytes);
+            fileContent.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
+            form.Add(fileContent, "file", fileName);
+            form.Add(new StringContent(sttModel), "model");
+            form.Add(new StringContent("en"), "language");
+            form.Add(new StringContent("json"), "response_format");
+
+            using var req = new HttpRequestMessage(HttpMethod.Post, endpoint) { Content = form };
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+
+            using var res = await _client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, token);
+            if (!res.IsSuccessStatusCode) return null;
+
+            using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(token));
+            if (doc.RootElement.TryGetProperty("text", out var textEl) && textEl.ValueKind == JsonValueKind.String)
+            {
+                return textEl.GetString()?.Trim();
+            }
+
+            return null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private CoachResult? ParseLlmEvaluationJson(string rawContent, CoachInput input, string disclaimer)
+    {
+        var (topicFeedback, topicRewrite) = BuildTopicAwareEvaluation(input);
+        var isOffTopic = topicFeedback.Any(f => f.Reason.Contains("Lạc đề", StringComparison.OrdinalIgnoreCase));
+
+        var start = rawContent.IndexOf('{');
+        var end = rawContent.LastIndexOf('}');
+        if (start < 0 || end <= start) return null;
+
+        using var evalDoc = JsonDocument.Parse(rawContent[start..(end + 1)]);
+        var root = evalDoc.RootElement;
+
+        var validCefrs = new[] { "A1", "A2", "B1", "B2", "C1", "C2" };
+        var rawCefr = (root.TryGetProperty("cefr", out var cProp) ? cProp.GetString() : "B1")?.Trim().ToUpperInvariant() ?? "B1";
+        var cefr = validCefrs.FirstOrDefault(c => rawCefr.Contains(c, StringComparison.Ordinal)) ?? "B1";
+
+        double ReadScore(JsonElement scoresObj, string name, double fallback)
+        {
+            if (scoresObj.ValueKind == JsonValueKind.Object && scoresObj.TryGetProperty(name, out var p) && p.TryGetDouble(out var d) && !double.IsNaN(d) && !double.IsInfinity(d))
+            {
+                return Math.Round(Math.Clamp(d, 0.0, 9.0), 1);
+            }
+            return fallback;
+        }
+
+        var scoresEl = root.TryGetProperty("scores", out var sEl) ? sEl : default;
+        var grammarScore = ReadScore(scoresEl, "grammar", 6.0);
+        var vocabScore = ReadScore(scoresEl, "vocabulary", 6.0);
+        var coherenceScore = isOffTopic ? Math.Min(3.5, ReadScore(scoresEl, "coherence", 3.5)) : ReadScore(scoresEl, "coherence", 6.0);
+
+        var feedback = new List<Correction>();
+        if (isOffTopic)
+        {
+            feedback.AddRange(topicFeedback);
+            cefr = cefr is "B2" or "C1" or "C2" ? "B1" : cefr;
+        }
+
+        if (root.TryGetProperty("feedback", out var fArr) && fArr.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in fArr.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object || feedback.Count >= 10) continue;
+                var orig = item.TryGetProperty("original", out var oP) ? oP.GetString() ?? "" : "";
+                var sug = item.TryGetProperty("suggestion", out var sP) ? sP.GetString() ?? "" : "";
+                var reason = item.TryGetProperty("reason", out var rP) ? rP.GetString() ?? "" : "";
+                if (!string.IsNullOrWhiteSpace(sug) || !string.IsNullOrWhiteSpace(reason))
+                {
+                    feedback.Add(new Correction(
+                        orig.Length > 450 ? orig[..450] : orig,
+                        string.IsNullOrWhiteSpace(sug) ? "Cải thiện diễn đạt câu." : (sug.Length > 900 ? sug[..900] : sug),
+                        string.IsNullOrWhiteSpace(reason) ? "Gợi ý cải thiện từ mô hình AI." : (reason.Length > 1800 ? reason[..1800] : reason)
+                    ));
+                }
+            }
+        }
+
+        if (feedback.Count == 0)
+        {
+            feedback.AddRange(topicFeedback);
+        }
+
+        var llmRewrite = root.TryGetProperty("rewrite", out var rwP) ? rwP.GetString() : null;
+        var finalRewrite = isOffTopic || string.IsNullOrWhiteSpace(llmRewrite) || llmRewrite.Trim() == input.Text.Trim()
+            ? topicRewrite
+            : llmRewrite!;
+
+        var band = Math.Round((grammarScore + vocabScore + coherenceScore) / 3.0, 1);
+        var liveResult = new CoachResult(
+            Mode: "live",
+            Cefr: cefr,
+            EstimatedBand: band,
+            Scores: new Dictionary<string, double?>
+            {
+                ["grammar"] = grammarScore,
+                ["vocabulary"] = vocabScore,
+                ["coherence"] = coherenceScore,
+                ["fluency"] = null,
+                ["pronunciation"] = null
+            },
+            Feedback: feedback,
+            Rewrite: finalRewrite,
+            Disclaimer: disclaimer,
+            Transcript: input.Kind == "speaking" ? input.Text : null
+        );
+
+        return ValidateAndSanitizeResult(liveResult, input.Kind == "speaking", isDemo: false);
     }
 
     private sealed record TopicEvaluationProfile(
