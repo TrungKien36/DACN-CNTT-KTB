@@ -154,9 +154,14 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     else if (string.Equals(dbProvider, "Postgres", StringComparison.OrdinalIgnoreCase)
         || string.Equals(dbProvider, "PostgreSql", StringComparison.OrdinalIgnoreCase))
     {
-        var rawConn = builder.Configuration.GetConnectionString("EnglishFun")
-            ?? builder.Configuration["DATABASE_URL"]
-            ?? throw new InvalidOperationException("Chưa cấu hình chuỗi kết nối PostgreSQL (ConnectionStrings:EnglishFun hoặc DATABASE_URL).");
+        var configuredConn = builder.Configuration.GetConnectionString("EnglishFun");
+        var rawConn = !string.IsNullOrWhiteSpace(configuredConn)
+            ? configuredConn
+            : builder.Configuration["DATABASE_URL"];
+        if (string.IsNullOrWhiteSpace(rawConn))
+        {
+            throw new InvalidOperationException("Chưa cấu hình chuỗi kết nối PostgreSQL (ConnectionStrings:EnglishFun hoặc DATABASE_URL).");
+        }
         options.UseNpgsql(PostgresConnectionHelper.NormalizeConnectionString(rawConn));
     }
     else
