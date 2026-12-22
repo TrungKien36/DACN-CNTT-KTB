@@ -15,7 +15,7 @@
     var rank = profile != null
         ? LearningRules.GetRankTier(profile.Xp)
         : (TierLevel: 1, Title: "Tân binh Khám phá", Icon: "🌱", CurrentFloorXp: 0, NextTargetXp: 100);
-    var isStudyGroupActive = currentController is "Placement" or "Vocabulary" or "Grammar" or "Review" or "Game";
+    var isStudyGroupActive = currentController is "Placement" or "Vocabulary" or "Grammar" or "Review";
     var isAdminGroupActive = currentController is "Admin" or "AdminVocabulary" or "AdminGrammar" or "AdminPractice";
 }
 <!DOCTYPE html>
@@ -124,15 +124,13 @@
                                 <span class="dropdown-item-desc">Nhắc ôn theo đường cong trí nhớ</span>
                             </span>
                         </a>
-                        <a class="dropdown-item @(currentController == "Game" ? "active" : "")" role="menuitem" asp-controller="Game" asp-action="Index">
-                            <span class="dropdown-item-icon rose" aria-hidden="true">🎮</span>
-                            <span class="dropdown-item-body">
-                                <span class="dropdown-item-title">Đua từ 60s</span>
-                                <span class="dropdown-item-desc">Luyện phản xạ từ vựng tốc độ</span>
-                            </span>
-                        </a>
                     </div>
                 </div>
+
+                <a class="topbar-link @(currentController == "Game" ? "active" : "")"
+                   asp-controller="Game"
+                   asp-action="Index"
+                   aria-current="@(currentController == "Game" ? "page" : null)">Trò chơi</a>
 
                 <a class="topbar-link @(currentController == "Practice" ? "active" : "")"
                    asp-controller="Practice"
@@ -484,7 +482,7 @@
                 <li>
                     <a class="nav-item @(currentController == "Game" ? "active" : "")" asp-controller="Game" asp-action="Index">
                         <span class="nav-icon" aria-hidden="true">🎮</span>
-                        <span class="nav-label">Đua từ 60s</span>
+                        <span class="nav-label">Trò chơi (Đua từ 60s)</span>
                     </a>
                 </li>
             </ul>
