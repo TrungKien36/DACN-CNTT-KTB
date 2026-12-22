@@ -83,7 +83,10 @@
                         🔊
                     </button>
                 </div>
-                <p class="example-vi-text">Dịch nghĩa: @word.VietnameseTranslation</p>
+                @if (!string.IsNullOrWhiteSpace(word.VietnameseTranslation))
+                {
+                    <p class="example-vi-text">Dịch nghĩa: @word.VietnameseTranslation</p>
+                }
             </div>
         </section>
 
