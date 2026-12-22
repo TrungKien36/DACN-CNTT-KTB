@@ -24,12 +24,17 @@ public class VocabularyController(
         return View(model);
     }
 
-    public async Task<IActionResult> Detail(Guid id)
+    public async Task<IActionResult> Detail(Guid id, string? returnUrl = null)
     {
         var model = await vocabularyService.GetDetailAsync(id, current.Id);
         if (model == null)
         {
             return NotFound();
+        }
+
+        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+        {
+            ViewBag.ReturnUrl = returnUrl;
         }
 
         return View(model);

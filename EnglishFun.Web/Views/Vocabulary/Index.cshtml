@@ -118,6 +118,8 @@
         }
     </div>
 
+    var currentListUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+
     <div class="vocabulary-cards-grid">
         @foreach (var word in Model.Words)
         {
@@ -161,7 +163,7 @@
                 </div>
 
                 <div class="vocab-card-footer">
-                    <a class="action-link-detail" asp-action="Detail" asp-route-id="@word.Id">Chi tiết từ →</a>
+                    <a class="action-link-detail" asp-action="Detail" asp-route-id="@word.Id" asp-route-returnUrl="@currentListUrl">Chi tiết từ →</a>
 
                     @if (User.Identity?.IsAuthenticated == true)
                     {

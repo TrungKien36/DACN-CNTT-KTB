@@ -623,6 +623,41 @@ public class VocabularyAndReviewHttpTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task VocabularyDetailPreservesLocalFilterReturnUrlAndRejectsExternalRedirect()
+    {
+        Guid sampleWordId;
+        string sampleTopic;
+        string sampleCefr;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var word = await db.VocabularyWords.Where(w => !w.IsArchived).FirstAsync();
+            sampleWordId = word.Id;
+            sampleTopic = word.Topic;
+            sampleCefr = word.Cefr;
+        }
+
+        var filteredUrl = $"/Vocabulary?topic={Uri.EscapeDataString(sampleTopic)}&cefr={Uri.EscapeDataString(sampleCefr)}";
+        var listHtml = await client.GetStringAsync(filteredUrl);
+        Assert.Contains("returnUrl=", listHtml);
+
+        var expectedDetailPath = $"/Vocabulary/Detail/{sampleWordId}";
+        var match = Regex.Match(listHtml, $@"href=""({Regex.Escape(expectedDetailPath)}\?returnUrl=[^""]+)""");
+        Assert.True(match.Success, $"Expected detail link with returnUrl for word {sampleWordId}.");
+
+        var detailHref = WebUtility.HtmlDecode(match.Groups[1].Value);
+        var detailRaw = await client.GetStringAsync(detailHref);
+        Assert.Contains($"href=\"{WebUtility.HtmlEncode(filteredUrl)}\"", detailRaw);
+        Assert.Contains("portal-back-btn", detailRaw);
+        Assert.Contains($"topic={Uri.EscapeDataString(sampleTopic)}", detailRaw);
+
+        // External open-redirect returnUrl must be ignored and fall back to /Vocabulary
+        var unsafeDetailHtml = await client.GetStringAsync($"{expectedDetailPath}?returnUrl={Uri.EscapeDataString("https://evil.example/phish")}");
+        Assert.DoesNotContain("https://evil.example", unsafeDetailHtml);
+        Assert.Contains("href=\"/Vocabulary\"", unsafeDetailHtml);
+    }
+
     public void Dispose()
     {
         if (disposed) return;
