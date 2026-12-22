@@ -405,7 +405,7 @@ button, input, textarea, select {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 8px 13px;
+    padding: 8px 11px;
     border-radius: var(--radius-sm);
     font-size: 14px;
     font-weight: 600;
@@ -2793,14 +2793,14 @@ body.drawer-open {
 /* ==========================================================================
    Responsive Breakpoints: Desktop, Tablet & Mobile (360px support)
    ========================================================================== */
-@media (max-width: 1220px) {
+@media (max-width: 1260px) {
     .topbar-inner {
         padding: 0 18px;
         gap: 12px;
     }
 
     .topbar-link {
-        padding: 8px 10px;
+        padding: 8px 9px;
         font-size: 13.5px;
     }
 
