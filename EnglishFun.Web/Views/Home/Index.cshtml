@@ -27,23 +27,44 @@
         </div>
     </div>
 
+    @{
+        var heroCefr = (ViewBag.HeroCefr as string) ?? "A1";
+        var heroCompleted = ViewBag.HeroCompletedCount is int c ? c : 0;
+        var heroAuth = ViewBag.HeroIsAuthenticated is bool a && a;
+    }
+
     <div class="hero-visual-card">
         <div class="visual-card-header">
-            <span class="eyebrow-tag">LỘ TRÌNH ĐỀ XUẤT</span>
-            <span class="level-pill a1-pill">Cấp độ A1</span>
+            <span class="eyebrow-tag">@(heroAuth ? "TIẾN ĐỘ CỦA BẠN" : "LỘ TRÌNH BẮT ĐẦU")</span>
+            <span class="level-pill a1-pill">Cấp độ @heroCefr</span>
         </div>
-        <div class="hero-path-preview" aria-label="Minh họa lộ trình học">
-            <div class="path-node complete" title="Bài 1: Đã hoàn thành">
-                <span class="node-icon">✓</span>
-            </div>
-            <div class="path-connector active"></div>
-            <div class="path-node current" title="Bài 2: Đang học">
-                <span class="node-icon">2</span>
-            </div>
-            <div class="path-connector"></div>
-            <div class="path-node locked" title="Bài 3: Đang khóa">
-                <span class="node-icon">🔒</span>
-            </div>
+        <div class="hero-path-preview" aria-label="Tiến độ lộ trình học">
+            @for (var step = 1; step <= 3; step++)
+            {
+                if (step <= heroCompleted)
+                {
+                    <div class="path-node complete" title="Bài @step: Đã hoàn thành">
+                        <span class="node-icon">✓</span>
+                    </div>
+                }
+                else if (step == heroCompleted + 1)
+                {
+                    <div class="path-node current" title="Bài @step: @(heroAuth ? "Đang học" : "Sẵn sàng bắt đầu")">
+                        <span class="node-icon">@step</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="path-node locked" title="Bài @step: Mở khóa sau Bài @(step - 1)">
+                        <span class="node-icon">🔒</span>
+                    </div>
+                }
+
+                if (step < 3)
+                {
+                    <div class="path-connector @(step <= heroCompleted ? "active" : "")"></div>
+                }
+            }
         </div>
         <h3 class="visual-card-title">Mỗi ngày một bài học ngắn</h3>
         <p class="visual-card-desc">
