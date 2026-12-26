@@ -1,17 +1,19 @@
 @model Lesson
 @{
-    ViewData["Title"] = "Chỉnh sửa bài học";
+    ViewData["Title"] = Model.Id == Guid.Empty ? "Thêm bài học mới" : $"Chỉnh sửa bài học: {Model.Title}";
     var courses = ViewBag.Courses as List<Course> ?? [];
+    var lessonQuestions = ViewBag.LessonQuestions as List<Question> ?? [];
+    var isExisting = Model.Id != Guid.Empty;
 }
 
 <div class="portal-page-header">
     <a class="nav-back-link" asp-action="Index">
         <span aria-hidden="true">←</span> Quay lại trang Quản trị
     </a>
-    <h1 class="portal-page-title">@(Model.Id == Guid.Empty ? "Thêm bài học mới" : "Chỉnh sửa bài học")</h1>
+    <h1 class="portal-page-title" style="margin-top: 12px;">@(isExisting ? $"Chỉnh sửa bài học: Bài {Model.Order} — {Model.Title}" : "Thêm bài học mới")</h1>
 </div>
 
-<section class="card narrow-card form-card">
+<section class="card form-container-card">
     <form asp-action="Lesson" asp-route-id="@Model.Id" method="post" class="admin-entity-form">
         <div asp-validation-summary="All" class="validation" role="alert"></div>
 
@@ -46,13 +48,104 @@
             </div>
         </div>
 
-        <p class="notice-muted">
-            Gợi ý: Sau khi tạo bài học, hãy tạo các câu hỏi tương ứng và gán vào bài học này để hoàn thiện nội dung.
-        </p>
-
-        <div class="form-actions-group">
+        <div class="form-action-footer">
             <button type="submit" class="button primary small">Lưu thông tin bài học</button>
             <a class="button secondary small" asp-action="Index">Hủy bỏ</a>
+            @if (isExisting && lessonQuestions.Count == 0)
+            {
+                <button type="submit"
+                        form="delete-lesson-form"
+                        class="button text-button danger small"
+                        style="margin-left: auto;">
+                    Xóa bài học trống
+                </button>
+            }
         </div>
     </form>
+
+    @if (isExisting && lessonQuestions.Count == 0)
+    {
+        <form id="delete-lesson-form"
+              asp-action="DeleteLesson"
+              asp-route-id="@Model.Id"
+              method="post"
+              style="display: none;"
+              data-confirm="Bạn có chắc chắn muốn xóa bài học trống này không?">
+        </form>
+    }
 </section>
+
+@if (isExisting)
+{
+    <section class="card form-container-card" style="margin-top: 20px;">
+        <div class="section-action-header">
+            <div>
+                <h2 class="sub-title" style="margin: 0;">📝 Nội dung bài học (@lessonQuestions.Count câu hỏi)</h2>
+                <p class="section-caption" style="margin-top: 4px;">
+                    Học viên sẽ làm lần lượt các câu hỏi này khi vào học Bài @Model.Order.
+                </p>
+            </div>
+            <a class="button primary small" asp-action="Question" asp-route-lessonId="@Model.Id">
+                + Thêm câu hỏi cho bài này
+            </a>
+        </div>
+
+        @if (lessonQuestions.Count == 0)
+        {
+            <div style="background: #f8fafc; border: 1.5px dashed #cbd5e1; border-radius: 12px; padding: 28px 20px; text-align: center; margin-top: 12px;">
+                <p style="color: #475569; margin: 0 0 14px;">
+                    Bài học này hiện chưa có câu hỏi nào. Hãy bấm nút bên dưới để thêm câu hỏi trắc nghiệm, ghép từ, sắp xếp từ, điền từ hoặc bài nghe.
+                </p>
+                <a class="button primary small" asp-action="Question" asp-route-lessonId="@Model.Id">
+                    + Thêm câu hỏi đầu tiên
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="table-wrap" style="margin-top: 12px;">
+                <table class="portal-table">
+                    <thead>
+                        <tr>
+                            <th>Nội dung câu hỏi</th>
+                            <th>Dạng bài</th>
+                            <th>Độ khó</th>
+                            <th>Đáp án</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var q in lessonQuestions)
+                        {
+                            <tr>
+                                <td>@q.Prompt</td>
+                                <td><span class="pill type-pill">@q.Type.ToUpperInvariant()</span></td>
+                                <td><span class="pill level-pill">CEFR @LearningRules.Levels[Math.Clamp(q.Level - 1, 0, 5)]</span></td>
+                                <td style="max-width: 220px; word-break: break-word;">@q.Answer</td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        <a class="action-link" asp-action="Question" asp-route-id="@q.Id" asp-route-returnToLesson="true">Sửa</a>
+                                        <form asp-action="DeleteQuestion"
+                                              asp-route-id="@q.Id"
+                                              method="post"
+                                              style="display: inline; margin: 0;"
+                                              data-confirm="Bạn có chắc chắn muốn xóa câu hỏi này không?">
+                                            <input type="hidden" name="returnLessonId" value="@Model.Id" />
+                                            <button type="submit" class="button text-button danger small">Xóa</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+else
+{
+    <p class="notice-muted" style="max-width: 920px;">
+        Sau khi bấm <strong>Lưu thông tin bài học</strong>, hệ thống sẽ chuyển thẳng sang trang thêm câu hỏi và nội dung cho bài này.
+    </p>
+}
