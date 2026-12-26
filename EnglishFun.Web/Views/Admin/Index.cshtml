@@ -125,15 +125,33 @@
                 </div>
             </div>
 
+            @{
+                var lessonCounts = ViewBag.LessonQuestionCounts as Dictionary<Guid, int> ?? new Dictionary<Guid, int>();
+            }
             <ul class="admin-lesson-list">
                 @foreach (var lesson in course.Lessons.OrderBy(l => l.Order))
                 {
+                    var qCount = lessonCounts.GetValueOrDefault(lesson.Id, 0);
                     <li class="admin-lesson-item">
                         <span class="lesson-order-title">
                             <strong>Bài @lesson.Order:</strong> @lesson.Title
+                            <span class="pill @(qCount == 0 ? "demo-pill" : "level-pill")" style="margin-left: 8px; font-size: 11.5px;">
+                                @(qCount == 0 ? "Chưa có câu hỏi" : $"{qCount} câu hỏi")
+                            </span>
                         </span>
-                        <div class="lesson-item-actions">
+                        <div class="lesson-item-actions" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                            <a class="action-link" asp-action="Question" asp-route-lessonId="@lesson.Id">+ Thêm câu hỏi</a>
                             <a class="action-link" asp-action="Lesson" asp-route-id="@lesson.Id">Sửa bài</a>
+                            @if (qCount == 0)
+                            {
+                                <form asp-action="DeleteLesson"
+                                      asp-route-id="@lesson.Id"
+                                      method="post"
+                                      style="display: inline; margin: 0;"
+                                      data-confirm="Bạn có chắc chắn muốn xóa bài học trống này không?">
+                                    <button type="submit" class="button text-button danger small">Xóa bài</button>
+                                </form>
+                            }
                         </div>
                     </li>
                 }

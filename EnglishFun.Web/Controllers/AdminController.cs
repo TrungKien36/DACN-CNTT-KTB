@@ -1,6 +1,7 @@
 using System.Text.Json;
 using EnglishFun.Web.Data;
 using EnglishFun.Web.Models;
+using EnglishFun.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +31,11 @@ public class AdminController(AppDbContext db) : Controller
         ViewBag.TotalCoachJobs = await db.CoachJobs.CountAsync();
         ViewBag.TotalPracticeAttempts = await db.PracticeExamAttempts.CountAsync();
         ViewBag.TotalPlacements = await db.Placements.CountAsync(p => p.CompletedAt != null);
+        ViewBag.LessonQuestionCounts = await db.Questions
+            .Where(q => q.LessonId != null)
+            .GroupBy(q => q.LessonId!.Value)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count);
 
         var model = new AdminModel(courses, questions, usersCount, progressCount);
         return View(model);
@@ -90,9 +96,27 @@ public class AdminController(AppDbContext db) : Controller
     public async Task<IActionResult> Lesson(Guid? id, Guid courseId)
     {
         ViewBag.Courses = await db.Courses.OrderBy(c => c.Title).ToListAsync();
-        var model = id.HasValue
-            ? await db.Lessons.FindAsync(id.Value)
-            : new Lesson { CourseId = courseId, Order = 1 };
+        Lesson? model;
+        if (id.HasValue && id.Value != Guid.Empty)
+        {
+            model = await db.Lessons.FindAsync(id.Value);
+            if (model == null) return NotFound();
+            ViewBag.LessonQuestions = await db.Questions
+                .AsNoTracking()
+                .Where(q => q.LessonId == id.Value)
+                .OrderBy(q => q.Level)
+                .ThenBy(q => q.Prompt)
+                .ToListAsync();
+        }
+        else
+        {
+            var maxOrder = await db.Lessons
+                .Where(l => l.CourseId == courseId)
+                .Select(l => (int?)l.Order)
+                .MaxAsync() ?? 0;
+            model = new Lesson { CourseId = courseId, Order = maxOrder + 1 };
+            ViewBag.LessonQuestions = new List<Question>();
+        }
 
         return View(model);
     }
@@ -102,6 +126,9 @@ public class AdminController(AppDbContext db) : Controller
     {
         ModelState.Remove(nameof(input.Course));
         ViewBag.Courses = await db.Courses.OrderBy(c => c.Title).ToListAsync();
+        ViewBag.LessonQuestions = id != Guid.Empty
+            ? await db.Questions.AsNoTracking().Where(q => q.LessonId == id).OrderBy(q => q.Level).ThenBy(q => q.Prompt).ToListAsync()
+            : new List<Question>();
 
         if (!await db.Courses.AnyAsync(c => c.Id == input.CourseId))
         {
@@ -119,6 +146,7 @@ public class AdminController(AppDbContext db) : Controller
         }
 
         var entity = await db.Lessons.FindAsync(id);
+        var isNew = entity == null;
         if (entity == null)
         {
             entity = new Lesson();
@@ -130,15 +158,63 @@ public class AdminController(AppDbContext db) : Controller
         entity.Order = input.Order;
 
         await db.SaveChangesAsync();
+        TempData["Success"] = isNew
+            ? "Đã tạo bài học mới. Hãy bấm '+ Thêm câu hỏi cho bài này' bên dưới để thêm nội dung bài học."
+            : "Đã cập nhật thông tin bài học.";
+        return RedirectToAction("Lesson", new { id = entity.Id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteLesson(Guid id)
+    {
+        if (await db.Questions.AnyAsync(q => q.LessonId == id)
+            || await db.Progress.AnyAsync(p => p.LessonId == id)
+            || await db.LessonAttempts.AnyAsync(a => a.Question.LessonId == id))
+        {
+            TempData["Error"] = "Không thể xóa bài học đang có câu hỏi hoặc lịch sử làm bài của học viên.";
+            return RedirectToAction("Index");
+        }
+
+        var lesson = await db.Lessons.FindAsync(id);
+        if (lesson != null)
+        {
+            db.Lessons.Remove(lesson);
+            await db.SaveChangesAsync();
+            TempData["Success"] = "Đã xóa bài học thành công.";
+        }
+
         return RedirectToAction("Index");
     }
 
-    public async Task<IActionResult> Question(Guid? id)
+    public async Task<IActionResult> Question(Guid? id, Guid? lessonId = null, bool returnToLesson = false)
     {
         await QuestionOptionsAsync();
-        var model = id.HasValue
-            ? await db.Questions.FindAsync(id.Value)
-            : new Question();
+        Question? model;
+        if (id.HasValue && id.Value != Guid.Empty)
+        {
+            model = await db.Questions.FindAsync(id.Value);
+            if (model == null) return NotFound();
+            ViewBag.ReturnToLesson = returnToLesson && model.LessonId.HasValue;
+        }
+        else
+        {
+            model = new Question();
+            if (lessonId.HasValue && lessonId.Value != Guid.Empty)
+            {
+                var targetLesson = await db.Lessons
+                    .AsNoTracking()
+                    .Include(l => l.Course)
+                    .FirstOrDefaultAsync(l => l.Id == lessonId.Value);
+                if (targetLesson != null)
+                {
+                    model.LessonId = targetLesson.Id;
+                    var cefrIdx = Array.IndexOf(LearningRules.Levels, targetLesson.Course.Cefr);
+                    model.Level = cefrIdx >= 0 ? cefrIdx + 1 : 1;
+                    ViewBag.ReturnToLesson = true;
+                }
+            }
+        }
 
         return View(model);
     }
@@ -146,11 +222,13 @@ public class AdminController(AppDbContext db) : Controller
     [HttpPost]
     public async Task<IActionResult> Question(
         Guid id,
-        [Bind("LessonId,Level,Type,Prompt,OptionsJson,PairsJson,Answer,Explanation,AudioText,Placement")] Question input
+        [Bind("LessonId,Level,Type,Prompt,OptionsJson,PairsJson,Answer,Explanation,AudioText,Placement")] Question input,
+        bool returnToLesson = false
     )
     {
         ModelState.Remove(nameof(input.Lesson));
         await QuestionOptionsAsync();
+        ViewBag.ReturnToLesson = returnToLesson;
 
         if (input.LessonId.HasValue && !await db.Lessons.AnyAsync(l => l.Id == input.LessonId))
         {
@@ -194,6 +272,12 @@ public class AdminController(AppDbContext db) : Controller
         entity.Placement = input.Placement;
 
         await db.SaveChangesAsync();
+        if (returnToLesson && entity.LessonId.HasValue)
+        {
+            TempData["Success"] = "Đã lưu câu hỏi vào bài học.";
+            return RedirectToAction("Lesson", new { id = entity.LessonId.Value });
+        }
+
         return RedirectToAction("Index");
     }
 
@@ -255,14 +339,16 @@ public class AdminController(AppDbContext db) : Controller
     }
 
     [HttpPost]
-    public async Task<IActionResult> DeleteQuestion(Guid id)
+    public async Task<IActionResult> DeleteQuestion(Guid id, Guid? returnLessonId = null)
     {
         if (await db.PlacementAnswers.AnyAsync(a => a.QuestionId == id)
             || await db.Placements.AnyAsync(p => p.QuestionId == id)
             || await db.LessonAttempts.AnyAsync(a => a.QuestionId == id))
         {
             TempData["Error"] = "Câu hỏi đang được sử dụng hoặc có lịch sử làm bài.";
-            return RedirectToAction("Index");
+            return returnLessonId.HasValue
+                ? RedirectToAction("Lesson", new { id = returnLessonId.Value })
+                : RedirectToAction("Index");
         }
 
         var question = await db.Questions.FindAsync(id);
@@ -270,9 +356,12 @@ public class AdminController(AppDbContext db) : Controller
         {
             db.Questions.Remove(question);
             await db.SaveChangesAsync();
+            TempData["Success"] = "Đã xóa câu hỏi thành công.";
         }
 
-        return RedirectToAction("Index");
+        return returnLessonId.HasValue
+            ? RedirectToAction("Lesson", new { id = returnLessonId.Value })
+            : RedirectToAction("Index");
     }
 
     [HttpGet]
