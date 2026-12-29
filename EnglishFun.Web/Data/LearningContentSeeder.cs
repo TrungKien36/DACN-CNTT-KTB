@@ -14,14 +14,9 @@ public static class LearningContentSeeder
 
     private static async Task SeedVocabularyAsync(AppDbContext db)
     {
-        if (await db.VocabularyWords.AnyAsync())
-        {
-            return;
-        }
-
         var words = new List<VocabularyWord>
         {
-            // 1. Daily Life (9 words)
+            // 1. Daily Life (11 words)
             new()
             {
                 Word = "breakfast",
@@ -121,8 +116,30 @@ public static class LearningContentSeeder
                 VietnameseTranslation = "Sở thích yêu thích của cô ấy là chụp ảnh phong cảnh.",
                 Cefr = "A1"
             },
+            new()
+            {
+                Word = "schedule",
+                Topic = "Daily Life",
+                PartOfSpeech = "noun",
+                Ipa = "/ˈskedʒ.uːl/",
+                VietnameseDefinition = "Lịch trình, thời gian biểu sắp xếp công việc và sinh hoạt.",
+                EnglishExample = "She follows a clear study schedule every weekday evening.",
+                VietnameseTranslation = "Cô ấy tuân theo một lịch trình học tập rõ ràng vào mỗi tối trong tuần.",
+                Cefr = "A2"
+            },
+            new()
+            {
+                Word = "convenient",
+                Topic = "Daily Life",
+                PartOfSpeech = "adjective",
+                Ipa = "/kənˈviːn.jənt/",
+                VietnameseDefinition = "Tiện lợi, thuận tiện và dễ sử dụng trong đời sống.",
+                EnglishExample = "Online grocery delivery is very convenient for busy families.",
+                VietnameseTranslation = "Dịch vụ giao hàng tạp hóa trực tuyến rất tiện lợi cho các gia đình bận rộn.",
+                Cefr = "B1"
+            },
 
-            // 2. Work & Career (9 words)
+            // 2. Work & Career (11 words)
             new()
             {
                 Word = "colleague",
@@ -222,8 +239,30 @@ public static class LearningContentSeeder
                 VietnameseTranslation = "Họ đã đưa ra mức lương khởi điểm cạnh tranh cùng chế độ phúc lợi toàn diện.",
                 Cefr = "B1"
             },
+            new()
+            {
+                Word = "collaborate",
+                Topic = "Work & Career",
+                PartOfSpeech = "verb",
+                Ipa = "/kəˈlæb.ə.reɪt/",
+                VietnameseDefinition = "Hợp tác, phối hợp làm việc cùng người khác để đạt mục tiêu chung.",
+                EnglishExample = "Designers and engineers collaborate closely to ship reliable features.",
+                VietnameseTranslation = "Các nhà thiết kế và kỹ sư hợp tác chặt chẽ để phát hành các tính năng ổn định.",
+                Cefr = "B2"
+            },
+            new()
+            {
+                Word = "negotiate",
+                Topic = "Work & Career",
+                PartOfSpeech = "verb",
+                Ipa = "/nəˈɡoʊ.ʃi.eɪt/",
+                VietnameseDefinition = "Đàm phán, thương lượng để đi đến thỏa thuận.",
+                EnglishExample = "Candidates should learn how to negotiate terms professionally.",
+                VietnameseTranslation = "Ứng viên nên học cách đàm phán các điều khoản một cách chuyên nghiệp.",
+                Cefr = "B2"
+            },
 
-            // 3. Travel & Tourism (9 words)
+            // 3. Travel & Tourism (11 words)
             new()
             {
                 Word = "luggage",
@@ -323,8 +362,30 @@ public static class LearningContentSeeder
                 VietnameseTranslation = "Chuyến đi bằng tàu hỏa mang đến khung cảnh bờ biển tuyệt đẹp.",
                 Cefr = "B1"
             },
+            new()
+            {
+                Word = "accommodation",
+                Topic = "Travel & Tourism",
+                PartOfSpeech = "noun",
+                Ipa = "/əˌkɑː.məˈdeɪ.ʃən/",
+                VietnameseDefinition = "Chỗ ở, nơi lưu trú như khách sạn hoặc nhà nghỉ khi đi du lịch.",
+                EnglishExample = "We booked affordable accommodation near the city center.",
+                VietnameseTranslation = "Chúng tôi đã đặt chỗ ở giá hợp lý gần trung tâm thành phố.",
+                Cefr = "B1"
+            },
+            new()
+            {
+                Word = "departure",
+                Topic = "Travel & Tourism",
+                PartOfSpeech = "noun",
+                Ipa = "/dɪˈpɑːr.tʃɚ/",
+                VietnameseDefinition = "Sự khởi hành, thời điểm tàu hoặc máy bay rời bến.",
+                EnglishExample = "Passengers should arrive two hours before departure.",
+                VietnameseTranslation = "Hành khách nên có mặt trước giờ khởi hành hai tiếng.",
+                Cefr = "A2"
+            },
 
-            // 4. Education & Learning (9 words)
+            // 4. Education & Learning (11 words)
             new()
             {
                 Word = "academy",
@@ -424,8 +485,30 @@ public static class LearningContentSeeder
                 VietnameseTranslation = "Khuôn viên trường đại học có các thư viện hiện đại và vườn tự học.",
                 Cefr = "A2"
             },
+            new()
+            {
+                Word = "scholarship",
+                Topic = "Education & Learning",
+                PartOfSpeech = "noun",
+                Ipa = "/ˈskɑː.lɚ.ʃɪp/",
+                VietnameseDefinition = "Học bổng hỗ trợ tài chính cho sinh viên có thành tích tốt.",
+                EnglishExample = "She earned a full scholarship to study computer science abroad.",
+                VietnameseTranslation = "Cô ấy đã giành được học bổng toàn phần để du học ngành khoa học máy tính.",
+                Cefr = "B1"
+            },
+            new()
+            {
+                Word = "curriculum",
+                Topic = "Education & Learning",
+                PartOfSpeech = "noun",
+                Ipa = "/kəˈrɪk.jə.ləm/",
+                VietnameseDefinition = "Chương trình giảng dạy gồm các môn học và nội dung đào tạo.",
+                EnglishExample = "The updated curriculum balances theory with practical projects.",
+                VietnameseTranslation = "Chương trình giảng dạy mới cân bằng giữa lý thuyết và các dự án thực hành.",
+                Cefr = "B2"
+            },
 
-            // 5. Health & Wellness (9 words)
+            // 5. Health & Wellness (11 words)
             new()
             {
                 Word = "nutrition",
@@ -525,8 +608,30 @@ public static class LearningContentSeeder
                 VietnameseTranslation = "Đạp xe đường dài đòi hỏi sức bền thể lực đặc biệt.",
                 Cefr = "B2"
             },
+            new()
+            {
+                Word = "hydration",
+                Topic = "Health & Wellness",
+                PartOfSpeech = "noun",
+                Ipa = "/haɪˈdreɪ.ʃən/",
+                VietnameseDefinition = "Sự cung cấp và duy trì đủ nước cho cơ thể.",
+                EnglishExample = "Proper hydration keeps your mind sharp during long study sessions.",
+                VietnameseTranslation = "Uống đủ nước giúp tinh thần minh mẫn trong các buổi học kéo dài.",
+                Cefr = "B2"
+            },
+            new()
+            {
+                Word = "immunity",
+                Topic = "Health & Wellness",
+                PartOfSpeech = "noun",
+                Ipa = "/ɪˈmjuː.nə.ti/",
+                VietnameseDefinition = "Khả năng miễn dịch tự nhiên của cơ thể trước bệnh tật.",
+                EnglishExample = "Adequate sleep and vitamins help strengthen your immunity.",
+                VietnameseTranslation = "Ngủ đủ giấc và bổ sung vitamin giúp tăng cường khả năng miễn dịch.",
+                Cefr = "B2"
+            },
 
-            // 6. Technology & Society (9 words)
+            // 6. Technology & Society (11 words)
             new()
             {
                 Word = "algorithm",
@@ -625,10 +730,294 @@ public static class LearningContentSeeder
                 EnglishExample = "Educational software provides instant feedback on grammar exercises.",
                 VietnameseTranslation = "Phần mềm giáo dục cung cấp phản hồi tức thì cho các bài tập ngữ pháp.",
                 Cefr = "A2"
+            },
+            new()
+            {
+                Word = "cybersecurity",
+                Topic = "Technology & Society",
+                PartOfSpeech = "noun",
+                Ipa = "/ˌsaɪ.bɚ.sɪˈkjʊr.ə.t̬i/",
+                VietnameseDefinition = "An ninh mạng, việc bảo vệ hệ thống và dữ liệu khỏi tấn công số.",
+                EnglishExample = "Strong passwords are a basic rule of personal cybersecurity.",
+                VietnameseTranslation = "Mật khẩu mạnh là nguyên tắc cơ bản của an ninh mạng cá nhân.",
+                Cefr = "B2"
+            },
+            new()
+            {
+                Word = "automation",
+                Topic = "Technology & Society",
+                PartOfSpeech = "noun",
+                Ipa = "/ˌɑː.t̬əˈmeɪ.ʃən/",
+                VietnameseDefinition = "Sự tự động hóa quy trình bằng máy móc hoặc phần mềm.",
+                EnglishExample = "Test automation saves hours of repetitive checking before each release.",
+                VietnameseTranslation = "Tự động hóa kiểm thử giúp tiết kiệm nhiều giờ rà soát lặp lại trước mỗi đợt phát hành.",
+                Cefr = "B2"
+            },
+
+            // 7. Finance & Business (11 words)
+            new()
+            {
+                Word = "budget",
+                Topic = "Finance & Business",
+                PartOfSpeech = "noun",
+                Ipa = "/ˈbʌdʒ.ɪt/",
+                VietnameseDefinition = "Ngân sách, kế hoạch chi tiêu dự kiến trong một khoảng thời gian.",
+                EnglishExample = "Students can manage their monthly budget using a simple spreadsheet.",
+                VietnameseTranslation = "Sinh viên có thể quản lý ngân sách hàng tháng bằng một bảng tính đơn giản.",
+                Cefr = "A2"
+            },
+            new()
+            {
+                Word = "invoice",
+                Topic = "Finance & Business",
+                PartOfSpeech = "noun",
+                Ipa = "/ˈɪn.vɔɪs/",
+                VietnameseDefinition = "Hóa đơn yêu cầu thanh toán cho hàng hóa hoặc dịch vụ đã cung cấp.",
+                EnglishExample = "Please verify the total amount on the invoice before paying.",
+                VietnameseTranslation = "Vui lòng kiểm tra tổng số tiền trên hóa đơn trước khi thanh toán.",
+                Cefr = "B1"
+            },
+            new()
+            {
+                Word = "revenue",
+                Topic = "Finance & Business",
+                PartOfSpeech = "noun",
+                Ipa = "/ˈrev.ə.nuː/",
+                VietnameseDefinition = "Doanh thu, tổng số tiền thu được từ hoạt động kinh doanh.",
+                EnglishExample = "Annual revenue increased steadily after launching the new service.",
+                VietnameseTranslation = "Doanh thu hàng năm tăng đều sau khi ra mắt dịch vụ mới.",
+                Cefr = "B2"
+            },
+            new()
+            {
+                Word = "investment",
+                Topic = "Finance & Business",
+                PartOfSpeech = "noun",
+                Ipa = "/ɪnˈvest.mənt/",
+                VietnameseDefinition = "Khoản đầu tư tài chính, thời gian hoặc công sức để thu lợi ích lâu dài.",
+                EnglishExample = "Learning a second language is a valuable long-term investment.",
+                VietnameseTranslation = "Học ngoại ngữ thứ hai là một khoản đầu tư dài hạn đầy giá trị.",
+                Cefr = "B1"
+            },
+            new()
+            {
+                Word = "transaction",
+                Topic = "Finance & Business",
+                PartOfSpeech = "noun",
+                Ipa = "/trænˈzæk.ʃən/",
+                VietnameseDefinition = "Giao dịch mua bán, chuyển tiền hoặc trao đổi dịch vụ.",
+                EnglishExample = "Every online transaction is recorded with a unique reference code.",
+                VietnameseTranslation = "Mọi giao dịch trực tuyến đều được ghi nhận bằng một mã tham chiếu riêng.",
+                Cefr = "B1"
+            },
+            new()
+            {
+                Word = "expense",
+                Topic = "Finance & Business",
+                PartOfSpeech = "noun",
+                Ipa = "/ɪkˈspens/",
+                VietnameseDefinition = "Chi phí, khoản tiền phải chi ra cho một mục đích nào đó.",
+                EnglishExample = "Tracking daily expenses helps you save more money each month.",
+                VietnameseTranslation = "Theo dõi chi phí hàng ngày giúp bạn tiết kiệm nhiều tiền hơn mỗi tháng.",
+                Cefr = "A2"
+            },
+            new()
+            {
+                Word = "profit",
+                Topic = "Finance & Business",
+                PartOfSpeech = "noun",
+                Ipa = "/ˈprɑː.fɪt/",
+                VietnameseDefinition = "Lợi nhuận thu được sau khi lấy doanh thu trừ đi chi phí.",
+                EnglishExample = "The small cafe earned a modest profit in its first quarter.",
+                VietnameseTranslation = "Quán cà phê nhỏ đã thu được khoản lợi nhuận khiêm tốn trong quý đầu tiên.",
+                Cefr = "A2"
+            },
+            new()
+            {
+                Word = "contract",
+                Topic = "Finance & Business",
+                PartOfSpeech = "noun",
+                Ipa = "/ˈkɑːn.trækt/",
+                VietnameseDefinition = "Hợp đồng thỏa thuận có giá trị pháp lý giữa các bên.",
+                EnglishExample = "Read every clause of the contract carefully before signing.",
+                VietnameseTranslation = "Hãy đọc kỹ từng điều khoản của hợp đồng trước khi ký.",
+                Cefr = "B1"
+            },
+            new()
+            {
+                Word = "strategy",
+                Topic = "Finance & Business",
+                PartOfSpeech = "noun",
+                Ipa = "/ˈstræt̬.ə.dʒi/",
+                VietnameseDefinition = "Chiến lược, kế hoạch dài hạn nhằm đạt được mục tiêu quan trọng.",
+                EnglishExample = "A clear marketing strategy helps small brands reach new customers.",
+                VietnameseTranslation = "Một chiến lược tiếp thị rõ ràng giúp thương hiệu nhỏ tiếp cận khách hàng mới.",
+                Cefr = "B1"
+            },
+            new()
+            {
+                Word = "stakeholder",
+                Topic = "Finance & Business",
+                PartOfSpeech = "noun",
+                Ipa = "/ˈsteɪkˌhoʊl.dɚ/",
+                VietnameseDefinition = "Bên liên quan có quyền lợi hoặc chịu ảnh hưởng từ một dự án.",
+                EnglishExample = "We shared the progress report with every key stakeholder.",
+                VietnameseTranslation = "Chúng tôi đã chia sẻ báo cáo tiến độ với tất cả các bên liên quan chính.",
+                Cefr = "C1"
+            },
+            new()
+            {
+                Word = "benchmark",
+                Topic = "Finance & Business",
+                PartOfSpeech = "noun",
+                Ipa = "/ˈbentʃ.mɑːrk/",
+                VietnameseDefinition = "Chuẩn so sánh, mốc đánh giá chất lượng hoặc hiệu suất.",
+                EnglishExample = "Last year's score serves as a useful benchmark for the team.",
+                VietnameseTranslation = "Điểm số năm ngoái đóng vai trò là chuẩn so sánh hữu ích cho cả nhóm.",
+                Cefr = "C1"
+            },
+
+            // 8. Environment & Culture (11 words)
+            new()
+            {
+                Word = "sustainable",
+                Topic = "Environment & Culture",
+                PartOfSpeech = "adjective",
+                Ipa = "/səˈsteɪ.nə.bəl/",
+                VietnameseDefinition = "Bền vững, duy trì được lâu dài mà không gây hại cho môi trường.",
+                EnglishExample = "Using public transport is a more sustainable way to travel.",
+                VietnameseTranslation = "Sử dụng phương tiện công cộng là cách đi lại bền vững hơn.",
+                Cefr = "B2"
+            },
+            new()
+            {
+                Word = "renewable",
+                Topic = "Environment & Culture",
+                PartOfSpeech = "adjective",
+                Ipa = "/rɪˈnuː.ə.bəl/",
+                VietnameseDefinition = "Có thể tái tạo được như năng lượng mặt trời hoặc năng lượng gió.",
+                EnglishExample = "Solar and wind are popular sources of renewable energy.",
+                VietnameseTranslation = "Năng lượng mặt trời và gió là những nguồn năng lượng tái tạo phổ biến.",
+                Cefr = "B2"
+            },
+            new()
+            {
+                Word = "pollution",
+                Topic = "Environment & Culture",
+                PartOfSpeech = "noun",
+                Ipa = "/pəˈluː.ʃən/",
+                VietnameseDefinition = "Sự ô nhiễm không khí, nước hoặc đất do tác động xấu.",
+                EnglishExample = "Planting more urban trees helps reduce air pollution.",
+                VietnameseTranslation = "Trồng thêm cây xanh đô thị giúp giảm ô nhiễm không khí.",
+                Cefr = "A2"
+            },
+            new()
+            {
+                Word = "climate",
+                Topic = "Environment & Culture",
+                PartOfSpeech = "noun",
+                Ipa = "/ˈklaɪ.mət/",
+                VietnameseDefinition = "Khí hậu đặc trưng của một vùng trong thời gian dài.",
+                EnglishExample = "Vietnam has a tropical climate with distinct wet and dry seasons.",
+                VietnameseTranslation = "Việt Nam có khí hậu nhiệt đới với mùa mưa và mùa khô rõ rệt.",
+                Cefr = "A2"
+            },
+            new()
+            {
+                Word = "heritage",
+                Topic = "Environment & Culture",
+                PartOfSpeech = "noun",
+                Ipa = "/ˈher.ɪ.t̬ɪdʒ/",
+                VietnameseDefinition = "Di sản văn hóa hoặc thiên nhiên được truyền lại qua các thế hệ.",
+                EnglishExample = "Hoi An Ancient Town is recognized as a world heritage site.",
+                VietnameseTranslation = "Phố cổ Hội An được công nhận là di sản thế giới.",
+                Cefr = "B2"
+            },
+            new()
+            {
+                Word = "tradition",
+                Topic = "Environment & Culture",
+                PartOfSpeech = "noun",
+                Ipa = "/trəˈdɪʃ.ən/",
+                VietnameseDefinition = "Truyền thống, phong tục lâu đời của một cộng đồng hoặc dân tộc.",
+                EnglishExample = "Gathering with family for Tet is a cherished Vietnamese tradition.",
+                VietnameseTranslation = "Sum họp gia đình vào dịp Tết là một truyền thống quý giá của người Việt.",
+                Cefr = "A2"
+            },
+            new()
+            {
+                Word = "festival",
+                Topic = "Environment & Culture",
+                PartOfSpeech = "noun",
+                Ipa = "/ˈfes.tə.vəl/",
+                VietnameseDefinition = "Lễ hội cộng đồng gắn với văn hóa, âm nhạc hoặc dịp kỷ niệm.",
+                EnglishExample = "The lantern festival attracts thousands of visitors every month.",
+                VietnameseTranslation = "Lễ hội đèn lồng thu hút hàng nghìn du khách mỗi tháng.",
+                Cefr = "A1"
+            },
+            new()
+            {
+                Word = "community",
+                Topic = "Environment & Culture",
+                PartOfSpeech = "noun",
+                Ipa = "/kəˈmjuː.nə.ti/",
+                VietnameseDefinition = "Cộng đồng gồm những người sống chung hoặc chia sẻ cùng mối quan tâm.",
+                EnglishExample = "An active learner community motivates students to practice regularly.",
+                VietnameseTranslation = "Một cộng đồng người học năng động tạo động lực cho sinh viên luyện tập thường xuyên.",
+                Cefr = "A2"
+            },
+            new()
+            {
+                Word = "volunteer",
+                Topic = "Environment & Culture",
+                PartOfSpeech = "verb",
+                Ipa = "/ˌvɑː.lənˈtɪr/",
+                VietnameseDefinition = "Tình nguyện tham gia công việc hữu ích mà không nhận thù lao.",
+                EnglishExample = "Many students volunteer to clean local beaches on weekends.",
+                VietnameseTranslation = "Nhiều sinh viên tình nguyện dọn dẹp bãi biển địa phương vào cuối tuần.",
+                Cefr = "B1"
+            },
+            new()
+            {
+                Word = "biodiversity",
+                Topic = "Environment & Culture",
+                PartOfSpeech = "noun",
+                Ipa = "/ˌbaɪ.oʊ.daɪˈvɝː.sə.t̬i/",
+                VietnameseDefinition = "Đa dạng sinh học, sự phong phú của các loài sinh vật trong tự nhiên.",
+                EnglishExample = "National parks play a vital role in protecting biodiversity.",
+                VietnameseTranslation = "Các vườn quốc gia đóng vai trò thiết yếu trong việc bảo vệ đa dạng sinh học.",
+                Cefr = "C1"
+            },
+            new()
+            {
+                Word = "conservation",
+                Topic = "Environment & Culture",
+                PartOfSpeech = "noun",
+                Ipa = "/ˌkɑːn.sɚˈveɪ.ʃən/",
+                VietnameseDefinition = "Sự bảo tồn tài nguyên thiên nhiên và động thực vật hoang dã.",
+                EnglishExample = "Water conservation is essential during long dry seasons.",
+                VietnameseTranslation = "Tiết kiệm và bảo tồn nước là điều thiết yếu trong các mùa khô kéo dài.",
+                Cefr = "B2"
             }
         };
 
-        db.VocabularyWords.AddRange(words);
+        var existingKeys = (await db.VocabularyWords
+            .AsNoTracking()
+            .Select(w => new { Word = w.Word.ToLower(), Pos = w.PartOfSpeech.ToLower() })
+            .ToListAsync())
+            .Select(w => $"{w.Word}|{w.Pos}")
+            .ToHashSet(StringComparer.Ordinal);
+
+        var missing = words
+            .Where(w => !existingKeys.Contains($"{w.Word.ToLowerInvariant()}|{w.PartOfSpeech.ToLowerInvariant()}"))
+            .ToList();
+
+        if (missing.Count == 0)
+        {
+            return;
+        }
+
+        db.VocabularyWords.AddRange(missing);
         await db.SaveChangesAsync();
     }
 
