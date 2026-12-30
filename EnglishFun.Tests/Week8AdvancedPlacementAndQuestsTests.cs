@@ -143,6 +143,51 @@ public class Week8AdvancedPlacementAndQuestsTests : IDisposable
     }
 
     [Fact]
+    public async Task DailyLoginQuest_IsImmediatelyClaimableOncePerDay_AndResetsNextDay()
+    {
+        var (conn, db, userId, clock) = await CreateIsolatedDbAsync();
+        await using var _ = conn;
+        await using var __ = db;
+
+        var gamification = new GamificationService(db, clock);
+        var user = await db.Users.SingleAsync(u => u.Id == userId);
+
+        // 1. Login quest is immediately completed and claimable (+10 XP / +10 Coins)
+        var summaryDay1 = await gamification.GetSummaryAsync(user);
+        Assert.Equal(4, summaryDay1.DailyQuests.Count);
+        var loginQuest = summaryDay1.DailyQuests.Single(q => q.Key == GamificationService.QuestDailyLogin);
+        Assert.True(loginQuest.IsCompleted);
+        Assert.False(loginQuest.IsClaimed);
+        Assert.Equal(10, loginQuest.XpReward);
+
+        // 2. Claim once on day 1 -> succeeds, +10 XP & +10 Coins (50 -> 60)
+        var claim1 = await gamification.ClaimDailyQuestAsync(userId, GamificationService.QuestDailyLogin);
+        Assert.True(claim1.Success);
+        Assert.Equal(10, claim1.XpAwarded);
+        Assert.Equal(10, (await db.Users.AsNoTracking().SingleAsync(u => u.Id == userId)).Xp);
+        Assert.Equal(60, (await db.UserWallets.AsNoTracking().SingleAsync(w => w.UserId == userId)).Coins);
+
+        // 3. Duplicate claim same day -> rejected
+        var duplicate = await gamification.ClaimDailyQuestAsync(userId, GamificationService.QuestDailyLogin);
+        Assert.False(duplicate.Success);
+        Assert.Equal(10, (await db.Users.AsNoTracking().SingleAsync(u => u.Id == userId)).Xp);
+        Assert.Equal(60, (await db.UserWallets.AsNoTracking().SingleAsync(w => w.UserId == userId)).Coins);
+
+        // 4. Advance to next day -> resets and can be claimed again (+10 XP, +10 Coins)
+        clock.Advance(TimeSpan.FromDays(1));
+        var summaryDay2 = await gamification.GetSummaryAsync(await db.Users.AsNoTracking().SingleAsync(u => u.Id == userId));
+        var loginQuestDay2 = summaryDay2.DailyQuests.Single(q => q.Key == GamificationService.QuestDailyLogin);
+        Assert.True(loginQuestDay2.IsCompleted);
+        Assert.False(loginQuestDay2.IsClaimed);
+
+        var claim2 = await gamification.ClaimDailyQuestAsync(userId, GamificationService.QuestDailyLogin);
+        Assert.True(claim2.Success);
+        Assert.Equal(10, claim2.XpAwarded);
+        Assert.Equal(20, (await db.Users.AsNoTracking().SingleAsync(u => u.Id == userId)).Xp);
+        Assert.Equal(70, (await db.UserWallets.AsNoTracking().SingleAsync(w => w.UserId == userId)).Coins);
+    }
+
+    [Fact]
     public async Task DailyQuests_RejectUnfinishedClaim_AwardXpOnce_AndBlockDuplicateClaim()
     {
         var (conn, db, userId, clock) = await CreateIsolatedDbAsync();
@@ -215,6 +260,7 @@ public class Week8AdvancedPlacementAndQuestsTests : IDisposable
         // 2. Dashboard renders Gamification Hub, Daily Quests, Badges, and C1 Course
         var dashHtml = WebUtility.HtmlDecode(await _client.GetStringAsync("/Dashboard"));
         Assert.Contains("HẠNG HỌC VIÊN", dashHtml);
+        Assert.Contains("Điểm danh mỗi ngày", dashHtml);
         Assert.Contains("Khởi động ngày mới", dashHtml);
         Assert.Contains("Thử sức kỹ năng", dashHtml);
         Assert.Contains("Chinh phục AI & Từ vựng", dashHtml);

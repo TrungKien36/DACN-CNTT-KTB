@@ -10,6 +10,7 @@ namespace EnglishFun.Web.Services;
 /// </summary>
 public class GamificationService(AppDbContext db, TimeProvider clock)
 {
+    public const string QuestDailyLogin = "daily_login";
     public const string QuestDailyStudy = "daily_study";
     public const string QuestDailySkill = "daily_skill";
     public const string QuestDailyChallenge = "daily_challenge";
@@ -105,7 +106,7 @@ public class GamificationService(AppDbContext db, TimeProvider clock)
     public async Task<(bool Success, string Message, int XpAwarded)> ClaimDailyQuestAsync(Guid userId, string questKey)
     {
         var normalizedKey = (questKey ?? "").Trim().ToLowerInvariant();
-        if (normalizedKey is not (QuestDailyStudy or QuestDailySkill or QuestDailyChallenge))
+        if (normalizedKey is not (QuestDailyLogin or QuestDailyStudy or QuestDailySkill or QuestDailyChallenge))
         {
             return (false, "Nhiệm vụ không hợp lệ.", 0);
         }
@@ -237,6 +238,20 @@ public class GamificationService(AppDbContext db, TimeProvider clock)
 
         return
         [
+            new DailyQuestItem(
+                Key: QuestDailyLogin,
+                Icon: "📅",
+                Title: "Điểm danh mỗi ngày",
+                Description: "Đăng nhập và ghé thăm trang học tập EnglishFun hôm nay.",
+                Current: 1,
+                Target: 1,
+                XpReward: 10,
+                IsCompleted: true,
+                IsClaimed: claimedKeys.Contains(QuestDailyLogin),
+                ActionController: "Dashboard",
+                ActionName: "Index",
+                ActionLabel: "Điểm danh ngay"
+            ),
             new DailyQuestItem(
                 Key: QuestDailyStudy,
                 Icon: "📖",
